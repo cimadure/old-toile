@@ -13,6 +13,17 @@
    Hover    #ff6a14   Accent on interactive hover
    ================================================================ */
 
+/* ── CSD titlebar — restore system colors so GNOME/Adwaita title stays legible */
+headerbar.titlebar,
+.titlebar {
+    color: rgba(0, 0, 0, 0.85);
+}
+
+headerbar.titlebar label,
+.titlebar label {
+    color: rgba(0, 0, 0, 0.85);
+}
+
 /* ── Window ──────────────────────────────────────────────────── */
 window.toile-window {
     background-color: #0a0a0a;
@@ -174,6 +185,32 @@ button.toile-tab-close:hover {
 
 button.toile-tab-close:hover > label {
     color: #ff6a14;
+}
+
+/* ── New-tab button (+) in the tab bar action area ───────────── */
+button.toile-newtab {
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #888888;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0 6px;
+    margin: 2px 4px;
+    font-size: 18px;
+    font-weight: bold;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+button.toile-newtab > label {
+    color: inherit;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+button.toile-newtab:hover {
+    background-color: #2a2a2a;
+    color: #d45500;
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────── */

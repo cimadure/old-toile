@@ -70,6 +70,12 @@ static void on_btn_fwd(GtkButton *btn, gpointer data)
 		webkit_web_view_go_forward(wv);
 }
 
+static void on_btn_new_tab(GtkButton *btn, gpointer data)
+{
+	(void)btn;
+	tabs_new_tab(data, NULL);
+}
+
 static void on_btn_reload(GtkButton *btn, gpointer data)
 {
 	(void)btn;
@@ -162,6 +168,16 @@ ToileWindow *window_new(void)
 
 	tw->notebook = gtk_notebook_new();
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(tw->notebook), TRUE);
+
+	/* + button pinned to the right of the tab bar */
+	GtkWidget *btn_new = gtk_button_new_with_label("+");
+	add_class(btn_new, "toile-newtab");
+	gtk_button_set_relief(GTK_BUTTON(btn_new), GTK_RELIEF_NONE);
+	gtk_widget_set_tooltip_text(btn_new, "New tab (Ctrl+T)");
+	g_signal_connect(btn_new, "clicked", G_CALLBACK(on_btn_new_tab), tw);
+	gtk_notebook_set_action_widget(GTK_NOTEBOOK(tw->notebook),
+	                               btn_new, GTK_PACK_END);
+	gtk_widget_show(btn_new);
 
 	gtk_box_pack_start(GTK_BOX(vbox), toolbar,      FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(vbox), tw->notebook, TRUE,  TRUE,  0);
