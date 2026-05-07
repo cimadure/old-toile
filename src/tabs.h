@@ -15,6 +15,11 @@ typedef struct {
 	WebKitWebView *wv;
 } ToileTab;
 
+/* Attaches an already-created webview+scroll into a new tab (no load).
+ * Used by the WebKit create signal to adopt _blank targets. */
+ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
+                              WebKitWebView *wv);
+
 /* Opens a new tab loading uri (or home URL if NULL). Returns the tab. */
 ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri);
 
