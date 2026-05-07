@@ -66,6 +66,8 @@ button.toile-btn > label {
 
 button.toile-btn:hover {
     background-color: #1e1612;
+    background-image: none;
+    box-shadow: none;
     color: #b8906a;
 }
 
@@ -187,6 +189,8 @@ notebook > header > tabs > tab:checked button.toile-tab-close {
 
 button.toile-tab-close:hover {
     background-color: rgba(168, 60, 20, 0.18);
+    background-image: none;
+    box-shadow: none;
 }
 
 button.toile-tab-close:hover > label {
@@ -216,6 +220,8 @@ button.toile-newtab > label {
 
 button.toile-newtab:hover {
     background-color: #1e1612;
+    background-image: none;
+    box-shadow: none;
     color: #a85030;
 }
 
