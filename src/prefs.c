@@ -54,6 +54,14 @@ void prefs_load(ToilePrefs *p)
 		apply_key(p, key, val);
 	}
 	fclose(f);
+
+	/* Migrate old compile-time default: if toilerc still has the previous
+	 * home URL from before the toile://home homepage was introduced, reset
+	 * it so the starting page loads correctly. */
+	if (p->home_url && strcmp(p->home_url, "https://www.slitaz.org") == 0) {
+		g_free(p->home_url);
+		p->home_url = g_strdup(HOME_URL);
+	}
 }
 
 void prefs_save(ToilePrefs *p)
@@ -69,7 +77,11 @@ void prefs_save(ToilePrefs *p)
 		g_warning("prefs: cannot write toilerc");
 		return;
 	}
-	fprintf(f, "home_url = %s\n", p->home_url ? p->home_url : HOME_URL);
+	/* home_url is a compile-time default (config.h); only write it when the
+	 * user has explicitly changed it from the default so we don't persist
+	 * stale URLs across version updates. */
+	if (p->home_url && strcmp(p->home_url, HOME_URL) != 0)
+		fprintf(f, "home_url = %s\n", p->home_url);
 	fprintf(f, "win_width = %d\n", p->win_width);
 	fprintf(f, "win_height = %d\n", p->win_height);
 	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
