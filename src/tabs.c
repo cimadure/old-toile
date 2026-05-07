@@ -9,7 +9,7 @@
 #include "webview.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
-static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
+static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data);
 
@@ -62,8 +62,8 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	                        tab, g_free);
 
 	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed), tw);
-	g_signal_connect(wv, "notify::uri",     G_CALLBACK(on_uri_changed),   tw);
-	g_signal_connect(wv, "create",          G_CALLBACK(on_create),        tw);
+	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),  tw);
+	g_signal_connect(wv, "create",         G_CALLBACK(on_create),        tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -151,15 +151,25 @@ static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 	g_free(wtitle);
 }
 
-static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
+/* load-changed fires at every navigation step (started, redirected,
+ * committed, finished) — more reliable than notify::uri in webkit2gtk 2.50. */
+static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data)
 {
-	(void)ps;
 	ToileWindow *tw = data;
 	if (wv != tabs_current_wv(tw))
 		return;
+
 	const char *uri = webkit_web_view_get_uri(wv);
 	if (uri)
 		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+
+	/* Refresh back/forward sensitivity once navigation completes */
+	if (event == WEBKIT_LOAD_FINISHED) {
+		gtk_widget_set_sensitive(tw->btn_back,
+		                         webkit_web_view_can_go_back(wv));
+		gtk_widget_set_sensitive(tw->btn_fwd,
+		                         webkit_web_view_can_go_forward(wv));
+	}
 }
 
 /* Called when WebKit wants to open a new window (target=_blank, etc.).
