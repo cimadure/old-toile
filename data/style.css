@@ -251,3 +251,35 @@ scrollbar slider {
 scrollbar slider:hover {
     background-color: #7a3820;
 }
+
+/* ── Bookmarks/history popover ───────────────────────────────── */
+.toile-popover {
+    background-color: #111111;
+    padding: 8px;
+    min-width: 320px;
+}
+
+.toile-popover-title {
+    color: #888888;
+    font-size: 11px;
+    padding: 4px 8px;
+}
+
+.toile-sidebar-row {
+    padding: 6px 8px;
+    border-radius: 4px;
+}
+
+.toile-sidebar-row:hover {
+    background-color: #1e1612;
+}
+
+.toile-row-title {
+    color: #e8e8e8;
+    font-size: 13px;
+}
+
+.toile-row-url {
+    color: #606060;
+    font-size: 11px;
+}

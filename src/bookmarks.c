@@ -1,0 +1,114 @@
+/* bookmarks.c — bookmark storage (~/.config/toile/bookmarks)
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#include <stdio.h>
+#include <string.h>
+#include <glib.h>
+#include <glib/gstdio.h>
+#include "bookmarks.h"
+
+static GList *bm_list = NULL; /* GList of ToileBookmark* */
+
+static char *bookmarks_path(void)
+{
+	return g_build_filename(g_get_home_dir(), ".config", "toile",
+	                        "bookmarks", NULL);
+}
+
+static void bookmark_free(gpointer data)
+{
+	ToileBookmark *b = data;
+	g_free(b->url);
+	g_free(b->title);
+	g_free(b);
+}
+
+static void bookmarks_persist(void)
+{
+	char *path = bookmarks_path();
+	char *dir  = g_path_get_dirname(path);
+	g_mkdir_with_parents(dir, 0755);
+	g_free(dir);
+
+	FILE *f = fopen(path, "w");
+	g_free(path);
+	if (!f) {
+		g_warning("bookmarks: cannot write bookmarks file");
+		return;
+	}
+	for (GList *l = bm_list; l; l = l->next) {
+		ToileBookmark *b = l->data;
+		fprintf(f, "%s\t%s\n", b->url, b->title ? b->title : "");
+	}
+	fclose(f);
+}
+
+void bookmarks_init(void)
+{
+	char *path = bookmarks_path();
+	FILE *f = fopen(path, "r");
+	g_free(path);
+	if (!f)
+		return;
+
+	char line[2048];
+	while (fgets(line, sizeof(line), f)) {
+		char *s = g_strstrip(line);
+		if (*s == '\0')
+			continue;
+		char *tab = strchr(s, '\t');
+		char *url, *title;
+		if (tab) {
+			*tab  = '\0';
+			url   = g_strdup(s);
+			title = g_strdup(tab + 1);
+		} else {
+			url   = g_strdup(s);
+			title = g_strdup("");
+		}
+		ToileBookmark *b = g_new0(ToileBookmark, 1);
+		b->url   = url;
+		b->title = title;
+		bm_list  = g_list_append(bm_list, b);
+	}
+	fclose(f);
+}
+
+void bookmarks_add(const char *url, const char *title)
+{
+	/* No duplicates */
+	for (GList *l = bm_list; l; l = l->next) {
+		ToileBookmark *b = l->data;
+		if (strcmp(b->url, url) == 0)
+			return;
+	}
+	ToileBookmark *b = g_new0(ToileBookmark, 1);
+	b->url   = g_strdup(url);
+	b->title = g_strdup(title ? title : "");
+	bm_list  = g_list_append(bm_list, b);
+	bookmarks_persist();
+}
+
+void bookmarks_remove(const char *url)
+{
+	for (GList *l = bm_list; l; l = l->next) {
+		ToileBookmark *b = l->data;
+		if (strcmp(b->url, url) == 0) {
+			bm_list = g_list_delete_link(bm_list, l);
+			bookmark_free(b);
+			bookmarks_persist();
+			return;
+		}
+	}
+}
+
+GList *bookmarks_list(void)
+{
+	return bm_list;
+}
+
+void bookmarks_shutdown(void)
+{
+	g_list_free_full(bm_list, bookmark_free);
+	bm_list = NULL;
+}

@@ -7,6 +7,7 @@
 #include "webview.h"
 #include "shortcuts.h"
 #include "prefs.h"
+#include "bookmarks.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
@@ -85,6 +86,128 @@ static void on_btn_reload(GtkButton *btn, gpointer data)
 		webkit_web_view_reload(wv);
 }
 
+/* ── Bookmarks popover ─────────────────────────────────────────── */
+
+typedef struct {
+	ToileWindow *tw;
+	char        *url;
+} BmRowData;
+
+static void on_bm_row_activated(GtkListBox *box, GtkListBoxRow *row,
+                                gpointer data)
+{
+	(void)box;
+	ToileWindow *tw = data;
+	BmRowData *rd = g_object_get_data(G_OBJECT(row), "bm-row-data");
+	if (rd) {
+		char *uri = webview_clean_uri(rd->url);
+		WebKitWebView *wv = tabs_current_wv(tw);
+		if (wv)
+			webview_load_uri(wv, uri);
+		g_free(uri);
+	}
+	if (tw->popover_bmarks)
+		gtk_popover_popdown(GTK_POPOVER(tw->popover_bmarks));
+}
+
+static void on_bm_remove(GtkButton *btn, gpointer data)
+{
+	(void)btn;
+	BmRowData *rd = data;
+	bookmarks_remove(rd->url);
+	window_bookmarks_show(rd->tw);
+}
+
+static void bm_row_data_free(gpointer data)
+{
+	BmRowData *rd = data;
+	g_free(rd->url);
+	g_free(rd);
+}
+
+void window_bookmarks_show(ToileWindow *tw)
+{
+	if (tw->popover_bmarks)
+		gtk_widget_destroy(tw->popover_bmarks);
+
+	GtkWidget *popover = gtk_popover_new(tw->btn_bmarks);
+	add_class(popover, "toile-popover");
+	tw->popover_bmarks = popover;
+
+	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	GtkWidget *title_lbl = gtk_label_new("Bookmarks");
+	add_class(title_lbl, "toile-popover-title");
+	gtk_label_set_xalign(GTK_LABEL(title_lbl), 0.0f);
+	gtk_box_pack_start(GTK_BOX(vbox), title_lbl, FALSE, FALSE, 0);
+
+	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+	                               GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_widget_set_size_request(scroll, 320, 300);
+
+	GtkWidget *listbox = gtk_list_box_new();
+	add_class(listbox, "toile-listbox");
+	gtk_list_box_set_selection_mode(GTK_LIST_BOX(listbox),
+	                                GTK_SELECTION_NONE);
+	g_signal_connect(listbox, "row-activated",
+	                 G_CALLBACK(on_bm_row_activated), tw);
+
+	GList *bmarks = bookmarks_list();
+	for (GList *l = bmarks; l; l = l->next) {
+		ToileBookmark *b = l->data;
+
+		GtkWidget *row_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+		add_class(row_box, "toile-sidebar-row");
+
+		GtkWidget *info = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+		GtkWidget *lbl_title = gtk_label_new(
+			b->title && *b->title ? b->title : b->url);
+		GtkWidget *lbl_url   = gtk_label_new(b->url);
+		add_class(lbl_title, "toile-row-title");
+		add_class(lbl_url,   "toile-row-url");
+		gtk_label_set_ellipsize(GTK_LABEL(lbl_title), PANGO_ELLIPSIZE_END);
+		gtk_label_set_ellipsize(GTK_LABEL(lbl_url),   PANGO_ELLIPSIZE_END);
+		gtk_label_set_max_width_chars(GTK_LABEL(lbl_title), 32);
+		gtk_label_set_max_width_chars(GTK_LABEL(lbl_url),   32);
+		gtk_label_set_xalign(GTK_LABEL(lbl_title), 0.0f);
+		gtk_label_set_xalign(GTK_LABEL(lbl_url),   0.0f);
+		gtk_box_pack_start(GTK_BOX(info), lbl_title, FALSE, FALSE, 0);
+		gtk_box_pack_start(GTK_BOX(info), lbl_url,   FALSE, FALSE, 0);
+
+		GtkWidget *rm_btn = gtk_button_new_with_label("×");
+		add_class(rm_btn, "toile-btn");
+		gtk_button_set_relief(GTK_BUTTON(rm_btn), GTK_RELIEF_NONE);
+
+		BmRowData *rd = g_new0(BmRowData, 1);
+		rd->tw  = tw;
+		rd->url = g_strdup(b->url);
+		g_signal_connect(rm_btn, "clicked", G_CALLBACK(on_bm_remove), rd);
+
+		gtk_box_pack_start(GTK_BOX(row_box), info,   TRUE,  TRUE,  0);
+		gtk_box_pack_end  (GTK_BOX(row_box), rm_btn, FALSE, FALSE, 0);
+
+		GtkWidget *list_row = gtk_list_box_row_new();
+		g_object_set_data_full(G_OBJECT(list_row), "bm-row-data", rd,
+		                       bm_row_data_free);
+		gtk_container_add(GTK_CONTAINER(list_row), row_box);
+		gtk_list_box_insert(GTK_LIST_BOX(listbox), list_row, -1);
+	}
+
+	gtk_container_add(GTK_CONTAINER(scroll), listbox);
+	gtk_box_pack_start(GTK_BOX(vbox), scroll, TRUE, TRUE, 0);
+	gtk_container_add(GTK_CONTAINER(popover), vbox);
+	gtk_widget_show_all(popover);
+	gtk_popover_popup(GTK_POPOVER(popover));
+}
+
+static void on_btn_bmarks(GtkButton *btn, gpointer data)
+{
+	(void)btn;
+	window_bookmarks_show(data);
+}
+
+/* ── Toolbar ───────────────────────────────────────────────────── */
+
 static GtkWidget *build_toolbar(ToileWindow *tw)
 {
 	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
@@ -95,20 +218,24 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	tw->btn_fwd    = gtk_button_new_with_label("→");
 	tw->btn_reload = gtk_button_new_with_label("↻");
 	tw->urlbar     = gtk_entry_new();
+	tw->btn_bmarks = gtk_button_new_with_label("★");
 
 	add_class(tw->btn_back,   "toile-btn");
 	add_class(tw->btn_fwd,    "toile-btn");
 	add_class(tw->btn_reload, "toile-btn");
 	add_class(tw->urlbar,     "toile-urlbar");
+	add_class(tw->btn_bmarks, "toile-btn");
 
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_back),   GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_fwd),    GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_reload), GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_bmarks), GTK_RELIEF_NONE);
 
 	gtk_widget_set_tooltip_text(tw->btn_back,   "Back (Ctrl+Left)");
 	gtk_widget_set_tooltip_text(tw->btn_fwd,    "Forward (Ctrl+Right)");
 	gtk_widget_set_tooltip_text(tw->btn_reload, "Reload (F5)");
 	gtk_widget_set_tooltip_text(tw->urlbar,     "Address bar (Ctrl+L)");
+	gtk_widget_set_tooltip_text(tw->btn_bmarks, "Bookmarks (Ctrl+B)");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
 
@@ -116,11 +243,13 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	g_signal_connect(tw->btn_fwd,    "clicked", G_CALLBACK(on_btn_fwd),         tw);
 	g_signal_connect(tw->btn_reload, "clicked", G_CALLBACK(on_btn_reload),      tw);
 	g_signal_connect(tw->urlbar,     "activate",G_CALLBACK(on_urlbar_activate), tw);
+	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
 
 	gtk_box_pack_start(GTK_BOX(bar), tw->btn_back,   FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(bar), tw->btn_fwd,    FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(bar), tw->btn_reload, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(bar), tw->urlbar,     TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(bar), tw->btn_bmarks, FALSE, FALSE, 0);
 
 	return bar;
 }

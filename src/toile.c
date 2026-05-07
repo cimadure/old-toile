@@ -5,10 +5,13 @@
 #include "window.h"
 #include "tabs.h"
 #include "webview.h"
+#include "bookmarks.h"
 
 int main(int argc, char *argv[])
 {
 	gtk_init(&argc, &argv);
+
+	bookmarks_init();
 
 	ToileWindow *tw = window_new();
 
@@ -22,5 +25,8 @@ int main(int argc, char *argv[])
 	}
 
 	gtk_main();
+
+	bookmarks_shutdown();
+
 	return 0;
 }

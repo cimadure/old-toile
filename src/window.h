@@ -17,6 +17,8 @@ typedef struct _ToileWindow {
 	GtkWidget   *btn_back;
 	GtkWidget   *btn_fwd;
 	GtkWidget   *btn_reload;
+	GtkWidget   *btn_bmarks;
+	GtkWidget   *popover_bmarks;
 	ToilePrefs   prefs;
 } ToileWindow;
 
@@ -25,5 +27,8 @@ ToileWindow *window_new(void);
 
 /* Sync URL bar, title, and button sensitivity to the current tab. */
 void window_sync_tab(ToileWindow *tw);
+
+/* Show bookmarks popover anchored to the ★ button. */
+void window_bookmarks_show(ToileWindow *tw);
 
 #endif /* WINDOW_H */

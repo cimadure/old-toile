@@ -5,6 +5,8 @@
 #include "shortcuts.h"
 #include "tabs.h"
 #include "webview.h"
+#include "bookmarks.h"
+#include "window.h"
 
 static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 {
@@ -54,6 +56,21 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 		case GDK_KEY_Right:
 			if (wv && webkit_web_view_can_go_forward(wv))
 				webkit_web_view_go_forward(wv);
+			return TRUE;
+
+		case GDK_KEY_d:
+			/* Ctrl+D: bookmark current page */
+			if (wv) {
+				const char *uri   = webkit_web_view_get_uri(wv);
+				const char *title = webkit_web_view_get_title(wv);
+				if (uri)
+					bookmarks_add(uri, title);
+			}
+			return TRUE;
+
+		case GDK_KEY_b:
+			/* Ctrl+B: show bookmarks */
+			window_bookmarks_show(tw);
 			return TRUE;
 
 		default:
