@@ -19,6 +19,8 @@ typedef struct _ToileWindow {
 	GtkWidget          *btn_reload;
 	GtkWidget          *btn_bmarks;
 	GtkWidget          *popover_bmarks;
+	GtkWidget          *downloads_bar;
+	GtkWidget          *vbox;
 	GtkEntryCompletion *url_completion;
 	ToilePrefs          prefs;
 } ToileWindow;
@@ -34,5 +36,8 @@ void window_bookmarks_show(ToileWindow *tw);
 
 /* Show history popover. */
 void window_history_show(ToileWindow *tw);
+
+/* Build the downloads bar widget (called from window_new). */
+GtkWidget *build_downloads_bar(void);
 
 #endif /* WINDOW_H */

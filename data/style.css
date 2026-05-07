@@ -283,3 +283,19 @@ scrollbar slider:hover {
     color: #606060;
     font-size: 11px;
 }
+
+/* ── Downloads bar ───────────────────────────────────────────── */
+.toile-dl-bar {
+    background-color: #0f0f0f;
+    border-top: 1px solid #2a2a2a;
+    padding: 8px;
+}
+
+.toile-dl-row {
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.toile-dl-row:hover {
+    background-color: #1a1a1a;
+}

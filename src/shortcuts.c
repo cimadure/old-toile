@@ -78,6 +78,14 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			window_history_show(tw);
 			return TRUE;
 
+		case GDK_KEY_j:
+			/* Ctrl+J: toggle downloads panel */
+			if (gtk_widget_get_visible(tw->downloads_bar))
+				gtk_widget_hide(tw->downloads_bar);
+			else
+				gtk_widget_show(tw->downloads_bar);
+			return TRUE;
+
 		default:
 			break;
 		}

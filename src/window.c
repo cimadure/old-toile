@@ -9,6 +9,7 @@
 #include "prefs.h"
 #include "bookmarks.h"
 #include "history.h"
+#include "downloads.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
@@ -351,6 +352,30 @@ static void setup_url_completion(ToileWindow *tw)
 	                 G_CALLBACK(on_urlbar_changed), tw);
 }
 
+/* ── Downloads bar ─────────────────────────────────────────────── */
+
+GtkWidget *build_downloads_bar(void)
+{
+	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+	gtk_style_context_add_class(gtk_widget_get_style_context(bar),
+	                            "toile-dl-bar");
+
+	/* Header row */
+	GtkWidget *header  = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	GtkWidget *hdr_lbl = gtk_label_new("Downloads");
+	gtk_label_set_xalign(GTK_LABEL(hdr_lbl), 0.0f);
+	gtk_box_pack_start(GTK_BOX(header), hdr_lbl, TRUE, TRUE, 0);
+	gtk_box_pack_start(GTK_BOX(bar), header, FALSE, FALSE, 0);
+
+	/* Download list */
+	GtkWidget *dl_list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+	g_object_set_data(G_OBJECT(bar), "dl-list", dl_list);
+	gtk_box_pack_start(GTK_BOX(bar), dl_list, FALSE, FALSE, 0);
+
+	gtk_widget_set_no_show_all(bar, TRUE);
+	return bar;
+}
+
 /* ── Toolbar ───────────────────────────────────────────────────── */
 
 static GtkWidget *build_toolbar(ToileWindow *tw)
@@ -436,7 +461,7 @@ ToileWindow *window_new(void)
 	                            tw->prefs.win_width, tw->prefs.win_height);
 	g_signal_connect(tw->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
 
-	GtkWidget *vbox    = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	tw->vbox           = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	GtkWidget *toolbar = build_toolbar(tw);
 	tw->toolbar        = toolbar;
 
@@ -455,12 +480,17 @@ ToileWindow *window_new(void)
 	                               btn_new, GTK_PACK_END);
 	gtk_widget_show(btn_new);
 
-	gtk_box_pack_start(GTK_BOX(vbox), toolbar,      FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(vbox), tw->notebook, TRUE,  TRUE,  0);
+	tw->downloads_bar = build_downloads_bar();
 
-	gtk_container_add(GTK_CONTAINER(tw->window), vbox);
+	gtk_box_pack_start(GTK_BOX(tw->vbox), toolbar,           FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(tw->vbox), tw->notebook,      TRUE,  TRUE,  0);
+	gtk_box_pack_end  (GTK_BOX(tw->vbox), tw->downloads_bar, FALSE, FALSE, 0);
+
+	gtk_container_add(GTK_CONTAINER(tw->window), tw->vbox);
 
 	shortcuts_connect(tw);
+
+	downloads_init(tw);
 
 	gtk_widget_show_all(tw->window);
 
