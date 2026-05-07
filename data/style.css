@@ -1,16 +1,21 @@
 /* ================================================================
    Toile Browser — Application Stylesheet
-   Phase 1.5 — Dark theme
+   Phase 1.5 — Dark theme / terracotta hover palette
 
    Palette
    -------
-   Base     #0a0a0a   Window background, content chrome
-   Surface  #161616   Toolbar, active tab, elevated elements
-   Border   #2a2a2a   Separators, scrollbar track
-   Text     #e8e8e8   Primary — active labels, URL
-   Muted    #888888   Inactive tabs, placeholders, icons at rest
-   Accent   #d45500   Active tab underline, focus ring, hover ×
-   Hover    #ff6a14   Accent on interactive hover
+   Base        #0a0a0a   Window background
+   Surface     #161616   Toolbar, active tab
+   Border      #2a2a2a   Separators
+   Text        #e8e8e8   Primary (URL bar, active tab)
+   Muted       #888888   Inactive tabs, icons at rest
+   Accent      #d45500   Active tab underline, URL focus (brand)
+
+   Terracotta hover
+   ----------------
+   Hover bg    #1e1612   Warm dark — button/tab hover fill
+   Hover text  #b8906a   Warm sand — hovered labels
+   TC accent   #a85030   Muted terracotta — interactive accent hover
    ================================================================ */
 
 /* ── CSD titlebar — restore system colors so GNOME/Adwaita title stays legible */
@@ -45,7 +50,7 @@ button.toile-btn {
     background-color: transparent;
     border: none;
     border-radius: 6px;
-    color: #888888;
+    color: #666666;
     min-width: 32px;
     min-height: 32px;
     padding: 0 6px;
@@ -60,13 +65,13 @@ button.toile-btn > label {
 }
 
 button.toile-btn:hover {
-    background-color: #2a2a2a;
-    color: #e8e8e8;
+    background-color: #1e1612;
+    color: #b8906a;
 }
 
 button.toile-btn:disabled {
     background-color: transparent;
-    color: #333333;
+    color: #2e2622;
 }
 
 /* ── URL bar ─────────────────────────────────────────────────── */
@@ -85,12 +90,12 @@ entry.toile-urlbar {
 entry.toile-urlbar:focus {
     border-color: #d45500;
     background-color: #111111;
-    box-shadow: 0 0 0 1px rgba(212, 85, 0, 0.25);
+    box-shadow: 0 0 0 1px rgba(180, 70, 20, 0.2);
 }
 
 entry.toile-urlbar selection {
-    background-color: #d45500;
-    color: #0a0a0a;
+    background-color: #a85030;
+    color: #f0e0d0;
 }
 
 /* ── Notebook (tab strip + content) ─────────────────────────── */
@@ -121,7 +126,7 @@ notebook > header > tabs > tab {
     border: none;
     border-bottom: 2px solid transparent;
     border-radius: 6px 6px 0 0;
-    color: #888888;
+    color: #606060;
     font-size: 12px;
     padding: 5px 10px;
     margin: 0 1px;
@@ -130,28 +135,28 @@ notebook > header > tabs > tab {
 }
 
 notebook > header > tabs > tab:hover {
-    background-color: #161616;
-    color: #b8b8b8;
+    background-color: #1e1612;
+    color: #8a6848;
 }
 
 notebook > header > tabs > tab:checked {
     background-color: #161616;
-    color: #e8e8e8;
+    color: #c8a880;
     border-bottom-color: #d45500;
 }
 
 /* Force label color — Adwaita can override inherited color on GNOME */
 notebook > header > tabs > tab label {
-    color: #888888;
+    color: #606060;
     font-size: 12px;
 }
 
 notebook > header > tabs > tab:hover label {
-    color: #b8b8b8;
+    color: #8a6848;
 }
 
 notebook > header > tabs > tab:checked label {
-    color: #e8e8e8;
+    color: #c8a880;
 }
 
 /* ── Tab close button (×) ────────────────────────────────────── */
@@ -168,7 +173,7 @@ button.toile-tab-close {
 }
 
 button.toile-tab-close > label {
-    color: #888888;
+    color: #6a5040;
     font-size: 12px;
     font-family: "DejaVu Sans", sans-serif;
 }
@@ -180,11 +185,11 @@ notebook > header > tabs > tab:checked button.toile-tab-close {
 }
 
 button.toile-tab-close:hover {
-    background-color: rgba(212, 85, 0, 0.18);
+    background-color: rgba(168, 60, 20, 0.18);
 }
 
 button.toile-tab-close:hover > label {
-    color: #ff6a14;
+    color: #a85030;
 }
 
 /* ── New-tab button (+) in the tab bar action area ───────────── */
@@ -192,7 +197,7 @@ button.toile-newtab {
     background-color: transparent;
     border: none;
     border-radius: 6px;
-    color: #888888;
+    color: #555555;
     min-width: 28px;
     min-height: 28px;
     padding: 0 6px;
@@ -209,8 +214,8 @@ button.toile-newtab > label {
 }
 
 button.toile-newtab:hover {
-    background-color: #2a2a2a;
-    color: #d45500;
+    background-color: #1e1612;
+    color: #a85030;
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────── */
@@ -228,7 +233,7 @@ scrollbar trough {
 }
 
 scrollbar slider {
-    background-color: #2a2a2a;
+    background-color: #252018;
     border-radius: 4px;
     min-width:  6px;
     min-height: 6px;
@@ -237,5 +242,5 @@ scrollbar slider {
 }
 
 scrollbar slider:hover {
-    background-color: #d45500;
+    background-color: #7a3820;
 }
