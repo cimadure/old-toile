@@ -1,0 +1,7 @@
+syntax: glob
+*.o
+toile
+src/toile
+config.h
+*.swp
+.DS_Store

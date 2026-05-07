@@ -1,0 +1,45 @@
+include config.mk
+
+TARGET  = toile
+SRCDIR  = src
+SRCS    = $(SRCDIR)/toile.c \
+          $(SRCDIR)/window.c \
+          $(SRCDIR)/tabs.c \
+          $(SRCDIR)/webview.c \
+          $(SRCDIR)/shortcuts.c \
+          $(SRCDIR)/prefs.c
+OBJS    = $(SRCS:.c=.o)
+
+all: config.h $(TARGET)
+
+config.h:
+	cp config.def.h config.h
+
+$(TARGET): $(OBJS)
+	$(CC) -o $@ $^ $(LDFLAGS)
+
+$(SRCDIR)/%.o: $(SRCDIR)/%.c config.h
+	$(CC) $(CFLAGS) -Isrc -I. -c -o $@ $<
+
+install: all
+	install -Dm755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+	install -Dm644 data/toile.desktop \
+		$(DESTDIR)$(PREFIX)/share/applications/toile.desktop
+	install -Dm644 data/toile.svg \
+		$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/toile.svg
+	install -Dm644 doc/toile.1 \
+		$(DESTDIR)$(MANPREFIX)/man1/toile.1
+
+uninstall:
+	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+	rm -f $(DESTDIR)$(PREFIX)/share/applications/toile.desktop
+	rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/toile.svg
+	rm -f $(DESTDIR)$(MANPREFIX)/man1/toile.1
+
+run: all
+	./$(TARGET)
+
+clean:
+	rm -f $(OBJS) $(TARGET) config.h
+
+.PHONY: all install uninstall run clean

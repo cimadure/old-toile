@@ -1,0 +1,16 @@
+/* prefs.h — runtime preferences interface
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#ifndef PREFS_H
+#define PREFS_H
+
+typedef struct {
+	char *home_url;
+	int   win_width;
+	int   win_height;
+} ToilePrefs;
+
+void prefs_load(ToilePrefs *p);
+void prefs_free(ToilePrefs *p);
+
+#endif /* PREFS_H */

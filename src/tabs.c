@@ -1,0 +1,149 @@
+/* tabs.c — GtkNotebook tab management
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#include <string.h>
+#include <glib.h>
+#include "tabs.h"
+#include "window.h"
+#include "webview.h"
+
+/* Forward declarations of window.h internals used here */
+static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
+static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
+
+static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
+{
+	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	GtkWidget *label = gtk_label_new("New Tab");
+	GtkWidget *btn   = gtk_button_new();
+	GtkWidget *icon  = gtk_image_new_from_icon_name("window-close-symbolic",
+	                                                 GTK_ICON_SIZE_MENU);
+
+	gtk_button_set_image(GTK_BUTTON(btn), icon);
+	gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
+	g_object_set(btn, "margin", 0, NULL);
+
+	gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
+	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
+	gtk_widget_show_all(box);
+
+	/* store label widget on the tab container for later update */
+	g_object_set_data(G_OBJECT(tab->container), "tab-label", label);
+
+	g_signal_connect_swapped(btn, "clicked",
+	                         G_CALLBACK(tabs_close_current), tw);
+	(void)tw;
+	return box;
+}
+
+static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
+                          guint page_num, gpointer data)
+{
+	(void)nb; (void)page; (void)page_num;
+	ToileWindow *tw = data;
+	window_sync_tab(tw);
+}
+
+ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
+{
+	ToileTab *tab = g_new0(ToileTab, 1);
+	tab->container = webview_new(&tab->wv);
+
+	GtkWidget *label_box = make_tab_label(tw, tab);
+
+	/* store tab struct on the container */
+	g_object_set_data_full(G_OBJECT(tab->container), "toile-tab",
+	                        tab, g_free);
+
+	g_signal_connect(tab->wv, "notify::title",
+	                 G_CALLBACK(on_title_changed), tw);
+	g_signal_connect(tab->wv, "notify::uri",
+	                 G_CALLBACK(on_uri_changed), tw);
+
+	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
+	                         tab->container, label_box);
+	gtk_notebook_set_tab_reorderable(GTK_NOTEBOOK(tw->notebook),
+	                                 tab->container, TRUE);
+	gtk_widget_show_all(tab->container);
+
+	int idx = gtk_notebook_page_num(GTK_NOTEBOOK(tw->notebook),
+	                                tab->container);
+	gtk_notebook_set_current_page(GTK_NOTEBOOK(tw->notebook), idx);
+
+	/* connect switch signal once (idempotent via disconnect-by-func) */
+	g_signal_handlers_disconnect_by_func(tw->notebook,
+	                                     on_tab_switch, tw);
+	g_signal_connect(tw->notebook, "switch-page",
+	                 G_CALLBACK(on_tab_switch), tw);
+
+	const char *load_uri = uri ? uri : tw->prefs.home_url;
+	webview_load_uri(tab->wv, load_uri);
+	return tab;
+}
+
+void tabs_close_current(ToileWindow *tw)
+{
+	int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(tw->notebook));
+	if (n <= 1) {
+		gtk_widget_destroy(tw->window);
+		return;
+	}
+	int cur = gtk_notebook_get_current_page(GTK_NOTEBOOK(tw->notebook));
+	gtk_notebook_remove_page(GTK_NOTEBOOK(tw->notebook), cur);
+}
+
+ToileTab *tabs_current(ToileWindow *tw)
+{
+	int cur = gtk_notebook_get_current_page(GTK_NOTEBOOK(tw->notebook));
+	if (cur < 0)
+		return NULL;
+	GtkWidget *page = gtk_notebook_get_nth_page(
+		GTK_NOTEBOOK(tw->notebook), cur);
+	return g_object_get_data(G_OBJECT(page), "toile-tab");
+}
+
+WebKitWebView *tabs_current_wv(ToileWindow *tw)
+{
+	ToileTab *t = tabs_current(tw);
+	return t ? t->wv : NULL;
+}
+
+/* --- signal handlers that live here but need window internals ----------- */
+
+static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
+{
+	(void)ps;
+	ToileWindow *tw = data;
+	WebKitWebView *cur = tabs_current_wv(tw);
+	if (wv != cur)
+		return;
+
+	const char *title = webkit_web_view_get_title(wv);
+	if (!title || *title == '\0')
+		title = WIN_TITLE;
+
+	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
+	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
+	g_free(wtitle);
+
+	/* update tab label */
+	ToileTab *tab = tabs_current(tw);
+	if (tab) {
+		GtkWidget *lbl = g_object_get_data(
+			G_OBJECT(tab->container), "tab-label");
+		if (lbl)
+			gtk_label_set_text(GTK_LABEL(lbl), title);
+	}
+}
+
+static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
+{
+	(void)ps;
+	ToileWindow *tw = data;
+	if (wv != tabs_current_wv(tw))
+		return;
+
+	const char *uri = webkit_web_view_get_uri(wv);
+	if (uri)
+		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+}

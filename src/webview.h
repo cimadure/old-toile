@@ -1,0 +1,19 @@
+/* webview.h — WebKitWebView wrapper
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#ifndef WEBVIEW_H
+#define WEBVIEW_H
+
+#include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
+
+/* Creates a scrolled window containing a new WebKitWebView.
+ * The WebKitWebView pointer is stored in *wv_out. */
+GtkWidget *webview_new(WebKitWebView **wv_out);
+
+void webview_load_uri(WebKitWebView *wv, const char *uri);
+
+/* Returns a URI to load: prepends https:// if no scheme present. */
+char *webview_clean_uri(const char *input);
+
+#endif /* WEBVIEW_H */

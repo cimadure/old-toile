@@ -1,0 +1,70 @@
+.TH TOILE 1 "2025" "Toile 1.0" "User Commands"
+.SH NAME
+toile \- lightweight web browser for SliTaz GNU/Linux
+.SH SYNOPSIS
+.B toile
+.RI [ URL ]
+.SH DESCRIPTION
+.B toile
+is a minimal GTK 3 / WebKitGTK web browser designed for the SliTaz
+GNU/Linux distribution. It features tabbed browsing, a URL bar, and
+back/forward/reload navigation.
+.SH OPTIONS
+.TP
+.I URL
+Optional URL to open on startup. If omitted, the home URL from
+configuration is used.
+.SH KEYBOARD SHORTCUTS
+.TP
+.B Ctrl+T
+Open a new tab.
+.TP
+.B Ctrl+W
+Close the current tab (closes the window if it is the last tab).
+.TP
+.B Ctrl+Tab
+Switch to the next tab.
+.TP
+.B Ctrl+Shift+Tab
+Switch to the previous tab.
+.TP
+.B Ctrl+L
+Focus the URL bar and select all text.
+.TP
+.B Ctrl+R, F5
+Reload the current page.
+.TP
+.B Ctrl+Left
+Navigate back.
+.TP
+.B Ctrl+Right
+Navigate forward.
+.SH CONFIGURATION
+.B toile
+reads
+.I ~/.config/toile/toilerc
+on startup. Lines starting with
+.B #
+are comments. Supported keys:
+.TP
+.B home_url
+URL loaded on startup and for new tabs. Default:
+.IR https://www.slitaz.org .
+.TP
+.B win_width
+Initial window width in pixels. Default:
+.IR 1024 .
+.TP
+.B win_height
+Initial window height in pixels. Default:
+.IR 768 .
+.SH FILES
+.TP
+.I ~/.config/toile/toilerc
+Per-user configuration file.
+.SH SEE ALSO
+.BR webkit2gtk (7)
+.SH AUTHORS
+SliTaz Project <https://www.slitaz.org>
+.SH LICENSE
+GPL-3.0-or-later

@@ -1,0 +1,30 @@
+/* tabs.h — GtkNotebook tab management
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#ifndef TABS_H
+#define TABS_H
+
+#include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
+
+typedef struct _ToileWindow ToileWindow;
+
+/* One browser tab: the scrolled+webview widget and the webview itself. */
+typedef struct {
+	GtkWidget     *container; /* GtkScrolledWindow */
+	WebKitWebView *wv;
+} ToileTab;
+
+/* Opens a new tab loading uri (or home URL if NULL). Returns the tab. */
+ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri);
+
+/* Closes the current tab; if it was the last tab, destroys the window. */
+void tabs_close_current(ToileWindow *tw);
+
+/* Returns the ToileTab for the currently visible notebook page. */
+ToileTab *tabs_current(ToileWindow *tw);
+
+/* Returns the WebKitWebView of the current tab (convenience). */
+WebKitWebView *tabs_current_wv(ToileWindow *tw);
+
+#endif /* TABS_H */

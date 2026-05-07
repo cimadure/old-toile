@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Toile
+GenericName=Web Browser
+Comment=Lightweight web browser for SliTaz
+Exec=toile %u
+Icon=toile
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=toile

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Spider web -->
+  <g stroke="#d45500" stroke-width="1.2" fill="none" opacity="0.6">
+    <circle cx="32" cy="32" r="28"/>
+    <circle cx="32" cy="32" r="20"/>
+    <circle cx="32" cy="32" r="12"/>
+    <line x1="32" y1="4"  x2="32" y2="60"/>
+    <line x1="4"  y1="32" x2="60" y2="32"/>
+    <line x1="12" y1="12" x2="52" y2="52"/>
+    <line x1="52" y1="12" x2="12" y2="52"/>
+  </g>
+  <!-- Spider body -->
+  <ellipse cx="32" cy="32" rx="7" ry="9" fill="#d45500"/>
+  <ellipse cx="32" cy="24" rx="5" ry="5" fill="#d45500"/>
+  <!-- Eyes -->
+  <circle cx="30" cy="23" r="1.2" fill="white"/>
+  <circle cx="34" cy="23" r="1.2" fill="white"/>
+  <!-- Legs -->
+  <g stroke="#d45500" stroke-width="1.5" stroke-linecap="round">
+    <line x1="25" y1="28" x2="14" y2="22"/>
+    <line x1="25" y1="31" x2="13" y2="31"/>
+    <line x1="25" y1="34" x2="14" y2="40"/>
+    <line x1="39" y1="28" x2="50" y2="22"/>
+    <line x1="39" y1="31" x2="51" y2="31"/>
+    <line x1="39" y1="34" x2="50" y2="40"/>
+  </g>
+</svg>

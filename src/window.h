@@ -1,0 +1,29 @@
+/* window.h — main window struct and interface
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#ifndef WINDOW_H
+#define WINDOW_H
+
+#include <gtk/gtk.h>
+#include "prefs.h"
+#include "config.h"
+
+/* Central state for one browser window. */
+typedef struct _ToileWindow {
+	GtkWidget   *window;
+	GtkWidget   *notebook;
+	GtkWidget   *urlbar;
+	GtkWidget   *toolbar;
+	GtkWidget   *btn_back;
+	GtkWidget   *btn_fwd;
+	GtkWidget   *btn_reload;
+	ToilePrefs   prefs;
+} ToileWindow;
+
+/* Build and show the main window; returns the ToileWindow (heap-allocated). */
+ToileWindow *window_new(void);
+
+/* Sync URL bar, title, and button sensitivity to the current tab. */
+void window_sync_tab(ToileWindow *tw);
+
+#endif /* WINDOW_H */
