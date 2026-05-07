@@ -3,7 +3,6 @@
 
 #include <string.h>
 #include <glib.h>
-#include <gio/gio.h>
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
@@ -173,11 +172,9 @@ static WebKitWebView *on_create(WebKitWebView *wv,
 	return new_wv;
 }
 
-/* "Open link in new tab" action handler */
-static void action_open_new_tab(GSimpleAction *act, GVariant *param,
-                                gpointer data)
+static void menu_open_in_new_tab(GtkMenuItem *item, gpointer data)
 {
-	(void)act; (void)param;
+	(void)item;
 	ToileWindow *tw = data;
 	if (tw->context_link_uri) {
 		tabs_new_tab(tw, tw->context_link_uri);
@@ -186,11 +183,23 @@ static void action_open_new_tab(GSimpleAction *act, GVariant *param,
 	}
 }
 
+static void menu_copy_link_uri(GtkMenuItem *item, gpointer data)
+{
+	(void)item;
+	ToileWindow *tw = data;
+	if (tw->context_link_uri) {
+		GtkClipboard *clip = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+		gtk_clipboard_set_text(clip, tw->context_link_uri, -1);
+	}
+}
+
+/* For links: suppress WebKit's menu and show a plain GtkMenu.
+ * For non-links: return FALSE to let WebKit show its default menu. */
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
                                 GdkEvent *event, WebKitHitTestResult *hit,
                                 gpointer data)
 {
-	(void)wv; (void)event;
+	(void)wv; (void)menu;
 	ToileWindow *tw = data;
 
 	if (!webkit_hit_test_result_context_is_link(hit))
@@ -203,15 +212,17 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	g_free(tw->context_link_uri);
 	tw->context_link_uri = g_strdup(link_uri);
 
-	GSimpleAction *act = g_simple_action_new("open-new-tab", NULL);
-	g_simple_action_set_enabled(act, TRUE);
-	g_signal_connect(act, "activate", G_CALLBACK(action_open_new_tab), tw);
+	GtkWidget *popup    = gtk_menu_new();
+	GtkWidget *open_tab = gtk_menu_item_new_with_label("Open Link in New Tab");
+	GtkWidget *copy_uri = gtk_menu_item_new_with_label("Copy Link URL");
 
-	WebKitContextMenuItem *item = webkit_context_menu_item_new_from_gaction(
-		G_ACTION(act), "Open Link in New Tab", NULL);
-	webkit_context_menu_prepend(menu, webkit_context_menu_item_new_separator());
-	webkit_context_menu_prepend(menu, item);
+	g_signal_connect(open_tab, "activate", G_CALLBACK(menu_open_in_new_tab), tw);
+	g_signal_connect(copy_uri, "activate", G_CALLBACK(menu_copy_link_uri),   tw);
 
-	g_object_unref(act);
-	return FALSE;
+	gtk_menu_shell_append(GTK_MENU_SHELL(popup), open_tab);
+	gtk_menu_shell_append(GTK_MENU_SHELL(popup), copy_uri);
+	gtk_widget_show_all(popup);
+
+	gtk_menu_popup_at_pointer(GTK_MENU(popup), event);
+	return TRUE; /* suppress WebKit's default context menu for links */
 }
