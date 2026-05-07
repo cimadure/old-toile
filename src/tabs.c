@@ -3,13 +3,18 @@
 
 #include <string.h>
 #include <glib.h>
+#include <gio/gio.h>
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
 
-/* Forward declarations of window.h internals used here */
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
+static WebKitWebView *on_create(WebKitWebView *wv,
+                                WebKitNavigationAction *action, gpointer data);
+static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
+                                GdkEvent *event, WebKitHitTestResult *hit,
+                                gpointer data);
 
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
@@ -27,12 +32,9 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
 	gtk_widget_show_all(box);
 
-	/* store label widget on the tab container for later update */
 	g_object_set_data(G_OBJECT(tab->container), "tab-label", label);
-
 	g_signal_connect_swapped(btn, "clicked",
 	                         G_CALLBACK(tabs_close_current), tw);
-	(void)tw;
 	return box;
 }
 
@@ -40,25 +42,25 @@ static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
                           guint page_num, gpointer data)
 {
 	(void)nb; (void)page; (void)page_num;
-	ToileWindow *tw = data;
-	window_sync_tab(tw);
+	window_sync_tab(data);
 }
 
-ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
+/* Core: attach an existing scroll+wv pair as a new tab (does not load URL). */
+ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
+                              WebKitWebView *wv)
 {
-	ToileTab *tab = g_new0(ToileTab, 1);
-	tab->container = webview_new(&tab->wv);
+	ToileTab *tab  = g_new0(ToileTab, 1);
+	tab->container = scroll;
+	tab->wv        = wv;
 
 	GtkWidget *label_box = make_tab_label(tw, tab);
-
-	/* store tab struct on the container */
 	g_object_set_data_full(G_OBJECT(tab->container), "toile-tab",
 	                        tab, g_free);
 
-	g_signal_connect(tab->wv, "notify::title",
-	                 G_CALLBACK(on_title_changed), tw);
-	g_signal_connect(tab->wv, "notify::uri",
-	                 G_CALLBACK(on_uri_changed), tw);
+	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed), tw);
+	g_signal_connect(wv, "notify::uri",     G_CALLBACK(on_uri_changed),   tw);
+	g_signal_connect(wv, "create",          G_CALLBACK(on_create),        tw);
+	g_signal_connect(wv, "context-menu",    G_CALLBACK(on_context_menu),  tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -70,14 +72,19 @@ ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
 	                                tab->container);
 	gtk_notebook_set_current_page(GTK_NOTEBOOK(tw->notebook), idx);
 
-	/* connect switch signal once (idempotent via disconnect-by-func) */
-	g_signal_handlers_disconnect_by_func(tw->notebook,
-	                                     on_tab_switch, tw);
+	g_signal_handlers_disconnect_by_func(tw->notebook, on_tab_switch, tw);
 	g_signal_connect(tw->notebook, "switch-page",
 	                 G_CALLBACK(on_tab_switch), tw);
 
-	const char *load_uri = uri ? uri : tw->prefs.home_url;
-	webview_load_uri(tab->wv, load_uri);
+	return tab;
+}
+
+ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
+{
+	WebKitWebView *wv;
+	GtkWidget *scroll = webview_new(&wv);
+	ToileTab  *tab    = tabs_attach_webview(tw, scroll, wv);
+	webview_load_uri(wv, uri ? uri : tw->prefs.home_url);
 	return tab;
 }
 
@@ -108,32 +115,37 @@ WebKitWebView *tabs_current_wv(ToileWindow *tw)
 	return t ? t->wv : NULL;
 }
 
-/* --- signal handlers that live here but need window internals ----------- */
+/* --- WebKit signal handlers --------------------------------------------- */
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 {
 	(void)ps;
 	ToileWindow *tw = data;
-	WebKitWebView *cur = tabs_current_wv(tw);
-	if (wv != cur)
-		return;
 
 	const char *title = webkit_web_view_get_title(wv);
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
 
+	/* Update tab label for this webview regardless of whether it's current */
+	int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(tw->notebook));
+	for (int i = 0; i < n; i++) {
+		GtkWidget *page = gtk_notebook_get_nth_page(
+			GTK_NOTEBOOK(tw->notebook), i);
+		ToileTab *t = g_object_get_data(G_OBJECT(page), "toile-tab");
+		if (t && t->wv == wv) {
+			GtkWidget *lbl = g_object_get_data(G_OBJECT(page), "tab-label");
+			if (lbl)
+				gtk_label_set_text(GTK_LABEL(lbl), title);
+			break;
+		}
+	}
+
+	if (wv != tabs_current_wv(tw))
+		return;
+
 	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
 	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
 	g_free(wtitle);
-
-	/* update tab label */
-	ToileTab *tab = tabs_current(tw);
-	if (tab) {
-		GtkWidget *lbl = g_object_get_data(
-			G_OBJECT(tab->container), "tab-label");
-		if (lbl)
-			gtk_label_set_text(GTK_LABEL(lbl), title);
-	}
 }
 
 static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
@@ -142,8 +154,63 @@ static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 	ToileWindow *tw = data;
 	if (wv != tabs_current_wv(tw))
 		return;
-
 	const char *uri = webkit_web_view_get_uri(wv);
 	if (uri)
 		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+}
+
+/* Called when WebKit wants to open a new window (target=_blank, etc.).
+ * We create a new tab and return its WebKitWebView; WebKit loads the URL. */
+static WebKitWebView *on_create(WebKitWebView *wv,
+                                WebKitNavigationAction *action, gpointer data)
+{
+	(void)wv; (void)action;
+	ToileWindow *tw = data;
+	WebKitWebView *new_wv;
+	GtkWidget *scroll = webview_new(&new_wv);
+	tabs_attach_webview(tw, scroll, new_wv);
+	return new_wv;
+}
+
+/* "Open link in new tab" action handler */
+static void action_open_new_tab(GSimpleAction *act, GVariant *param,
+                                gpointer data)
+{
+	(void)act; (void)param;
+	ToileWindow *tw = data;
+	if (tw->context_link_uri) {
+		tabs_new_tab(tw, tw->context_link_uri);
+		g_free(tw->context_link_uri);
+		tw->context_link_uri = NULL;
+	}
+}
+
+static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
+                                GdkEvent *event, WebKitHitTestResult *hit,
+                                gpointer data)
+{
+	(void)wv; (void)event;
+	ToileWindow *tw = data;
+
+	if (!webkit_hit_test_result_context_is_link(hit))
+		return FALSE;
+
+	const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
+	if (!link_uri)
+		return FALSE;
+
+	g_free(tw->context_link_uri);
+	tw->context_link_uri = g_strdup(link_uri);
+
+	GSimpleAction *act = g_simple_action_new("open-new-tab", NULL);
+	g_simple_action_set_enabled(act, TRUE);
+	g_signal_connect(act, "activate", G_CALLBACK(action_open_new_tab), tw);
+
+	WebKitContextMenuItem *item = webkit_context_menu_item_new_from_gaction(
+		G_ACTION(act), "Open Link in New Tab", NULL);
+	webkit_context_menu_prepend(menu, webkit_context_menu_item_new_separator());
+	webkit_context_menu_prepend(menu, item);
+
+	g_object_unref(act);
+	return FALSE;
 }
