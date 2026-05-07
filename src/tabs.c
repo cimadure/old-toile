@@ -194,15 +194,18 @@ static void menu_copy_link_uri(GtkMenuItem *item, gpointer data)
 }
 
 /* For links: suppress WebKit's menu and show a plain GtkMenu.
- * For non-links: return FALSE to let WebKit show its default menu. */
+ * For non-links: return FALSE to let WebKit show its default menu.
+ *
+ * Note: the GdkEvent *event signal parameter is NULL in webkit2gtk >= 2.40;
+ * use webkit_context_menu_get_event(menu) instead. */
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
                                 GdkEvent *event, WebKitHitTestResult *hit,
                                 gpointer data)
 {
-	(void)wv; (void)menu;
+	(void)wv; (void)event;
 	ToileWindow *tw = data;
 
-	if (!webkit_hit_test_result_context_is_link(hit))
+	if (!hit || !webkit_hit_test_result_context_is_link(hit))
 		return FALSE;
 
 	const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
@@ -223,6 +226,9 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	gtk_menu_shell_append(GTK_MENU_SHELL(popup), copy_uri);
 	gtk_widget_show_all(popup);
 
-	gtk_menu_popup_at_pointer(GTK_MENU(popup), event);
-	return TRUE; /* suppress WebKit's default context menu for links */
+	/* webkit_context_menu_get_event() is the safe way to get the trigger
+	 * event in webkit2gtk 2.40+ where the signal parameter is NULL. */
+	gtk_menu_popup_at_pointer(GTK_MENU(popup),
+	                          webkit_context_menu_get_event(menu));
+	return TRUE;
 }
