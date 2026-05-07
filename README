@@ -69,6 +69,18 @@ KEYBOARD SHORTCUTS
   Ctrl+R / F5       Reload
   Ctrl+Left         Back
   Ctrl+Right        Forward
+  Ctrl+D            Bookmark current page
+  Ctrl+B            Show bookmarks
+  Ctrl+H            Show history
+  Ctrl+J            Toggle downloads panel
+  Ctrl+F            Find in page
+  Ctrl+G            Find next
+  Ctrl+Shift+G      Find previous
+  Escape            Close find bar
+  Ctrl+=            Zoom in
+  Ctrl+-            Zoom out
+  Ctrl+0            Reset zoom
+  Ctrl+Shift+D      Toggle dark/light theme
 
 
 USAGE
