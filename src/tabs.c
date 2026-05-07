@@ -29,7 +29,8 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 
 	gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
 	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
-	gtk_label_set_max_width_chars(GTK_LABEL(label), 20);
+	gtk_label_set_width_chars(GTK_LABEL(label), 10);     /* natural width = 10 chars */
+	gtk_label_set_max_width_chars(GTK_LABEL(label), 22); /* clamp at 22 chars */
 
 	gtk_box_pack_start(GTK_BOX(box), label, TRUE,  TRUE,  0);
 	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);

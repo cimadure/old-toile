@@ -114,6 +114,7 @@ notebook > header > tabs > tab {
     font-size: 12px;
     padding: 5px 10px;
     margin: 0 1px;
+    min-width: 80px;
     transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -128,10 +129,18 @@ notebook > header > tabs > tab:checked {
     border-bottom-color: #d45500;
 }
 
-/* Force label inside tab to inherit color */
+/* Force label color — Adwaita can override inherited color on GNOME */
 notebook > header > tabs > tab label {
-    color: inherit;
+    color: #888888;
     font-size: 12px;
+}
+
+notebook > header > tabs > tab:hover label {
+    color: #b8b8b8;
+}
+
+notebook > header > tabs > tab:checked label {
+    color: #e8e8e8;
 }
 
 /* ── Tab close button (×) ────────────────────────────────────── */
