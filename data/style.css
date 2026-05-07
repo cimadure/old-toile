@@ -1,0 +1,195 @@
+/* ================================================================
+   Toile Browser — Application Stylesheet
+   Phase 1.5 — Dark theme
+
+   Palette
+   -------
+   Base     #0a0a0a   Window background, content chrome
+   Surface  #161616   Toolbar, active tab, elevated elements
+   Border   #2a2a2a   Separators, scrollbar track
+   Text     #e8e8e8   Primary — active labels, URL
+   Muted    #888888   Inactive tabs, placeholders, icons at rest
+   Accent   #d45500   Active tab underline, focus ring, hover ×
+   Hover    #ff6a14   Accent on interactive hover
+   ================================================================ */
+
+/* ── Window ──────────────────────────────────────────────────── */
+window.toile-window {
+    background-color: #0a0a0a;
+    color: #e8e8e8;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 13px;
+}
+
+/* ── Toolbar bar (buttons + URL bar container) ───────────────── */
+box.toile-toolbar {
+    background-color: #161616;
+    border-bottom: 1px solid #2a2a2a;
+    padding: 8px;
+    min-height: 48px;
+}
+
+/* ── Navigation buttons (← → ↻) ────────────────────────────── */
+button.toile-btn {
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #888888;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+button.toile-btn > label {
+    color: inherit;
+    font-size: 17px;
+    font-family: "DejaVu Sans", sans-serif;
+    font-weight: normal;
+}
+
+button.toile-btn:hover {
+    background-color: #2a2a2a;
+    color: #e8e8e8;
+}
+
+button.toile-btn:disabled {
+    background-color: transparent;
+    color: #333333;
+}
+
+/* ── URL bar ─────────────────────────────────────────────────── */
+entry.toile-urlbar {
+    background-color: #0e0e0e;
+    color: #e8e8e8;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    font-family: "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 14px;
+    padding: 4px 12px;
+    min-height: 32px;
+    box-shadow: none;
+}
+
+entry.toile-urlbar:focus {
+    border-color: #d45500;
+    background-color: #111111;
+    box-shadow: 0 0 0 1px rgba(212, 85, 0, 0.25);
+}
+
+entry.toile-urlbar selection {
+    background-color: #d45500;
+    color: #0a0a0a;
+}
+
+/* ── Notebook (tab strip + content) ─────────────────────────── */
+notebook {
+    background-color: #0a0a0a;
+    border: none;
+}
+
+notebook > stack {
+    background-color: #0a0a0a;
+    border: none;
+}
+
+notebook > header {
+    background-color: #0a0a0a;
+    border: none;
+    border-bottom: 1px solid #2a2a2a;
+    padding: 4px 8px 0 8px;
+}
+
+notebook > header > tabs {
+    margin: 0;
+}
+
+/* ── Individual tabs ─────────────────────────────────────────── */
+notebook > header > tabs > tab {
+    background-color: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    color: #888888;
+    font-size: 12px;
+    padding: 5px 10px;
+    margin: 0 1px;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+notebook > header > tabs > tab:hover {
+    background-color: #161616;
+    color: #b8b8b8;
+}
+
+notebook > header > tabs > tab:checked {
+    background-color: #161616;
+    color: #e8e8e8;
+    border-bottom-color: #d45500;
+}
+
+/* Force label inside tab to inherit color */
+notebook > header > tabs > tab label {
+    color: inherit;
+    font-size: 12px;
+}
+
+/* ── Tab close button (×) ────────────────────────────────────── */
+button.toile-tab-close {
+    background-color: transparent;
+    border: none;
+    border-radius: 4px;
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0 2px;
+    margin-left: 4px;
+    opacity: 0;
+    transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease;
+}
+
+button.toile-tab-close > label {
+    color: #888888;
+    font-size: 12px;
+    font-family: "DejaVu Sans", sans-serif;
+}
+
+/* Reveal on tab hover or when tab is active */
+notebook > header > tabs > tab:hover button.toile-tab-close,
+notebook > header > tabs > tab:checked button.toile-tab-close {
+    opacity: 1;
+}
+
+button.toile-tab-close:hover {
+    background-color: rgba(212, 85, 0, 0.18);
+}
+
+button.toile-tab-close:hover > label {
+    color: #ff6a14;
+}
+
+/* ── Scrollbars ──────────────────────────────────────────────── */
+scrollbar {
+    background-color: transparent;
+    border: none;
+}
+
+scrollbar.vertical   { min-width:  8px; }
+scrollbar.horizontal { min-height: 8px; }
+
+scrollbar trough {
+    background-color: #0a0a0a;
+    border: none;
+}
+
+scrollbar slider {
+    background-color: #2a2a2a;
+    border-radius: 4px;
+    min-width:  6px;
+    min-height: 6px;
+    margin: 1px;
+    transition: background-color 150ms ease;
+}
+
+scrollbar slider:hover {
+    background-color: #d45500;
+}

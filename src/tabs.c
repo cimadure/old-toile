@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <pango/pango.h>
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
@@ -12,19 +13,25 @@ static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data);
 
+static void tab_add_class(GtkWidget *w, const char *cls)
+{
+	gtk_style_context_add_class(gtk_widget_get_style_context(w), cls);
+}
+
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
-	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 	GtkWidget *label = gtk_label_new("New Tab");
-	GtkWidget *btn   = gtk_button_new();
-	GtkWidget *icon  = gtk_image_new_from_icon_name("window-close-symbolic",
-	                                                 GTK_ICON_SIZE_MENU);
+	GtkWidget *btn   = gtk_button_new_with_label("×");
 
-	gtk_button_set_image(GTK_BUTTON(btn), icon);
+	tab_add_class(label, "toile-tab-label");
+	tab_add_class(btn,   "toile-tab-close");
+
 	gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
-	g_object_set(btn, "margin", 0, NULL);
+	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+	gtk_label_set_max_width_chars(GTK_LABEL(label), 20);
 
-	gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
+	gtk_box_pack_start(GTK_BOX(box), label, TRUE,  TRUE,  0);
 	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
 	gtk_widget_show_all(box);
 
