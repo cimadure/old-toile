@@ -112,6 +112,31 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			}
 			return TRUE;
 
+		case GDK_KEY_equal:
+		case GDK_KEY_plus:
+			/* Ctrl+= / Ctrl++: zoom in */
+			if (wv) {
+				double zoom = webkit_web_view_get_zoom_level(wv);
+				webkit_web_view_set_zoom_level(wv,
+				    zoom + 0.1 > 3.0 ? 3.0 : zoom + 0.1);
+			}
+			return TRUE;
+
+		case GDK_KEY_minus:
+			/* Ctrl+-: zoom out */
+			if (wv) {
+				double zoom = webkit_web_view_get_zoom_level(wv);
+				webkit_web_view_set_zoom_level(wv,
+				    zoom - 0.1 < 0.5 ? 0.5 : zoom - 0.1);
+			}
+			return TRUE;
+
+		case GDK_KEY_0:
+			/* Ctrl+0: reset zoom */
+			if (wv)
+				webkit_web_view_set_zoom_level(wv, 1.0);
+			return TRUE;
+
 		default:
 			break;
 		}
