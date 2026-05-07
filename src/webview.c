@@ -5,10 +5,8 @@
 #include <glib.h>
 #include "webview.h"
 
-GtkWidget *webview_new(WebKitWebView **wv_out)
+static GtkWidget *wrap_in_scroll(WebKitWebView *wv, WebKitWebView **wv_out)
 {
-	WebKitWebView *wv = WEBKIT_WEB_VIEW(webkit_web_view_new());
-
 	WebKitSettings *settings = webkit_web_view_get_settings(wv);
 	webkit_settings_set_enable_javascript(settings, TRUE);
 	webkit_settings_set_enable_page_cache(settings, TRUE);
@@ -25,6 +23,19 @@ GtkWidget *webview_new(WebKitWebView **wv_out)
 		*wv_out = wv;
 
 	return scroll;
+}
+
+GtkWidget *webview_new(WebKitWebView **wv_out)
+{
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(webkit_web_view_new());
+	return wrap_in_scroll(wv, wv_out);
+}
+
+GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
+{
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(
+		webkit_web_view_new_with_related_view(sibling));
+	return wrap_in_scroll(wv, wv_out);
 }
 
 void webview_load_uri(WebKitWebView *wv, const char *uri)

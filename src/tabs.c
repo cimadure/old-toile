@@ -160,14 +160,15 @@ static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 }
 
 /* Called when WebKit wants to open a new window (target=_blank, etc.).
- * We create a new tab and return its WebKitWebView; WebKit loads the URL. */
+ * Must use webkit_web_view_new_with_related_view() so the new view shares
+ * the same WebContext/cookie store — otherwise WebKit asserts on WindowFeatures. */
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data)
 {
-	(void)wv; (void)action;
+	(void)action;
 	ToileWindow *tw = data;
 	WebKitWebView *new_wv;
-	GtkWidget *scroll = webview_new(&new_wv);
+	GtkWidget *scroll = webview_new_related(wv, &new_wv);
 	tabs_attach_webview(tw, scroll, new_wv);
 	return new_wv;
 }
