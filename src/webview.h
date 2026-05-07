@@ -11,11 +11,6 @@
  * The WebKitWebView pointer is stored in *wv_out. */
 GtkWidget *webview_new(WebKitWebView **wv_out);
 
-/* Like webview_new but creates the view related to `sibling` so they share
- * the same WebContext, cookie store, and process — required by the WebKit
- * `create` signal when opening target=_blank links in a new tab. */
-GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out);
-
 void webview_load_uri(WebKitWebView *wv, const char *uri);
 
 /* Returns a URI to load: prepends https:// if no scheme present. */

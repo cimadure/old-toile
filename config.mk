@@ -7,7 +7,7 @@ PKG      = gtk+-3.0 webkit2gtk-4.1
 INCS     = $(shell pkg-config --cflags $(PKG))
 LIBS     = $(shell pkg-config --libs   $(PKG))
 
-CFLAGS   = -std=c99 -Wall -Wextra -O2 $(INCS) -DPREFIX=\"$(PREFIX)\"
+CFLAGS   = -std=c99 -Wall -Wextra -O2 $(INCS)
 LDFLAGS  = $(LIBS)
 
 CC       = cc

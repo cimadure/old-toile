@@ -3,42 +3,36 @@
 
 #include <string.h>
 #include <glib.h>
-#include <pango/pango.h>
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
 
+/* Forward declarations of window.h internals used here */
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
-static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
-static WebKitWebView *on_create(WebKitWebView *wv,
-                                WebKitNavigationAction *action, gpointer data);
-
-static void tab_add_class(GtkWidget *w, const char *cls)
-{
-	gtk_style_context_add_class(gtk_widget_get_style_context(w), cls);
-}
+static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
-	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 	GtkWidget *label = gtk_label_new("New Tab");
-	GtkWidget *btn   = gtk_button_new_with_label("×");
+	GtkWidget *btn   = gtk_button_new();
+	GtkWidget *icon  = gtk_image_new_from_icon_name("window-close-symbolic",
+	                                                 GTK_ICON_SIZE_MENU);
 
-	tab_add_class(label, "toile-tab-label");
-	tab_add_class(btn,   "toile-tab-close");
-
+	gtk_button_set_image(GTK_BUTTON(btn), icon);
 	gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
-	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
-	gtk_label_set_width_chars(GTK_LABEL(label), 10);     /* natural width = 10 chars */
-	gtk_label_set_max_width_chars(GTK_LABEL(label), 22); /* clamp at 22 chars */
+	g_object_set(btn, "margin", 0, NULL);
 
-	gtk_box_pack_start(GTK_BOX(box), label, TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
 	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
 	gtk_widget_show_all(box);
 
+	/* store label widget on the tab container for later update */
 	g_object_set_data(G_OBJECT(tab->container), "tab-label", label);
+
 	g_signal_connect_swapped(btn, "clicked",
 	                         G_CALLBACK(tabs_close_current), tw);
+	(void)tw;
 	return box;
 }
 
@@ -46,24 +40,25 @@ static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
                           guint page_num, gpointer data)
 {
 	(void)nb; (void)page; (void)page_num;
-	window_sync_tab(data);
+	ToileWindow *tw = data;
+	window_sync_tab(tw);
 }
 
-/* Core: attach an existing scroll+wv pair as a new tab (does not load URL). */
-ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
-                              WebKitWebView *wv)
+ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
 {
-	ToileTab *tab  = g_new0(ToileTab, 1);
-	tab->container = scroll;
-	tab->wv        = wv;
+	ToileTab *tab = g_new0(ToileTab, 1);
+	tab->container = webview_new(&tab->wv);
 
 	GtkWidget *label_box = make_tab_label(tw, tab);
+
+	/* store tab struct on the container */
 	g_object_set_data_full(G_OBJECT(tab->container), "toile-tab",
 	                        tab, g_free);
 
-	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed), tw);
-	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),  tw);
-	g_signal_connect(wv, "create",         G_CALLBACK(on_create),        tw);
+	g_signal_connect(tab->wv, "notify::title",
+	                 G_CALLBACK(on_title_changed), tw);
+	g_signal_connect(tab->wv, "notify::uri",
+	                 G_CALLBACK(on_uri_changed), tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -75,19 +70,14 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	                                tab->container);
 	gtk_notebook_set_current_page(GTK_NOTEBOOK(tw->notebook), idx);
 
-	g_signal_handlers_disconnect_by_func(tw->notebook, on_tab_switch, tw);
+	/* connect switch signal once (idempotent via disconnect-by-func) */
+	g_signal_handlers_disconnect_by_func(tw->notebook,
+	                                     on_tab_switch, tw);
 	g_signal_connect(tw->notebook, "switch-page",
 	                 G_CALLBACK(on_tab_switch), tw);
 
-	return tab;
-}
-
-ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
-{
-	WebKitWebView *wv;
-	GtkWidget *scroll = webview_new(&wv);
-	ToileTab  *tab    = tabs_attach_webview(tw, scroll, wv);
-	webview_load_uri(wv, uri ? uri : tw->prefs.home_url);
+	const char *load_uri = uri ? uri : tw->prefs.home_url;
+	webview_load_uri(tab->wv, load_uri);
 	return tab;
 }
 
@@ -118,43 +108,37 @@ WebKitWebView *tabs_current_wv(ToileWindow *tw)
 	return t ? t->wv : NULL;
 }
 
-/* --- WebKit signal handlers --------------------------------------------- */
+/* --- signal handlers that live here but need window internals ----------- */
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 {
 	(void)ps;
 	ToileWindow *tw = data;
+	WebKitWebView *cur = tabs_current_wv(tw);
+	if (wv != cur)
+		return;
 
 	const char *title = webkit_web_view_get_title(wv);
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
 
-	/* Update tab label for this webview regardless of whether it's current */
-	int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(tw->notebook));
-	for (int i = 0; i < n; i++) {
-		GtkWidget *page = gtk_notebook_get_nth_page(
-			GTK_NOTEBOOK(tw->notebook), i);
-		ToileTab *t = g_object_get_data(G_OBJECT(page), "toile-tab");
-		if (t && t->wv == wv) {
-			GtkWidget *lbl = g_object_get_data(G_OBJECT(page), "tab-label");
-			if (lbl)
-				gtk_label_set_text(GTK_LABEL(lbl), title);
-			break;
-		}
-	}
-
-	if (wv != tabs_current_wv(tw))
-		return;
-
 	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
 	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
 	g_free(wtitle);
+
+	/* update tab label */
+	ToileTab *tab = tabs_current(tw);
+	if (tab) {
+		GtkWidget *lbl = g_object_get_data(
+			G_OBJECT(tab->container), "tab-label");
+		if (lbl)
+			gtk_label_set_text(GTK_LABEL(lbl), title);
+	}
 }
 
-/* load-changed fires at every navigation step (started, redirected,
- * committed, finished) — more reliable than notify::uri in webkit2gtk 2.50. */
-static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data)
+static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 {
+	(void)ps;
 	ToileWindow *tw = data;
 	if (wv != tabs_current_wv(tw))
 		return;
@@ -162,26 +146,4 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer d
 	const char *uri = webkit_web_view_get_uri(wv);
 	if (uri)
 		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
-
-	/* Refresh back/forward sensitivity once navigation completes */
-	if (event == WEBKIT_LOAD_FINISHED) {
-		gtk_widget_set_sensitive(tw->btn_back,
-		                         webkit_web_view_can_go_back(wv));
-		gtk_widget_set_sensitive(tw->btn_fwd,
-		                         webkit_web_view_can_go_forward(wv));
-	}
-}
-
-/* Called when WebKit wants to open a new window (target=_blank, etc.).
- * Must use webkit_web_view_new_with_related_view() so the new view shares
- * the same WebContext/cookie store — otherwise WebKit asserts on WindowFeatures. */
-static WebKitWebView *on_create(WebKitWebView *wv,
-                                WebKitNavigationAction *action, gpointer data)
-{
-	(void)action;
-	ToileWindow *tw = data;
-	WebKitWebView *new_wv;
-	GtkWidget *scroll = webview_new_related(wv, &new_wv);
-	tabs_attach_webview(tw, scroll, new_wv);
-	return new_wv;
 }
