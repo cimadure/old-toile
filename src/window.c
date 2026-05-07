@@ -87,10 +87,17 @@ static void on_btn_reload(GtkButton *btn, gpointer data)
 
 static GtkWidget *build_toolbar(ToileWindow *tw)
 {
-	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 	add_class(bar, "toile-toolbar");
 
-	/* Unicode glyphs — no icon-theme dependency */
+	/* Equal spacers on both sides center the nav group */
+	GtkWidget *spacer_l = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+	GtkWidget *spacer_r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+
+	/* Nav group: [← → ↻] + [URL bar — width controlled by CSS] */
+	GtkWidget *nav = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	add_class(nav, "toile-nav");
+
 	tw->btn_back   = gtk_button_new_with_label("←");
 	tw->btn_fwd    = gtk_button_new_with_label("→");
 	tw->btn_reload = gtk_button_new_with_label("↻");
@@ -109,7 +116,6 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->btn_fwd,    "Forward (Ctrl+Right)");
 	gtk_widget_set_tooltip_text(tw->btn_reload, "Reload (F5)");
 	gtk_widget_set_tooltip_text(tw->urlbar,     "Address bar (Ctrl+L)");
-
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
 
 	g_signal_connect(tw->btn_back,   "clicked", G_CALLBACK(on_btn_back),        tw);
@@ -117,10 +123,15 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	g_signal_connect(tw->btn_reload, "clicked", G_CALLBACK(on_btn_reload),      tw);
 	g_signal_connect(tw->urlbar,     "activate",G_CALLBACK(on_urlbar_activate), tw);
 
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_back,   FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_fwd,    FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_reload, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->urlbar,     TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(nav), tw->btn_back,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(nav), tw->btn_fwd,    FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(nav), tw->btn_reload, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(nav), tw->urlbar,     TRUE,  TRUE,  0);
+
+	/* [spacer][nav][spacer] — equal spacers center the nav group */
+	gtk_box_pack_start(GTK_BOX(bar), spacer_l, TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(bar), nav,      FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(bar), spacer_r, TRUE,  TRUE,  0);
 
 	return bar;
 }
