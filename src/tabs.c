@@ -3,16 +3,21 @@
 
 #include <string.h>
 #include <glib.h>
+#include <gio/gio.h>
 #include <pango/pango.h>
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
 #include "history.h"
+#include "bookmarks.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data);
+static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
+                                GdkEvent *event, WebKitHitTestResult *hit,
+                                gpointer data);
 
 static void tab_add_class(GtkWidget *w, const char *cls)
 {
@@ -191,6 +196,7 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	g_signal_connect(wv, "notify::title",  G_CALLBACK(on_title_changed), tw);
 	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),  tw);
 	g_signal_connect(wv, "create",         G_CALLBACK(on_create),        tw);
+	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),  tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -335,4 +341,42 @@ static WebKitWebView *on_create(WebKitWebView *wv,
 	GtkWidget *scroll = webview_new_related(wv, &new_wv);
 	tabs_attach_webview(tw, scroll, new_wv);
 	return new_wv;
+}
+
+/* GAction activate callback — bookmarks the current page. */
+static void on_bmark_activate(GSimpleAction *act, GVariant *param, gpointer data)
+{
+	(void)act; (void)param;
+	ToileWindow *tw = data;
+	WebKitWebView *wv = tabs_current_wv(tw);
+	if (!wv) return;
+	const char *uri   = webkit_web_view_get_uri(wv);
+	const char *title = webkit_web_view_get_title(wv);
+	if (uri)
+		bookmarks_add(uri, title);
+}
+
+/* Add "Bookmark This Page" to WebKit's default context menu.
+ * We append to the existing menu and return FALSE so WebKit still shows it.
+ * No custom GtkMenu popup — that was the source of the earlier crash. */
+static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
+                                GdkEvent *event, WebKitHitTestResult *hit,
+                                gpointer data)
+{
+	(void)wv; (void)event; (void)hit;
+	ToileWindow *tw = data;
+
+	if (!menu) return FALSE;
+
+	GSimpleAction *act = g_simple_action_new("bookmark-page", NULL);
+	g_simple_action_set_enabled(act, TRUE);
+	g_signal_connect(act, "activate", G_CALLBACK(on_bmark_activate), tw);
+
+	webkit_context_menu_append(menu, webkit_context_menu_item_new_separator());
+	webkit_context_menu_append(menu,
+		webkit_context_menu_item_new_from_gaction(
+			G_ACTION(act), "Bookmark This Page", NULL));
+
+	g_object_unref(act);
+	return FALSE; /* let WebKit display the menu */
 }

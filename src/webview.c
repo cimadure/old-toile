@@ -10,30 +10,46 @@
 #define PREFIX "/usr/local"
 #endif
 
-/* toile:// URI scheme handler — serves local HTML files from data/ or
- * the installed share directory. toile://home → homepage.html. */
+/* Resolve a data filename: try the directory next to the running binary
+ * first (dev mode: toile lives at project root alongside data/), then the
+ * installed prefix. Returns a newly-allocated absolute path. */
+static char *find_data_file(const char *filename)
+{
+	/* Resolve the real path of the running executable via /proc/self/exe.
+	 * g_file_read_link() is GLib's C99-safe wrapper for readlink(). */
+	char *exe = g_file_read_link("/proc/self/exe", NULL);
+	if (exe) {
+		char *dir  = g_path_get_dirname(exe);
+		char *path = g_build_filename(dir, "data", filename, NULL);
+		g_free(exe);
+		g_free(dir);
+		if (g_file_test(path, G_FILE_TEST_EXISTS))
+			return path;
+		g_free(path);
+	}
+
+	/* Fall back to the installed share directory */
+	return g_build_filename(PREFIX, "share", "toile", filename, NULL);
+}
+
+/* toile:// URI scheme handler — serves local HTML files.
+ * toile://home → homepage.html (dev: data/, installed: PREFIX/share/toile/). */
 static void toile_scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 {
 	(void)data;
 	const char *uri  = webkit_uri_scheme_request_get_uri(req);
-	const char *page = uri + strlen("toile://"); /* e.g. "home" */
+	const char *page = uri + strlen("toile://");
 
 	char *filename = g_strdup_printf("%s.html", page);
-
-	/* Try development path first, then installed path */
-	char *content = NULL;
-	gsize length  = 0;
-	GError *err   = NULL;
-
-	char *dev_path = g_build_filename("data", filename, NULL);
-	if (!g_file_get_contents(dev_path, &content, &length, NULL)) {
-		char *inst_path = g_build_filename(PREFIX, "share", "toile",
-		                                   filename, NULL);
-		g_file_get_contents(inst_path, &content, &length, &err);
-		g_free(inst_path);
-	}
-	g_free(dev_path);
+	char *path     = find_data_file(filename);
 	g_free(filename);
+
+	char   *content = NULL;
+	gsize   length  = 0;
+	GError *err     = NULL;
+
+	g_file_get_contents(path, &content, &length, &err);
+	g_free(path);
 
 	if (content) {
 		GInputStream *stream = g_memory_input_stream_new_from_data(
