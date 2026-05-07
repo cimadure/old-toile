@@ -73,6 +73,11 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			window_bookmarks_show(tw);
 			return TRUE;
 
+		case GDK_KEY_h:
+			/* Ctrl+H: show history */
+			window_history_show(tw);
+			return TRUE;
+
 		default:
 			break;
 		}

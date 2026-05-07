@@ -7,6 +7,7 @@
 #include "tabs.h"
 #include "window.h"
 #include "webview.h"
+#include "history.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
@@ -169,6 +170,9 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer d
 		                         webkit_web_view_can_go_back(wv));
 		gtk_widget_set_sensitive(tw->btn_fwd,
 		                         webkit_web_view_can_go_forward(wv));
+		/* Record in history */
+		const char *title = webkit_web_view_get_title(wv);
+		history_add(uri, title);
 	}
 }
 

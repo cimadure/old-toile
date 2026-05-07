@@ -6,12 +6,14 @@
 #include "tabs.h"
 #include "webview.h"
 #include "bookmarks.h"
+#include "history.h"
 
 int main(int argc, char *argv[])
 {
 	gtk_init(&argc, &argv);
 
 	bookmarks_init();
+	history_init();
 
 	ToileWindow *tw = window_new();
 
@@ -27,6 +29,7 @@ int main(int argc, char *argv[])
 	gtk_main();
 
 	bookmarks_shutdown();
+	history_shutdown();
 
 	return 0;
 }

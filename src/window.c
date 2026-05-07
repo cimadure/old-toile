@@ -8,6 +8,7 @@
 #include "shortcuts.h"
 #include "prefs.h"
 #include "bookmarks.h"
+#include "history.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
@@ -206,6 +207,150 @@ static void on_btn_bmarks(GtkButton *btn, gpointer data)
 	window_bookmarks_show(data);
 }
 
+/* ── History popover ───────────────────────────────────────────── */
+
+static void on_hist_row_activated(GtkListBox *box, GtkListBoxRow *row,
+                                  gpointer data)
+{
+	(void)box;
+	ToileWindow *tw = data;
+	const char *url = g_object_get_data(G_OBJECT(row), "hist-url");
+	if (url) {
+		char *uri = webview_clean_uri(url);
+		WebKitWebView *wv = tabs_current_wv(tw);
+		if (wv)
+			webview_load_uri(wv, uri);
+		g_free(uri);
+	}
+	GtkWidget *pop = g_object_get_data(G_OBJECT(tw->window), "hist-popover");
+	if (pop)
+		gtk_popover_popdown(GTK_POPOVER(pop));
+}
+
+void window_history_show(ToileWindow *tw)
+{
+	GtkWidget *old = g_object_get_data(G_OBJECT(tw->window), "hist-popover");
+	if (old)
+		gtk_widget_destroy(old);
+
+	GtkWidget *popover = gtk_popover_new(tw->urlbar);
+	add_class(popover, "toile-popover");
+	g_object_set_data(G_OBJECT(tw->window), "hist-popover", popover);
+
+	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	GtkWidget *title_lbl = gtk_label_new("History");
+	add_class(title_lbl, "toile-popover-title");
+	gtk_label_set_xalign(GTK_LABEL(title_lbl), 0.0f);
+	gtk_box_pack_start(GTK_BOX(vbox), title_lbl, FALSE, FALSE, 0);
+
+	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+	                               GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_widget_set_size_request(scroll, 320, 400);
+
+	GtkWidget *listbox = gtk_list_box_new();
+	add_class(listbox, "toile-listbox");
+	gtk_list_box_set_selection_mode(GTK_LIST_BOX(listbox),
+	                                GTK_SELECTION_NONE);
+	g_signal_connect(listbox, "row-activated",
+	                 G_CALLBACK(on_hist_row_activated), tw);
+
+	GList *entries = history_recent(50);
+	for (GList *l = entries; l; l = l->next) {
+		ToileHistEntry *e = l->data;
+
+		GtkWidget *row_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+		add_class(row_box, "toile-sidebar-row");
+
+		GtkWidget *lbl_title = gtk_label_new(
+			e->title && *e->title ? e->title : e->url);
+		GtkWidget *lbl_url   = gtk_label_new(e->url);
+		add_class(lbl_title, "toile-row-title");
+		add_class(lbl_url,   "toile-row-url");
+		gtk_label_set_ellipsize(GTK_LABEL(lbl_title), PANGO_ELLIPSIZE_END);
+		gtk_label_set_ellipsize(GTK_LABEL(lbl_url),   PANGO_ELLIPSIZE_END);
+		gtk_label_set_max_width_chars(GTK_LABEL(lbl_title), 36);
+		gtk_label_set_max_width_chars(GTK_LABEL(lbl_url),   36);
+		gtk_label_set_xalign(GTK_LABEL(lbl_title), 0.0f);
+		gtk_label_set_xalign(GTK_LABEL(lbl_url),   0.0f);
+		gtk_box_pack_start(GTK_BOX(row_box), lbl_title, FALSE, FALSE, 0);
+		gtk_box_pack_start(GTK_BOX(row_box), lbl_url,   FALSE, FALSE, 0);
+
+		GtkWidget *list_row = gtk_list_box_row_new();
+		g_object_set_data_full(G_OBJECT(list_row), "hist-url",
+		                       g_strdup(e->url), g_free);
+		gtk_container_add(GTK_CONTAINER(list_row), row_box);
+		gtk_list_box_insert(GTK_LIST_BOX(listbox), list_row, -1);
+	}
+	g_list_free(entries);
+
+	gtk_container_add(GTK_CONTAINER(scroll), listbox);
+	gtk_box_pack_start(GTK_BOX(vbox), scroll, TRUE, TRUE, 0);
+	gtk_container_add(GTK_CONTAINER(popover), vbox);
+	gtk_widget_show_all(popover);
+	gtk_popover_popup(GTK_POPOVER(popover));
+}
+
+/* ── URL completion ────────────────────────────────────────────── */
+
+static gboolean on_completion_match_selected(GtkEntryCompletion *comp,
+                                             GtkTreeModel *model,
+                                             GtkTreeIter *iter,
+                                             gpointer data)
+{
+	(void)comp;
+	ToileWindow *tw = data;
+	char *url = NULL;
+	gtk_tree_model_get(model, iter, 1, &url, -1);
+	if (url) {
+		WebKitWebView *wv = tabs_current_wv(tw);
+		if (wv)
+			webview_load_uri(wv, url);
+		g_free(url);
+	}
+	return TRUE;
+}
+
+static void on_urlbar_changed(GtkEditable *editable, gpointer data)
+{
+	ToileWindow *tw = data;
+	const char *text = gtk_entry_get_text(GTK_ENTRY(editable));
+	if (!text || strlen(text) < 2)
+		return;
+
+	GtkListStore *store = GTK_LIST_STORE(
+		gtk_entry_completion_get_model(tw->url_completion));
+	gtk_list_store_clear(store);
+
+	GList *results = history_search(text, 8);
+	for (GList *l = results; l; l = l->next) {
+		ToileHistEntry *e = l->data;
+		char *display = g_strdup_printf("%s — %s",
+		    e->title && *e->title ? e->title : e->url, e->url);
+		GtkTreeIter iter;
+		gtk_list_store_append(store, &iter);
+		gtk_list_store_set(store, &iter, 0, display, 1, e->url, -1);
+		g_free(display);
+	}
+	g_list_free(results);
+}
+
+static void setup_url_completion(ToileWindow *tw)
+{
+	GtkListStore *store = gtk_list_store_new(2, G_TYPE_STRING, G_TYPE_STRING);
+	tw->url_completion  = gtk_entry_completion_new();
+	gtk_entry_completion_set_model(tw->url_completion, GTK_TREE_MODEL(store));
+	g_object_unref(store);
+	gtk_entry_completion_set_text_column(tw->url_completion, 0);
+	gtk_entry_completion_set_minimum_key_length(tw->url_completion, 2);
+	gtk_entry_set_completion(GTK_ENTRY(tw->urlbar), tw->url_completion);
+
+	g_signal_connect(tw->url_completion, "match-selected",
+	                 G_CALLBACK(on_completion_match_selected), tw);
+	g_signal_connect(tw->urlbar, "changed",
+	                 G_CALLBACK(on_urlbar_changed), tw);
+}
+
 /* ── Toolbar ───────────────────────────────────────────────────── */
 
 static GtkWidget *build_toolbar(ToileWindow *tw)
@@ -294,6 +439,8 @@ ToileWindow *window_new(void)
 	GtkWidget *vbox    = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	GtkWidget *toolbar = build_toolbar(tw);
 	tw->toolbar        = toolbar;
+
+	setup_url_completion(tw);
 
 	tw->notebook = gtk_notebook_new();
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(tw->notebook), TRUE);

@@ -10,16 +10,17 @@
 
 /* Central state for one browser window. */
 typedef struct _ToileWindow {
-	GtkWidget   *window;
-	GtkWidget   *notebook;
-	GtkWidget   *urlbar;
-	GtkWidget   *toolbar;
-	GtkWidget   *btn_back;
-	GtkWidget   *btn_fwd;
-	GtkWidget   *btn_reload;
-	GtkWidget   *btn_bmarks;
-	GtkWidget   *popover_bmarks;
-	ToilePrefs   prefs;
+	GtkWidget          *window;
+	GtkWidget          *notebook;
+	GtkWidget          *urlbar;
+	GtkWidget          *toolbar;
+	GtkWidget          *btn_back;
+	GtkWidget          *btn_fwd;
+	GtkWidget          *btn_reload;
+	GtkWidget          *btn_bmarks;
+	GtkWidget          *popover_bmarks;
+	GtkEntryCompletion *url_completion;
+	ToilePrefs          prefs;
 } ToileWindow;
 
 /* Build and show the main window; returns the ToileWindow (heap-allocated). */
@@ -30,5 +31,8 @@ void window_sync_tab(ToileWindow *tw);
 
 /* Show bookmarks popover anchored to the ★ button. */
 void window_bookmarks_show(ToileWindow *tw);
+
+/* Show history popover. */
+void window_history_show(ToileWindow *tw);
 
 #endif /* WINDOW_H */

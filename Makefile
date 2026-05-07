@@ -8,7 +8,8 @@ SRCS    = $(SRCDIR)/toile.c \
           $(SRCDIR)/webview.c \
           $(SRCDIR)/shortcuts.c \
           $(SRCDIR)/prefs.c \
-          $(SRCDIR)/bookmarks.c
+          $(SRCDIR)/bookmarks.c \
+          $(SRCDIR)/history.c
 OBJS    = $(SRCS:.c=.o)
 
 all: config.h $(TARGET)
