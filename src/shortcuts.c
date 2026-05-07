@@ -137,6 +137,14 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 				webkit_web_view_set_zoom_level(wv, 1.0);
 			return TRUE;
 
+		case GDK_KEY_D:
+			/* Ctrl+Shift+D: toggle theme */
+			if (shift) {
+				window_toggle_theme(tw);
+				return TRUE;
+			}
+			break;
+
 		default:
 			break;
 		}

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <glib.h>
+#include <glib/gstdio.h>
 #include "prefs.h"
 #include "config.h"
 
@@ -17,6 +18,9 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 		p->win_width = atoi(val);
 	} else if (strcmp(key, "win_height") == 0) {
 		p->win_height = atoi(val);
+	} else if (strcmp(key, "theme") == 0) {
+		g_free(p->theme);
+		p->theme = g_strdup(val);
 	} else {
 		g_warning("prefs: unknown key '%s'", key);
 	}
@@ -27,6 +31,7 @@ void prefs_load(ToilePrefs *p)
 	p->home_url   = g_strdup(HOME_URL);
 	p->win_width  = WIN_WIDTH;
 	p->win_height = WIN_HEIGHT;
+	p->theme      = g_strdup("dark");
 
 	char *path = g_build_filename(g_get_home_dir(), ".config", "toile",
 	                              "toilerc", NULL);
@@ -51,8 +56,30 @@ void prefs_load(ToilePrefs *p)
 	fclose(f);
 }
 
+void prefs_save(ToilePrefs *p)
+{
+	char *dir  = g_build_filename(g_get_home_dir(), ".config", "toile", NULL);
+	g_mkdir_with_parents(dir, 0755);
+	char *path = g_build_filename(dir, "toilerc", NULL);
+	g_free(dir);
+
+	FILE *f = fopen(path, "w");
+	g_free(path);
+	if (!f) {
+		g_warning("prefs: cannot write toilerc");
+		return;
+	}
+	fprintf(f, "home_url = %s\n", p->home_url ? p->home_url : HOME_URL);
+	fprintf(f, "win_width = %d\n", p->win_width);
+	fprintf(f, "win_height = %d\n", p->win_height);
+	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
+	fclose(f);
+}
+
 void prefs_free(ToilePrefs *p)
 {
 	g_free(p->home_url);
+	g_free(p->theme);
 	p->home_url = NULL;
+	p->theme    = NULL;
 }

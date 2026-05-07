@@ -22,6 +22,7 @@ typedef struct _ToileWindow {
 	GtkWidget          *downloads_bar;
 	GtkWidget          *vbox;
 	GtkEntryCompletion *url_completion;
+	gboolean            light_mode;
 	ToilePrefs          prefs;
 } ToileWindow;
 
@@ -39,5 +40,8 @@ void window_history_show(ToileWindow *tw);
 
 /* Build the downloads bar widget (called from window_new). */
 GtkWidget *build_downloads_bar(void);
+
+/* Toggle dark/light theme and persist to prefs. */
+void window_toggle_theme(ToileWindow *tw);
 
 #endif /* WINDOW_H */

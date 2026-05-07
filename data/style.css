@@ -307,3 +307,125 @@ scrollbar slider:hover {
     padding: 4px 8px;
     min-height: 36px;
 }
+
+/* ── Light theme overrides ───────────────────────────────────── */
+window.toile-window.light {
+    background-color: #fafaf8;
+    color: #1a1a1a;
+}
+
+window.toile-window.light box.toile-toolbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e0e0d8;
+}
+
+window.toile-window.light button.toile-btn {
+    color: #6a6a6a;
+}
+
+window.toile-window.light button.toile-btn > label {
+    color: inherit;
+}
+
+window.toile-window.light button.toile-btn:hover {
+    background-color: #f0ede8;
+    color: #d45500;
+}
+
+window.toile-window.light button.toile-btn:disabled {
+    color: #c8c8c0;
+}
+
+window.toile-window.light entry.toile-urlbar {
+    background-color: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #e0e0d8;
+}
+
+window.toile-window.light entry.toile-urlbar:focus {
+    border-color: #d45500;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(212, 85, 0, 0.2);
+}
+
+window.toile-window.light notebook {
+    background-color: #fafaf8;
+}
+
+window.toile-window.light notebook > stack {
+    background-color: #fafaf8;
+}
+
+window.toile-window.light notebook > header {
+    background-color: #fafaf8;
+    border-bottom: 1px solid #e0e0d8;
+}
+
+window.toile-window.light notebook > header > tabs > tab {
+    color: #6a6a6a;
+}
+
+window.toile-window.light notebook > header > tabs > tab:hover {
+    background-color: #f0ede8;
+    color: #8a5030;
+}
+
+window.toile-window.light notebook > header > tabs > tab:checked {
+    background-color: #ffffff;
+    color: #1a1a1a;
+    border-bottom-color: #d45500;
+}
+
+window.toile-window.light notebook > header > tabs > tab label {
+    color: #6a6a6a;
+}
+
+window.toile-window.light notebook > header > tabs > tab:hover label {
+    color: #8a5030;
+}
+
+window.toile-window.light notebook > header > tabs > tab:checked label {
+    color: #1a1a1a;
+}
+
+window.toile-window.light .toile-dl-bar {
+    background-color: #ffffff;
+    border-top: 1px solid #e0e0d8;
+}
+
+window.toile-window.light .toile-find-bar {
+    background-color: #ffffff;
+    border-top: 1px solid #e0e0d8;
+}
+
+window.toile-window.light .toile-popover {
+    background-color: #ffffff;
+}
+
+window.toile-window.light .toile-popover-title {
+    color: #6a6a6a;
+}
+
+window.toile-window.light .toile-row-title {
+    color: #1a1a1a;
+}
+
+window.toile-window.light .toile-row-url {
+    color: #6a6a6a;
+}
+
+window.toile-window.light .toile-sidebar-row:hover {
+    background-color: #f0ede8;
+}
+
+window.toile-window.light scrollbar trough {
+    background-color: #fafaf8;
+}
+
+window.toile-window.light scrollbar slider {
+    background-color: #d0ccc8;
+}
+
+window.toile-window.light scrollbar slider:hover {
+    background-color: #d45500;
+}

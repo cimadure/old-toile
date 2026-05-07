@@ -6,11 +6,13 @@
 
 typedef struct {
 	char *home_url;
+	char *theme;
 	int   win_width;
 	int   win_height;
 } ToilePrefs;
 
 void prefs_load(ToilePrefs *p);
+void prefs_save(ToilePrefs *p);
 void prefs_free(ToilePrefs *p);
 
 #endif /* PREFS_H */
