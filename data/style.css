@@ -1,30 +1,17 @@
 /* ================================================================
    Toile Browser — Application Stylesheet
-   Phase 1.5 — Dark / terracotta
+   Phase 1.5 — Dark theme
 
-   Base     #0a0a0a   Window
-   Surface  #161616   Toolbar, active tab
-   Border   #2a2a2a   Separators
-   Text     #e8e8e8   Primary (URL, active tab)
-   Muted    #606060   Inactive tabs, icons at rest
-   Accent   #d45500   Active tab underline, URL focus (brand)
-
-   Hover (terracotta)
-   ------------------
-   Bg       #1e1612   Warm dark fill
-   Text     #a07858   Warm sand
-   Accent   #a85030   Muted terracotta
+   Palette
+   -------
+   Base     #0a0a0a   Window background, content chrome
+   Surface  #161616   Toolbar, active tab, elevated elements
+   Border   #2a2a2a   Separators, scrollbar track
+   Text     #e8e8e8   Primary — active labels, URL
+   Muted    #888888   Inactive tabs, placeholders, icons at rest
+   Accent   #d45500   Active tab underline, focus ring, hover ×
+   Hover    #ff6a14   Accent on interactive hover
    ================================================================ */
-
-/* ── CSD titlebar — restore system colors ────────────────────── */
-headerbar.titlebar,
-.titlebar {
-    color: rgba(0, 0, 0, 0.85);
-}
-headerbar.titlebar label,
-.titlebar label {
-    color: rgba(0, 0, 0, 0.85);
-}
 
 /* ── Window ──────────────────────────────────────────────────── */
 window.toile-window {
@@ -34,82 +21,68 @@ window.toile-window {
     font-size: 13px;
 }
 
-/* ── Toolbar ─────────────────────────────────────────────────── */
+/* ── Toolbar bar (buttons + URL bar container) ───────────────── */
 box.toile-toolbar {
     background-color: #161616;
-    border-bottom: 1px solid #222222;
-    padding: 4px 8px;
-    min-height: 40px;
+    border-bottom: 1px solid #2a2a2a;
+    padding: 8px;
+    min-height: 48px;
 }
 
-/* ── Nav group (buttons + URL bar, centered) ─────────────────── */
-box.toile-nav {
-    background-color: transparent;
-}
-
-/* ── Navigation buttons (← → ↻) ─────────────────────────────── */
+/* ── Navigation buttons (← → ↻) ────────────────────────────── */
 button.toile-btn {
     background-color: transparent;
-    background-image: none;
     border: none;
     border-radius: 6px;
-    box-shadow: none;
-    color: #545454;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 0 5px;
+    color: #888888;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 6px;
     transition: background-color 150ms ease, color 150ms ease;
 }
 
 button.toile-btn > label {
     color: inherit;
-    font-size: 16px;
+    font-size: 17px;
     font-family: "DejaVu Sans", sans-serif;
     font-weight: normal;
 }
 
 button.toile-btn:hover {
-    background-color: #1e1612;
-    background-image: none;
-    box-shadow: none;
-    color: #a07858;
+    background-color: #2a2a2a;
+    color: #e8e8e8;
 }
 
 button.toile-btn:disabled {
     background-color: transparent;
-    background-image: none;
-    box-shadow: none;
-    color: #2c2220;
+    color: #333333;
 }
 
 /* ── URL bar ─────────────────────────────────────────────────── */
 entry.toile-urlbar {
-    background-color: #0d0d0d;
-    background-image: none;
+    background-color: #0e0e0e;
     color: #e8e8e8;
-    border: 1px solid #222222;
+    border: 1px solid #2a2a2a;
     border-radius: 8px;
-    box-shadow: none;
     font-family: "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-size: 14px;
-    padding: 3px 12px;
-    min-height: 30px;
-    min-width: 360px;
-    max-width: 560px;
+    padding: 4px 12px;
+    min-height: 32px;
+    box-shadow: none;
 }
 
 entry.toile-urlbar:focus {
     border-color: #d45500;
-    background-color: #101010;
-    box-shadow: none;
+    background-color: #111111;
+    box-shadow: 0 0 0 1px rgba(212, 85, 0, 0.25);
 }
 
 entry.toile-urlbar selection {
-    background-color: #a85030;
-    color: #f0e0d0;
+    background-color: #d45500;
+    color: #0a0a0a;
 }
 
-/* ── Notebook ────────────────────────────────────────────────── */
+/* ── Notebook (tab strip + content) ─────────────────────────── */
 notebook {
     background-color: #0a0a0a;
     border: none;
@@ -123,7 +96,7 @@ notebook > stack {
 notebook > header {
     background-color: #0a0a0a;
     border: none;
-    border-bottom: 1px solid #222222;
+    border-bottom: 1px solid #2a2a2a;
     padding: 4px 8px 0 8px;
 }
 
@@ -134,106 +107,64 @@ notebook > header > tabs {
 /* ── Individual tabs ─────────────────────────────────────────── */
 notebook > header > tabs > tab {
     background-color: transparent;
-    background-image: none;
     border: none;
     border-bottom: 2px solid transparent;
     border-radius: 6px 6px 0 0;
-    box-shadow: none;
-    color: #545454;
+    color: #888888;
     font-size: 12px;
     padding: 5px 10px;
     margin: 0 1px;
-    min-width: 80px;
     transition: background-color 150ms ease, color 150ms ease;
 }
 
 notebook > header > tabs > tab:hover {
-    background-color: #1e1612;
-    background-image: none;
-    color: #7a5840;
+    background-color: #161616;
+    color: #b8b8b8;
 }
 
 notebook > header > tabs > tab:checked {
     background-color: #161616;
-    background-image: none;
-    color: #c8a880;
+    color: #e8e8e8;
     border-bottom-color: #d45500;
 }
 
+/* Force label inside tab to inherit color */
 notebook > header > tabs > tab label {
-    color: #545454;
+    color: inherit;
     font-size: 12px;
-}
-
-notebook > header > tabs > tab:hover label {
-    color: #7a5840;
-}
-
-notebook > header > tabs > tab:checked label {
-    color: #c8a880;
 }
 
 /* ── Tab close button (×) ────────────────────────────────────── */
 button.toile-tab-close {
     background-color: transparent;
-    background-image: none;
     border: none;
     border-radius: 4px;
-    box-shadow: none;
     min-width: 16px;
     min-height: 16px;
     padding: 0 2px;
     margin-left: 4px;
     opacity: 0;
-    transition: opacity 100ms ease, background-color 100ms ease;
+    transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease;
 }
 
 button.toile-tab-close > label {
-    color: #6a5040;
+    color: #888888;
     font-size: 12px;
     font-family: "DejaVu Sans", sans-serif;
 }
 
+/* Reveal on tab hover or when tab is active */
 notebook > header > tabs > tab:hover button.toile-tab-close,
 notebook > header > tabs > tab:checked button.toile-tab-close {
     opacity: 1;
 }
 
 button.toile-tab-close:hover {
-    background-color: rgba(168, 60, 20, 0.15);
-    background-image: none;
+    background-color: rgba(212, 85, 0, 0.18);
 }
 
 button.toile-tab-close:hover > label {
-    color: #a85030;
-}
-
-/* ── New-tab button (+) ──────────────────────────────────────── */
-button.toile-newtab {
-    background-color: transparent;
-    background-image: none;
-    border: none;
-    border-radius: 6px;
-    box-shadow: none;
-    color: #484848;
-    min-width: 26px;
-    min-height: 26px;
-    padding: 0 5px;
-    margin: 2px 4px;
-    transition: background-color 150ms ease, color 150ms ease;
-}
-
-button.toile-newtab > label {
-    color: inherit;
-    font-size: 17px;
-    font-weight: bold;
-}
-
-button.toile-newtab:hover {
-    background-color: #1e1612;
-    background-image: none;
-    box-shadow: none;
-    color: #a85030;
+    color: #ff6a14;
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────── */
@@ -251,7 +182,7 @@ scrollbar trough {
 }
 
 scrollbar slider {
-    background-color: #242018;
+    background-color: #2a2a2a;
     border-radius: 4px;
     min-width:  6px;
     min-height: 6px;
@@ -260,5 +191,5 @@ scrollbar slider {
 }
 
 scrollbar slider:hover {
-    background-color: #7a3820;
+    background-color: #d45500;
 }
