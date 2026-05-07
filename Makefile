@@ -34,6 +34,8 @@ install: all
 		$(DESTDIR)$(MANPREFIX)/man1/toile.1
 	install -Dm644 data/style.css \
 		$(DESTDIR)$(PREFIX)/share/toile/style.css
+	install -Dm644 data/homepage.html \
+		$(DESTDIR)$(PREFIX)/share/toile/homepage.html
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET)

@@ -12,6 +12,7 @@ int main(int argc, char *argv[])
 {
 	gtk_init(&argc, &argv);
 
+	webview_register_schemes();
 	bookmarks_init();
 	history_init();
 

@@ -5,8 +5,10 @@
 #ifndef CONFIG_DEF_H
 #define CONFIG_DEF_H
 
-/* Home page loaded on startup and new tabs */
-#define HOME_URL   "https://www.slitaz.org"
+/* Home page loaded on startup and new tabs.
+ * toile://home is served by the built-in URI scheme handler from
+ * data/homepage.html (dev) or $(PREFIX)/share/toile/homepage.html. */
+#define HOME_URL   "toile://home"
 
 /* Initial window geometry */
 #define WIN_WIDTH  1024
