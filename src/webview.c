@@ -3,20 +3,15 @@
 
 #include <string.h>
 #include <glib.h>
-#include <gio/gio.h>
 #include "webview.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
 #endif
 
-/* Resolve a data filename: try the directory next to the running binary
- * first (dev mode: toile lives at project root alongside data/), then the
- * installed prefix. Returns a newly-allocated absolute path. */
+/* Resolve a data filename: try next to the binary first (dev), then PREFIX. */
 static char *find_data_file(const char *filename)
 {
-	/* Resolve the real path of the running executable via /proc/self/exe.
-	 * g_file_read_link() is GLib's C99-safe wrapper for readlink(). */
 	char *exe = g_file_read_link("/proc/self/exe", NULL);
 	if (exe) {
 		char *dir  = g_path_get_dirname(exe);
@@ -27,52 +22,26 @@ static char *find_data_file(const char *filename)
 			return path;
 		g_free(path);
 	}
-
-	/* Fall back to the installed share directory */
 	return g_build_filename(PREFIX, "share", "toile", filename, NULL);
 }
 
-/* toile:// URI scheme handler — serves local HTML files.
- * toile://home → homepage.html (dev: data/, installed: PREFIX/share/toile/). */
-static void toile_scheme_cb(WebKitURISchemeRequest *req, gpointer data)
+/* Load homepage.html via webkit_web_view_load_html() so no custom scheme
+ * registration is needed. The base URI keeps the URL bar showing toile://home. */
+static void load_home(WebKitWebView *wv)
 {
-	(void)data;
-	const char *uri  = webkit_uri_scheme_request_get_uri(req);
-	const char *page = uri + strlen("toile://");
+	char  *path    = find_data_file("homepage.html");
+	char  *content = NULL;
+	gsize  length  = 0;
 
-	char *filename = g_strdup_printf("%s.html", page);
-	char *path     = find_data_file(filename);
-	g_free(filename);
-
-	char   *content = NULL;
-	gsize   length  = 0;
-	GError *err     = NULL;
-
-	g_file_get_contents(path, &content, &length, &err);
-	g_free(path);
-
-	if (content) {
-		GInputStream *stream = g_memory_input_stream_new_from_data(
-			content, (gssize)length, g_free);
-		webkit_uri_scheme_request_finish(req, stream, (gint64)length,
-		                                 "text/html; charset=utf-8");
-		g_object_unref(stream);
+	if (g_file_get_contents(path, &content, &length, NULL)) {
+		webkit_web_view_load_html(wv, content, "toile://home");
+		g_free(content);
 	} else {
-		if (!err)
-			err = g_error_new(G_IO_ERROR, G_IO_ERROR_NOT_FOUND,
-			                  "toile: page '%s' not found", page);
-		webkit_uri_scheme_request_finish_error(req, err);
-		g_error_free(err);
+		/* Fallback: load slitaz.org if the file is missing */
+		webkit_web_view_load_uri(wv, "https://www.slitaz.org");
 	}
+	g_free(path);
 }
-
-void webview_register_schemes(void)
-{
-	WebKitWebContext *ctx = webkit_web_context_get_default();
-	webkit_web_context_register_uri_scheme(ctx, "toile",
-	                                       toile_scheme_cb, NULL, NULL);
-}
-
 
 static GtkWidget *wrap_in_scroll(WebKitWebView *wv, WebKitWebView **wv_out)
 {
@@ -107,9 +76,14 @@ GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
 	return wrap_in_scroll(wv, wv_out);
 }
 
+/* Intercept toile://home and serve it via load_html(); pass everything
+ * else straight to WebKit. */
 void webview_load_uri(WebKitWebView *wv, const char *uri)
 {
-	webkit_web_view_load_uri(wv, uri);
+	if (strcmp(uri, "toile://home") == 0)
+		load_home(wv);
+	else
+		webkit_web_view_load_uri(wv, uri);
 }
 
 char *webview_clean_uri(const char *input)
