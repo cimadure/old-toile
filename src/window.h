@@ -18,7 +18,6 @@ typedef struct _ToileWindow {
 	GtkWidget   *btn_fwd;
 	GtkWidget   *btn_reload;
 	ToilePrefs   prefs;
-	char        *context_link_uri; /* URI stored during right-click context menu */
 } ToileWindow;
 
 /* Build and show the main window; returns the ToileWindow (heap-allocated). */

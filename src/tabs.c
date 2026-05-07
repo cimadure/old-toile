@@ -11,9 +11,6 @@ static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_uri_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data);
-static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
-                                GdkEvent *event, WebKitHitTestResult *hit,
-                                gpointer data);
 
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
@@ -59,7 +56,6 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed), tw);
 	g_signal_connect(wv, "notify::uri",     G_CALLBACK(on_uri_changed),   tw);
 	g_signal_connect(wv, "create",          G_CALLBACK(on_create),        tw);
-	g_signal_connect(wv, "context-menu",    G_CALLBACK(on_context_menu),  tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -170,65 +166,4 @@ static WebKitWebView *on_create(WebKitWebView *wv,
 	GtkWidget *scroll = webview_new_related(wv, &new_wv);
 	tabs_attach_webview(tw, scroll, new_wv);
 	return new_wv;
-}
-
-static void menu_open_in_new_tab(GtkMenuItem *item, gpointer data)
-{
-	(void)item;
-	ToileWindow *tw = data;
-	if (tw->context_link_uri) {
-		tabs_new_tab(tw, tw->context_link_uri);
-		g_free(tw->context_link_uri);
-		tw->context_link_uri = NULL;
-	}
-}
-
-static void menu_copy_link_uri(GtkMenuItem *item, gpointer data)
-{
-	(void)item;
-	ToileWindow *tw = data;
-	if (tw->context_link_uri) {
-		GtkClipboard *clip = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
-		gtk_clipboard_set_text(clip, tw->context_link_uri, -1);
-	}
-}
-
-/* For links: suppress WebKit's menu and show a plain GtkMenu.
- * For non-links: return FALSE to let WebKit show its default menu.
- *
- * Note: the GdkEvent *event signal parameter is NULL in webkit2gtk >= 2.40;
- * use webkit_context_menu_get_event(menu) instead. */
-static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
-                                GdkEvent *event, WebKitHitTestResult *hit,
-                                gpointer data)
-{
-	(void)wv; (void)event;
-	ToileWindow *tw = data;
-
-	if (!hit || !webkit_hit_test_result_context_is_link(hit))
-		return FALSE;
-
-	const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
-	if (!link_uri)
-		return FALSE;
-
-	g_free(tw->context_link_uri);
-	tw->context_link_uri = g_strdup(link_uri);
-
-	GtkWidget *popup    = gtk_menu_new();
-	GtkWidget *open_tab = gtk_menu_item_new_with_label("Open Link in New Tab");
-	GtkWidget *copy_uri = gtk_menu_item_new_with_label("Copy Link URL");
-
-	g_signal_connect(open_tab, "activate", G_CALLBACK(menu_open_in_new_tab), tw);
-	g_signal_connect(copy_uri, "activate", G_CALLBACK(menu_copy_link_uri),   tw);
-
-	gtk_menu_shell_append(GTK_MENU_SHELL(popup), open_tab);
-	gtk_menu_shell_append(GTK_MENU_SHELL(popup), copy_uri);
-	gtk_widget_show_all(popup);
-
-	/* webkit_context_menu_get_event() is the safe way to get the trigger
-	 * event in webkit2gtk 2.40+ where the signal parameter is NULL. */
-	gtk_menu_popup_at_pointer(GTK_MENU(popup),
-	                          webkit_context_menu_get_event(menu));
-	return TRUE;
 }
