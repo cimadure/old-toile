@@ -9,10 +9,13 @@
 
 typedef struct _ToileWindow ToileWindow;
 
-/* One browser tab: the scrolled+webview widget and the webview itself. */
+/* One browser tab: outer container (GtkBox), scroll, webview, find bar. */
 typedef struct {
-	GtkWidget     *container; /* GtkScrolledWindow */
+	GtkWidget     *container;  /* GtkBox: scroll + find_bar */
+	GtkWidget     *scroll;     /* GtkScrolledWindow */
 	WebKitWebView *wv;
+	GtkWidget     *find_bar;
+	GtkWidget     *find_entry;
 } ToileTab;
 
 /* Attaches an already-created webview+scroll into a new tab (no load).
@@ -31,5 +34,11 @@ ToileTab *tabs_current(ToileWindow *tw);
 
 /* Returns the WebKitWebView of the current tab (convenience). */
 WebKitWebView *tabs_current_wv(ToileWindow *tw);
+
+/* Show the find bar for the current tab and focus the entry. */
+void tabs_show_find(ToileWindow *tw);
+
+/* Hide the find bar and finish the search. */
+void tabs_close_find(ToileWindow *tw);
 
 #endif /* TABS_H */

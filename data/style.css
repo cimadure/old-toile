@@ -299,3 +299,11 @@ scrollbar slider:hover {
 .toile-dl-row:hover {
     background-color: #1a1a1a;
 }
+
+/* ── Find bar ────────────────────────────────────────────────── */
+.toile-find-bar {
+    background-color: #161616;
+    border-top: 1px solid #2a2a2a;
+    padding: 4px 8px;
+    min-height: 36px;
+}

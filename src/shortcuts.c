@@ -16,6 +16,15 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 	gboolean shift = (ev->state & GDK_SHIFT_MASK)   != 0;
 	WebKitWebView *wv = tabs_current_wv(tw);
 
+	/* Escape: close find bar if visible */
+	if (ev->keyval == GDK_KEY_Escape) {
+		ToileTab *tab = tabs_current(tw);
+		if (tab && gtk_widget_get_visible(tab->find_bar)) {
+			tabs_close_find(tw);
+			return TRUE;
+		}
+	}
+
 	if (ctrl) {
 		switch (ev->keyval) {
 		case GDK_KEY_t:
@@ -84,6 +93,23 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 				gtk_widget_hide(tw->downloads_bar);
 			else
 				gtk_widget_show(tw->downloads_bar);
+			return TRUE;
+
+		case GDK_KEY_f:
+			/* Ctrl+F: show find bar */
+			tabs_show_find(tw);
+			return TRUE;
+
+		case GDK_KEY_g:
+			/* Ctrl+G: find next; Ctrl+Shift+G: find previous */
+			if (wv) {
+				WebKitFindController *ctrl_fc =
+					webkit_web_view_get_find_controller(wv);
+				if (shift)
+					webkit_find_controller_search_previous(ctrl_fc);
+				else
+					webkit_find_controller_search_next(ctrl_fc);
+			}
 			return TRUE;
 
 		default:
