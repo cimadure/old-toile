@@ -7,6 +7,7 @@
 typedef struct {
 	char *home_url;
 	char *search_url;
+	char *cookie_policy;  /* "all" | "same-origin" | "none" */
 	char *theme;
 	int   win_width;
 	int   win_height;

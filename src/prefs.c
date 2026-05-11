@@ -21,6 +21,9 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 	} else if (strcmp(key, "search_url") == 0) {
 		g_free(p->search_url);
 		p->search_url = g_strdup(val);
+	} else if (strcmp(key, "cookie_policy") == 0) {
+		g_free(p->cookie_policy);
+		p->cookie_policy = g_strdup(val);
 	} else if (strcmp(key, "theme") == 0) {
 		g_free(p->theme);
 		p->theme = g_strdup(val);
@@ -31,11 +34,12 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 
 void prefs_load(ToilePrefs *p)
 {
-	p->home_url   = g_strdup(HOME_URL);
-	p->search_url = g_strdup(SEARCH_URL);
-	p->win_width  = WIN_WIDTH;
-	p->win_height = WIN_HEIGHT;
-	p->theme      = g_strdup("dark");
+	p->home_url      = g_strdup(HOME_URL);
+	p->search_url    = g_strdup(SEARCH_URL);
+	p->cookie_policy = g_strdup("same-origin");
+	p->win_width     = WIN_WIDTH;
+	p->win_height    = WIN_HEIGHT;
+	p->theme         = g_strdup("dark");
 
 	char *path = g_build_filename(g_get_home_dir(), ".config", "toile",
 	                              "toilerc", NULL);
@@ -118,8 +122,10 @@ void prefs_free(ToilePrefs *p)
 {
 	g_free(p->home_url);
 	g_free(p->search_url);
+	g_free(p->cookie_policy);
 	g_free(p->theme);
-	p->home_url   = NULL;
-	p->search_url = NULL;
-	p->theme      = NULL;
+	p->home_url      = NULL;
+	p->search_url    = NULL;
+	p->cookie_policy = NULL;
+	p->theme         = NULL;
 }

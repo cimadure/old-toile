@@ -1,0 +1,396 @@
+/* scheme.c — toile:// internal URI scheme handler
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+
+#include <string.h>
+#include <glib.h>
+#include <gio/gio.h>
+#include <webkit2/webkit2.h>
+#include "scheme.h"
+#include "bookmarks.h"
+#include "history.h"
+#include "prefs.h"
+
+/* ── Shared CSS injected into every toile:// page ────────────────── */
+
+static const char *PAGE_CSS =
+	"<style>"
+	":root{--base:#0a0a0a;--surface:#161616;--raised:#1e1e1e;"
+	"--border:#2a2a2a;--text:#e8e8e8;--muted:#666;--accent:#d45500;"
+	"--tc:#a85030}"
+	"*{box-sizing:border-box;margin:0;padding:0}"
+	"body{background:var(--base);color:var(--text);"
+	"font-family:'DejaVu Sans',sans-serif;font-size:14px;"
+	"line-height:1.65;min-height:100vh}"
+	"a{color:var(--accent);text-decoration:none}"
+	"a:hover{text-decoration:underline}"
+	"h1{font-size:1.8em;font-weight:300;letter-spacing:.1em;"
+	"color:var(--accent);text-transform:uppercase;margin-bottom:8px}"
+	"h2{font-size:.78em;font-weight:600;letter-spacing:.12em;"
+	"text-transform:uppercase;color:var(--accent);"
+	"border-bottom:1px solid var(--border);padding-bottom:6px;margin:28px 0 14px}"
+	"nav{background:var(--surface);border-bottom:1px solid var(--border);"
+	"padding:10px 24px;display:flex;gap:20px;align-items:center}"
+	"nav .brand{font-size:.9em;font-weight:600;color:var(--accent);"
+	"letter-spacing:.1em;text-transform:uppercase}"
+	"nav a{font-size:.85em;color:var(--muted)}"
+	"nav a:hover{color:var(--text)}"
+	"main{max-width:900px;margin:0 auto;padding:36px 24px 64px}"
+	"section{margin-bottom:36px}"
+	"table{width:100%;border-collapse:collapse;font-size:.88em}"
+	"th{text-align:left;color:var(--muted);font-weight:600;"
+	"font-size:.78em;text-transform:uppercase;letter-spacing:.08em;"
+	"padding:6px 0;border-bottom:1px solid var(--border)}"
+	"td{padding:6px 0;border-bottom:1px solid #111;vertical-align:top}"
+	"td:first-child{color:var(--muted);width:200px}"
+	".pill{display:inline-block;padding:1px 8px;border-radius:10px;"
+	"font-size:.78em;border:1px solid var(--border);color:var(--muted)}"
+	"label{display:block;margin:10px 0 4px;font-size:.88em;color:var(--muted)}"
+	"input[type=text],input[type=url],select{"
+	"background:var(--raised);color:var(--text);"
+	"border:1px solid var(--border);border-radius:6px;"
+	"padding:6px 10px;font-size:13px;width:100%}"
+	"input[type=text]:focus,input[type=url]:focus,select:focus{"
+	"outline:none;border-color:var(--accent)}"
+	"input[type=radio]{accent-color:var(--accent)}"
+	".row{display:flex;gap:12px;align-items:flex-end;margin-bottom:16px}"
+	".row label{margin:0}"
+	"fieldset{border:1px solid var(--border);border-radius:6px;"
+	"padding:12px 16px;margin-bottom:16px}"
+	"legend{color:var(--tc);font-size:.78em;text-transform:uppercase;"
+	"letter-spacing:.08em;padding:0 6px}"
+	"button,input[type=submit]{"
+	"background:var(--raised);color:var(--accent);"
+	"border:1px solid var(--border);border-radius:6px;"
+	"padding:6px 16px;font-size:13px;cursor:pointer}"
+	"button:hover,input[type=submit]:hover{"
+	"background:#2a1a08;border-color:var(--accent)}"
+	".banner{background:#1a2a0a;border:1px solid #2a4a1a;"
+	"border-left:3px solid #4aaa2a;border-radius:6px;"
+	"padding:10px 14px;font-size:.88em;color:#8acc6a;margin-bottom:20px}"
+	".err{background:#2a0a0a;border:1px solid #4a1a1a;"
+	"border-left:3px solid var(--accent);border-radius:6px;"
+	"padding:10px 14px;font-size:.88em;color:#cc6a6a;margin-bottom:20px}"
+	"</style>";
+
+static const char *PAGE_NAV =
+	"<nav>"
+	"<span class='brand'>Toile</span>"
+	"<a href='toile://home'>Home</a>"
+	"<a href='toile://about'>About</a>"
+	"<a href='toile://admin'>Settings</a>"
+	"<a href='toile://bookmarks'>Bookmarks</a>"
+	"<a href='toile://history'>History</a>"
+	"</nav>";
+
+/* ── Page helpers ─────────────────────────────────────────────────── */
+
+static void finish_html(WebKitURISchemeRequest *req, char *html)
+{
+	gsize len = strlen(html);
+	GInputStream *stream = g_memory_input_stream_new_from_data(
+		g_strdup(html), len, g_free);
+	webkit_uri_scheme_request_finish(req, stream, len, "text/html; charset=utf-8");
+	g_object_unref(stream);
+}
+
+static void finish_error(WebKitURISchemeRequest *req, const char *msg)
+{
+	GError *err = g_error_new(G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "%s", msg);
+	webkit_uri_scheme_request_finish_error(req, err);
+	g_error_free(err);
+}
+
+/* ── toile://home ─────────────────────────────────────────────────── */
+
+static char *page_home(void)
+{
+	static char *cached = NULL;
+	if (cached)
+		return g_strdup(cached);
+
+	/* read homepage.html from data dir */
+	char *exe = g_file_read_link("/proc/self/exe", NULL);
+	char *html = NULL;
+	if (exe) {
+		char *dir  = g_path_get_dirname(exe);
+		char *path = g_build_filename(dir, "data", "homepage.html", NULL);
+		gsize len  = 0;
+		g_file_get_contents(path, &html, &len, NULL);
+		g_free(path);
+		g_free(dir);
+		g_free(exe);
+	}
+	if (!html)
+		html = g_strdup("<h1>Toile</h1><p>Homepage not found.</p>");
+	cached = html;
+	return g_strdup(cached);
+}
+
+/* ── toile://about ────────────────────────────────────────────────── */
+
+static char *page_about(void)
+{
+	return g_strdup_printf(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>About — Toile</title>%s</head><body>%s<main>"
+		"<h1>Toile</h1>"
+		"<p style='color:var(--muted);margin-bottom:28px'>"
+		"Lightweight web browser for SliTaz GNU/Linux</p>"
+		"<section>"
+		"<h2>Build info</h2>"
+		"<table>"
+		"<tr><td>Version</td><td>1.0 — Phase 3</td></tr>"
+		"<tr><td>Engine</td><td>WebKitGTK 4.1</td></tr>"
+		"<tr><td>Toolkit</td><td>GTK 3.24</td></tr>"
+		"<tr><td>License</td><td>GPL-3.0-or-later</td></tr>"
+		"<tr><td>Source</td><td><a href='https://hg.slitaz.org'>"
+		"hg.slitaz.org</a></td></tr>"
+		"</table>"
+		"</section>"
+		"<section>"
+		"<h2>Internal pages</h2>"
+		"<table>"
+		"<tr><td><a href='toile://home'>toile://home</a></td>"
+		"<td>New tab / start page</td></tr>"
+		"<tr><td><a href='toile://about'>toile://about</a></td>"
+		"<td>This page</td></tr>"
+		"<tr><td><a href='toile://admin'>toile://admin</a></td>"
+		"<td>Configuration</td></tr>"
+		"<tr><td><a href='toile://bookmarks'>toile://bookmarks</a></td>"
+		"<td>Bookmarks list</td></tr>"
+		"<tr><td><a href='toile://history'>toile://history</a></td>"
+		"<td>Browsing history</td></tr>"
+		"</table>"
+		"</section>"
+		"</main></body></html>",
+		PAGE_CSS, PAGE_NAV);
+}
+
+/* ── toile://admin ────────────────────────────────────────────────── */
+
+/* Parse a query string into a GHashTable<char*,char*> */
+static GHashTable *parse_query(const char *query)
+{
+	GHashTable *t = g_hash_table_new_full(g_str_hash, g_str_equal,
+	                                       g_free, g_free);
+	if (!query || !*query)
+		return t;
+	char **pairs = g_strsplit(query, "&", -1);
+	for (int i = 0; pairs[i]; i++) {
+		char *eq = strchr(pairs[i], '=');
+		if (!eq)
+			continue;
+		*eq = '\0';
+		char *k = g_uri_unescape_string(pairs[i], NULL);
+		char *v = g_uri_unescape_string(eq + 1, NULL);
+		if (k && v)
+			g_hash_table_insert(t, k, v);
+		else {
+			g_free(k);
+			g_free(v);
+		}
+	}
+	g_strfreev(pairs);
+	return t;
+}
+
+static gboolean admin_apply(GHashTable *params, ToilePrefs *prefs)
+{
+	gboolean changed = FALSE;
+	const char *v;
+
+	v = g_hash_table_lookup(params, "theme");
+	if (v && (strcmp(v, "dark") == 0 || strcmp(v, "light") == 0)) {
+		g_free(prefs->theme);
+		prefs->theme = g_strdup(v);
+		changed = TRUE;
+	}
+	v = g_hash_table_lookup(params, "home_url");
+	if (v && *v) {
+		g_free(prefs->home_url);
+		prefs->home_url = g_strdup(v);
+		changed = TRUE;
+	}
+	v = g_hash_table_lookup(params, "search_url");
+	if (v && *v) {
+		g_free(prefs->search_url);
+		prefs->search_url = g_strdup(v);
+		changed = TRUE;
+	}
+	v = g_hash_table_lookup(params, "cookie_policy");
+	if (v) {
+		g_free(prefs->cookie_policy);
+		prefs->cookie_policy = g_strdup(v);
+		changed = TRUE;
+	}
+	return changed;
+}
+
+static char *page_admin(GHashTable *params, ToilePrefs *prefs)
+{
+	gboolean saved = FALSE;
+	if (params && g_hash_table_size(params) > 0) {
+		saved = admin_apply(params, prefs);
+		if (saved)
+			prefs_save(prefs);
+	}
+
+	const char *cp = prefs->cookie_policy ? prefs->cookie_policy : "same-origin";
+	char *sel_dark  = strcmp(prefs->theme ? prefs->theme : "dark", "dark")  == 0
+	                  ? "selected" : "";
+	char *sel_light = strcmp(prefs->theme ? prefs->theme : "dark", "light") == 0
+	                  ? "selected" : "";
+	char *sel_all   = strcmp(cp, "all")         == 0 ? "selected" : "";
+	char *sel_same  = strcmp(cp, "same-origin") == 0 ? "selected" : "";
+	char *sel_none  = strcmp(cp, "none")        == 0 ? "selected" : "";
+
+	return g_strdup_printf(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>Settings — Toile</title>%s</head><body>%s<main>"
+		"<h1>Settings</h1>"
+		"%s"
+		"<form method='get' action='toile://admin'>"
+		"<section>"
+		"<h2>Appearance</h2>"
+		"<label>Theme</label>"
+		"<select name='theme'>"
+		"<option value='dark' %s>Dark</option>"
+		"<option value='light' %s>Light</option>"
+		"</select>"
+		"</section>"
+		"<section>"
+		"<h2>Browsing</h2>"
+		"<label>Home URL</label>"
+		"<input type='url' name='home_url' value='%s'>"
+		"<label style='margin-top:12px'>Search engine URL "
+		"<span class='pill'>%%s = query</span></label>"
+		"<input type='url' name='search_url' value='%s'>"
+		"</section>"
+		"<section>"
+		"<h2>Privacy</h2>"
+		"<label>Cookie policy</label>"
+		"<select name='cookie_policy'>"
+		"<option value='all' %s>Accept all</option>"
+		"<option value='same-origin' %s>Same-origin only (recommended)</option>"
+		"<option value='none' %s>Refuse all</option>"
+		"</select>"
+		"</section>"
+		"<br><input type='submit' value='Save settings'>"
+		"</form>"
+		"</main></body></html>",
+		PAGE_CSS, PAGE_NAV,
+		saved ? "<div class='banner'>Settings saved.</div>" : "",
+		sel_dark, sel_light,
+		prefs->home_url   ? prefs->home_url   : "toile://home",
+		prefs->search_url ? prefs->search_url : "https://duckduckgo.com/?q=",
+		sel_all, sel_same, sel_none);
+}
+
+/* ── toile://bookmarks ────────────────────────────────────────────── */
+
+static char *page_bookmarks(void)
+{
+	GString *body = g_string_new(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>Bookmarks — Toile</title>");
+	g_string_append(body, PAGE_CSS);
+	g_string_append(body, "</head><body>");
+	g_string_append(body, PAGE_NAV);
+	g_string_append(body, "<main><h1>Bookmarks</h1>"
+		"<table><tr><th>Title</th><th>URL</th></tr>");
+
+	GList *bmarks = bookmarks_list();
+	for (GList *l = bmarks; l; l = l->next) {
+		ToileBookmark *b = l->data;
+		char *title_e = g_markup_escape_text(
+			b->title && *b->title ? b->title : b->url, -1);
+		char *url_e = g_markup_escape_text(b->url, -1);
+		g_string_append_printf(body,
+			"<tr><td>%s</td>"
+			"<td><a href='%s'>%s</a></td></tr>",
+			title_e, url_e, url_e);
+		g_free(title_e);
+		g_free(url_e);
+	}
+	g_string_append(body, "</table></main></body></html>");
+	return g_string_free(body, FALSE);
+}
+
+/* ── toile://history ──────────────────────────────────────────────── */
+
+static char *page_history(void)
+{
+	GString *body = g_string_new(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>History — Toile</title>");
+	g_string_append(body, PAGE_CSS);
+	g_string_append(body, "</head><body>");
+	g_string_append(body, PAGE_NAV);
+	g_string_append(body, "<main><h1>History</h1>"
+		"<table><tr><th>Title</th><th>URL</th></tr>");
+
+	GList *entries = history_recent(200);
+	for (GList *l = entries; l; l = l->next) {
+		ToileHistEntry *e = l->data;
+		const char *t = e->title && *e->title ? e->title : e->url;
+		char *title_e = g_markup_escape_text(t, -1);
+		char *url_e   = g_markup_escape_text(e->url, -1);
+		g_string_append_printf(body,
+			"<tr><td>%s</td>"
+			"<td><a href='%s'>%s</a></td></tr>",
+			title_e, url_e, url_e);
+		g_free(title_e);
+		g_free(url_e);
+	}
+	g_list_free(entries);
+	g_string_append(body, "</table></main></body></html>");
+	return g_string_free(body, FALSE);
+}
+
+/* ── Dispatcher ───────────────────────────────────────────────────── */
+
+static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
+{
+	ToilePrefs *prefs = data;
+	const char *uri   = webkit_uri_scheme_request_get_uri(req);
+
+	/* strip "toile://" prefix, then split host and query */
+	const char *rest  = uri + strlen("toile://");
+	const char *qmark = strchr(rest, '?');
+	char *host  = qmark ? g_strndup(rest, qmark - rest) : g_strdup(rest);
+	/* strip trailing slash */
+	gsize hlen = strlen(host);
+	if (hlen > 0 && host[hlen - 1] == '/')
+		host[hlen - 1] = '\0';
+
+	GHashTable *params = parse_query(qmark ? qmark + 1 : NULL);
+	char *html = NULL;
+
+	if (strcmp(host, "home") == 0 || strcmp(host, "") == 0)
+		html = page_home();
+	else if (strcmp(host, "about") == 0)
+		html = page_about();
+	else if (strcmp(host, "admin") == 0)
+		html = page_admin(params, prefs);
+	else if (strcmp(host, "bookmarks") == 0)
+		html = page_bookmarks();
+	else if (strcmp(host, "history") == 0)
+		html = page_history();
+	else
+		finish_error(req, "Page not found");
+
+	if (html) {
+		finish_html(req, html);
+		g_free(html);
+	}
+	g_hash_table_destroy(params);
+	g_free(host);
+}
+
+/* ── Public API ───────────────────────────────────────────────────── */
+
+void scheme_init(WebKitWebContext *ctx, ToilePrefs *prefs)
+{
+	webkit_web_context_register_uri_scheme(ctx, "toile",
+		scheme_cb, prefs, NULL);
+}

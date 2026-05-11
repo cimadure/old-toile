@@ -11,6 +11,10 @@
  * Must be called from main() before window_new(). */
 void webview_init(void);
 
+/* Apply cookie acceptance policy to the shared cookie manager.
+ * policy: "all" | "same-origin" | "none". Call after prefs are loaded. */
+void webview_apply_cookie_policy(const char *policy);
+
 /* Returns the shared WebKitWebContext (valid after webview_init). */
 WebKitWebContext *webview_context(void);
 

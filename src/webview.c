@@ -44,22 +44,6 @@ char *webview_find_data_file(const char *filename)
 	return find_data_file(filename);
 }
 
-/* ── Homepage ─────────────────────────────────────────────────────── */
-
-static void load_home(WebKitWebView *wv)
-{
-	static char *home_html = NULL;
-	if (!home_html) {
-		char  *path = find_data_file("homepage.html");
-		gsize  length = 0;
-		g_file_get_contents(path, &home_html, &length, NULL);
-		g_free(path);
-	}
-	if (home_html)
-		webkit_web_view_load_html(wv, home_html, "toile://home");
-	else
-		webkit_web_view_load_uri(wv, "https://www.slitaz.org");
-}
 
 /* ── One-time initialisation (P1 + P2 + P3 + P5) ─────────────────── */
 
@@ -149,14 +133,30 @@ GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
 	return wrap_in_scroll(wv, wv_out);
 }
 
+/* ── Cookie policy ───────────────────────────────────────────────── */
+
+void webview_apply_cookie_policy(const char *policy)
+{
+	WebKitWebsiteDataManager *dm =
+		webkit_web_context_get_website_data_manager(wk_ctx);
+	WebKitCookieManager *cm =
+		webkit_website_data_manager_get_cookie_manager(dm);
+	WebKitCookieAcceptPolicy p = WEBKIT_COOKIE_POLICY_ACCEPT_NO_THIRD_PARTY;
+	if (policy) {
+		if (strcmp(policy, "all")  == 0)
+			p = WEBKIT_COOKIE_POLICY_ACCEPT_ALWAYS;
+		else if (strcmp(policy, "none") == 0)
+			p = WEBKIT_COOKIE_POLICY_ACCEPT_NEVER;
+	}
+	webkit_cookie_manager_set_accept_policy(cm, p);
+}
+
 /* ── URI loading ─────────────────────────────────────────────────── */
 
 void webview_load_uri(WebKitWebView *wv, const char *uri)
 {
-	if (strcmp(uri, "toile://home") == 0)
-		load_home(wv);
-	else
-		webkit_web_view_load_uri(wv, uri);
+	/* toile:// URIs are served by the registered scheme handler (scheme.c) */
+	webkit_web_view_load_uri(wv, uri);
 }
 
 /* ── Smart URI / search ──────────────────────────────────────────── */

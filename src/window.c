@@ -10,6 +10,7 @@
 #include "bookmarks.h"
 #include "history.h"
 #include "downloads.h"
+#include "scheme.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
@@ -501,6 +502,8 @@ ToileWindow *window_new(void)
 	ToileWindow *tw = g_new0(ToileWindow, 1);
 	prefs_load(&tw->prefs);
 	webview_set_search_url(tw->prefs.search_url);
+	webview_apply_cookie_policy(tw->prefs.cookie_policy);
+	scheme_init(webview_context(), &tw->prefs);
 
 	load_css();
 

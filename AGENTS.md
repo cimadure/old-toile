@@ -104,12 +104,15 @@ the scrolled webview AND the (hidden by default) find bar.
 ### ToilePrefs (prefs.h)
 ```c
 typedef struct {
-    char *home_url;   /* default: "toile://home" */
+    char *home_url;    /* default: "toile://home" */
+    char *search_url;  /* default: "https://duckduckgo.com/?q=" */
+    char *theme;       /* "dark" or "light" */
     int   win_width;
     int   win_height;
-    char *theme;      /* "dark" or "light" */
 } ToilePrefs;
 ```
+`prefs_schedule_save()` is the debounced variant (200 ms coalescing) — use
+it on hot paths (theme toggle). `prefs_save()` writes immediately.
 
 ---
 
@@ -170,13 +173,15 @@ Use `load-changed` signal instead with `WebKitLoadEvent` states:
 - `WEBKIT_LOAD_STARTED` / `WEBKIT_LOAD_COMMITTED`: update URL bar
 - `WEBKIT_LOAD_FINISHED`: update back/fwd sensitivity + add to history
 
-### 4. toile://home — webkit_web_view_load_html()
-Custom URI scheme registration (`webkit_web_context_register_uri_scheme`)
-is unreliable when called before WebKit is fully initialized.
-**Solution**: intercept `"toile://home"` in `webview_load_uri()` and serve
-the HTML string directly via `webkit_web_view_load_html(wv, content, "toile://home")`.
-The base URI arg keeps the URL bar showing `toile://home`.
-File is located via `g_file_read_link("/proc/self/exe")` + `../data/`.
+### 4. toile:// URI scheme registration
+`webkit_web_context_register_uri_scheme()` is safe when called in
+`webview_init()` (before any view exists). Registration on the explicit
+`wk_ctx` (created in `webview_init()`) works correctly.
+Previous gotcha: registering after the first view was already created/loading
+caused race conditions. Registering on the shared context in `webview_init()`
+before `window_new()` is the correct pattern.
+`toile://home` was previously served via `webkit_web_view_load_html()` as a
+workaround; Phase 3 migrates it to the registered scheme handler in `scheme.c`.
 
 ### 5. GtkNotebook tab sizing
 `gtk_label_set_max_width_chars()` without `gtk_label_set_width_chars()` makes
@@ -314,6 +319,8 @@ version updates.
 | Ctrl+- | Zoom out (min 0.5) |
 | Ctrl+0 | Reset zoom |
 | Ctrl+Shift+D | Toggle dark/light theme (persisted) |
+| F11 | Toggle fullscreen |
+| Ctrl+Shift+N | New private window (Phase 3) |
 
 ---
 
@@ -331,7 +338,7 @@ hg revert --all -r <rev>  # revert working copy
 
 Commit messages use the pattern: `Add/Fix/Update <feature>: <detail>`
 
-Current revision: **25** (Phase 2 complete + homepage + bookmark from right-click)
+Current revision: **28** (Phase 2 complete + perf audit done)
 
 ---
 
@@ -343,6 +350,8 @@ Current revision: **25** (Phase 2 complete + homepage + bookmark from right-clic
 | 1.5 | Visual design: dark theme, CSS, terracotta palette, toile://home | 6–14 |
 | 2 | Bookmarks, history+autocomplete, downloads, find-in-page, zoom, light theme | 15–21 |
 | 2+ | Homepage (toile://home), bookmark from right-click, path/URL fixes | 22–25 |
+| 2++ | F11 fullscreen, favicon tabs, smart URL/search, bug fixes, perf audit | 26–28 |
+| 3 | toile:// scheme, private mode, cookie policy, adblock | 29+ |
 
 ---
 
@@ -371,13 +380,17 @@ Current revision: **25** (Phase 2 complete + homepage + bookmark from right-clic
 
 ---
 
-## Pending / out of scope
+## Phase 3 — in progress
 
-Phase 3+ candidates (not started):
-- Private/ephemeral mode
-- Certificate management / TazPanel integration
-- Adblock / content filtering
-- Reader mode
-- Bookmarks/history sync
-- Custom user-agent per-site
+See `PHASE3.md` for full spec (from Opus 4.7). Key items:
+- `src/scheme.c/.h` — `toile://` URI scheme handler (home, about, admin, cookies, history, bookmarks, downloads, blocklist)
+- `src/adblock.c/.h` — domain blocklist (`~/.config/toile/blocklist`)
+- Private/ephemeral mode (`Ctrl+Shift+N`) — separate context, no history/cookies
+- Cookie policy (all / same-origin / none) in prefs + toile://admin UI
+
+## Out of scope
+
+- TazPanel integration (Phase 4)
+- Reader mode (skipped)
+- Sync, accounts, extensions
 - SliTaz `.tazpkg` packaging
