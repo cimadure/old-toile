@@ -40,9 +40,8 @@ window.toile-window {
 /* ── Toolbar bar (buttons + URL bar container) ───────────────── */
 box.toile-toolbar {
     background-color: #161616;
-    border-bottom: 1px solid #2a2a2a;
-    padding: 8px;
-    min-height: 48px;
+    padding: 8px 8px 4px 8px;
+    min-height: 44px;
 }
 
 /* ── Navigation buttons (← → ↻) ────────────────────────────── */
@@ -85,8 +84,7 @@ entry.toile-urlbar {
     font-family: "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-size: 14px;
     padding: 4px 12px;
-    min-height: 32px;
-    margin-right: 180px;
+    min-height: 30px;
     box-shadow: none;
 }
 
@@ -113,7 +111,7 @@ notebook > stack {
 }
 
 notebook > header {
-    background-color: #0a0a0a;
+    background-color: #161616;
     border: none;
     border-bottom: 1px solid #2a2a2a;
     padding: 4px 8px 0 8px;
@@ -130,7 +128,7 @@ notebook > header > tabs > tab {
     border-bottom: 2px solid transparent;
     border-radius: 6px 6px 0 0;
     color: #606060;
-    font-size: 12px;
+    font-size: 13px;
     padding: 5px 10px;
     margin: 0 1px;
     min-width: 80px;
@@ -151,7 +149,7 @@ notebook > header > tabs > tab:checked {
 /* Force label color — Adwaita can override inherited color on GNOME */
 notebook > header > tabs > tab label {
     color: #606060;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 notebook > header > tabs > tab:hover label {
@@ -177,7 +175,7 @@ button.toile-tab-close {
 
 button.toile-tab-close > label {
     color: #6a5040;
-    font-size: 12px;
+    font-size: 13px;
     font-family: "DejaVu Sans", sans-serif;
 }
 
@@ -253,21 +251,39 @@ scrollbar slider:hover {
 }
 
 /* ── Bookmarks/history popover ───────────────────────────────── */
-.toile-popover {
+popover.toile-popover,
+popover.toile-popover > contents,
+popover.toile-popover > arrow {
     background-color: #111111;
-    padding: 8px;
-    min-width: 320px;
+    color: #e8e8e8;
+    border: 1px solid #2a2a2a;
+}
+
+popover.toile-popover {
+    padding: 10px;
+    min-width: 420px;
 }
 
 .toile-popover-title {
-    color: #888888;
-    font-size: 11px;
-    padding: 4px 8px;
+    color: #b8906a;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 6px 10px 10px 10px;
+}
+
+.toile-listbox,
+.toile-listbox row {
+    background-color: transparent;
+    border: none;
+}
+
+.toile-listbox row:hover {
+    background-color: transparent;
 }
 
 .toile-sidebar-row {
-    padding: 6px 8px;
-    border-radius: 4px;
+    padding: 8px 10px;
+    border-radius: 6px;
 }
 
 .toile-sidebar-row:hover {
@@ -276,12 +292,12 @@ scrollbar slider:hover {
 
 .toile-row-title {
     color: #e8e8e8;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .toile-row-url {
-    color: #606060;
-    font-size: 11px;
+    color: #888888;
+    font-size: 13px;
 }
 
 /* ── Downloads bar ───────────────────────────────────────────── */
@@ -300,12 +316,68 @@ scrollbar slider:hover {
     background-color: #1a1a1a;
 }
 
+/* ── URL bar completion popup (GtkEntryCompletion treeview) ──── */
+treeview {
+    background-color: #111111;
+    color: #e8e8e8;
+    border: none;
+}
+
+treeview:hover {
+    background-color: #111111;
+}
+
+treeview row {
+    padding: 3px 8px;
+    min-height: 26px;
+}
+
+treeview row:selected,
+treeview row:hover {
+    background-color: #1e1612;
+    color: #b8906a;
+}
+
+treeview row:selected:focus {
+    background-color: #2a1a08;
+    color: #d45500;
+}
+
 /* ── Find bar ────────────────────────────────────────────────── */
 .toile-find-bar {
     background-color: #161616;
     border-top: 1px solid #2a2a2a;
     padding: 4px 8px;
     min-height: 36px;
+}
+
+entry.toile-find-entry {
+    background-color: #0e0e0e;
+    color: #e8e8e8;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 13px;
+    padding: 2px 10px;
+    min-height: 26px;
+    box-shadow: none;
+}
+
+entry.toile-find-entry:focus {
+    border-color: #d45500;
+    background-color: #111111;
+    box-shadow: 0 0 0 1px rgba(180, 70, 20, 0.2);
+}
+
+entry.toile-find-entry selection {
+    background-color: #a85030;
+    color: #f0e0d0;
+}
+
+.toile-find-count {
+    color: #555555;
+    font-size: 12px;
+    padding: 0 6px;
 }
 
 /* ── Light theme overrides ───────────────────────────────────── */
@@ -316,7 +388,6 @@ window.toile-window.light {
 
 window.toile-window.light box.toile-toolbar {
     background-color: #ffffff;
-    border-bottom: 1px solid #e0e0d8;
 }
 
 window.toile-window.light button.toile-btn {
@@ -357,7 +428,7 @@ window.toile-window.light notebook > stack {
 }
 
 window.toile-window.light notebook > header {
-    background-color: #fafaf8;
+    background-color: #ffffff;
     border-bottom: 1px solid #e0e0d8;
 }
 
@@ -398,12 +469,36 @@ window.toile-window.light .toile-find-bar {
     border-top: 1px solid #e0e0d8;
 }
 
-window.toile-window.light .toile-popover {
+window.toile-window.light entry.toile-find-entry {
+    background-color: #f5f5f3;
+    color: #1a1a1a;
+    border: 1px solid #d0d0c8;
+}
+
+window.toile-window.light entry.toile-find-entry:focus {
+    border-color: #d45500;
     background-color: #ffffff;
 }
 
+window.toile-window.light .toile-find-count {
+    color: #888888;
+}
+
+window.toile-window.light popover.toile-popover,
+window.toile-window.light popover.toile-popover > contents,
+window.toile-window.light popover.toile-popover > arrow {
+    background-color: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #e0e0d8;
+}
+
+window.toile-window.light .toile-listbox,
+window.toile-window.light .toile-listbox row {
+    background-color: transparent;
+}
+
 window.toile-window.light .toile-popover-title {
-    color: #6a6a6a;
+    color: #a85030;
 }
 
 window.toile-window.light .toile-row-title {
@@ -416,6 +511,17 @@ window.toile-window.light .toile-row-url {
 
 window.toile-window.light .toile-sidebar-row:hover {
     background-color: #f0ede8;
+}
+
+window.toile-window.light treeview {
+    background-color: #ffffff;
+    color: #1a1a1a;
+}
+
+window.toile-window.light treeview row:selected,
+window.toile-window.light treeview row:hover {
+    background-color: #f0ede8;
+    color: #8a5030;
 }
 
 window.toile-window.light scrollbar trough {

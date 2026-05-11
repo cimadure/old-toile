@@ -96,8 +96,14 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			return TRUE;
 
 		case GDK_KEY_f:
-			/* Ctrl+F: show find bar */
-			tabs_show_find(tw);
+			/* Ctrl+F: toggle find bar */
+			{
+				ToileTab *tab = tabs_current(tw);
+				if (tab && gtk_widget_get_visible(tab->find_bar))
+					tabs_close_find(tw);
+				else
+					tabs_show_find(tw);
+			}
 			return TRUE;
 
 		case GDK_KEY_g:
@@ -153,6 +159,17 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 	/* F5 reload */
 	if (ev->keyval == GDK_KEY_F5 && wv) {
 		webkit_web_view_reload(wv);
+		return TRUE;
+	}
+
+	/* F11 fullscreen toggle */
+	if (ev->keyval == GDK_KEY_F11) {
+		GdkWindow *gdk_win = gtk_widget_get_window(tw->window);
+		GdkWindowState state = gdk_window_get_state(gdk_win);
+		if (state & GDK_WINDOW_STATE_FULLSCREEN)
+			gtk_window_unfullscreen(GTK_WINDOW(tw->window));
+		else
+			gtk_window_fullscreen(GTK_WINDOW(tw->window));
 		return TRUE;
 	}
 

@@ -11,11 +11,12 @@ typedef struct _ToileWindow ToileWindow;
 
 /* One browser tab: outer container (GtkBox), scroll, webview, find bar. */
 typedef struct {
-	GtkWidget     *container;  /* GtkBox: scroll + find_bar */
-	GtkWidget     *scroll;     /* GtkScrolledWindow */
+	GtkWidget     *container;   /* GtkBox: scroll + find_bar */
+	GtkWidget     *scroll;      /* GtkScrolledWindow */
 	WebKitWebView *wv;
 	GtkWidget     *find_bar;
 	GtkWidget     *find_entry;
+	GtkWidget     *favicon_img; /* 16×16 favicon shown in the tab label */
 } ToileTab;
 
 /* Attaches an already-created webview+scroll into a new tab (no load).

@@ -18,7 +18,16 @@ GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out);
 
 void webview_load_uri(WebKitWebView *wv, const char *uri);
 
-/* Returns a URI to load: prepends https:// if no scheme present. */
+/* Set the search engine base URL (query is appended URL-encoded).
+ * Called once at startup from window_new after prefs are loaded. */
+void webview_set_search_url(const char *url);
+
+/* Returns a URI to load: detects URLs vs search queries and routes
+ * accordingly; bare words/sentences go to the configured search engine. */
 char *webview_clean_uri(const char *input);
+
+/* Resolves a data filename (next to binary in dev, PREFIX/share/toile installed).
+ * Returned string must be g_free()'d by the caller. */
+char *webview_find_data_file(const char *filename);
 
 #endif /* WEBVIEW_H */

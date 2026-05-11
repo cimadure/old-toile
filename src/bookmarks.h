@@ -11,10 +11,11 @@ typedef struct {
 	char *title;
 } ToileBookmark;
 
-void    bookmarks_init(void);
-void    bookmarks_add(const char *url, const char *title);
-void    bookmarks_remove(const char *url);
-GList  *bookmarks_list(void);
-void    bookmarks_shutdown(void);
+void     bookmarks_init(void);
+void     bookmarks_add(const char *url, const char *title);
+void     bookmarks_remove(const char *url);
+GList   *bookmarks_list(void);
+gboolean bookmarks_take_changed(void);
+void     bookmarks_shutdown(void);
 
 #endif /* BOOKMARKS_H */

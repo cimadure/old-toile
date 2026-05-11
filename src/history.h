@@ -12,11 +12,12 @@ typedef struct {
 	char  *title;
 } ToileHistEntry;
 
-void    history_init(void);
-void    history_add(const char *url, const char *title);
-GList  *history_search(const char *query, int max_results);
-GList  *history_recent(int n);
-void    history_clear(void);
-void    history_shutdown(void);
+void     history_init(void);
+void     history_add(const char *url, const char *title);
+GList   *history_search(const char *query, int max_results);
+GList   *history_recent(int n);
+gboolean history_take_changed(void);
+void     history_clear(void);
+void     history_shutdown(void);
 
 #endif /* HISTORY_H */

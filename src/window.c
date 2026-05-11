@@ -21,16 +21,12 @@ static void load_css(void)
 	GtkCssProvider *css = gtk_css_provider_new();
 	GError *err = NULL;
 
-	if (!gtk_css_provider_load_from_path(css, "data/style.css", &err)) {
+	char *path = webview_find_data_file("style.css");
+	if (!gtk_css_provider_load_from_path(css, path, &err)) {
+		g_warning("toile: style.css not found: %s", err->message);
 		g_clear_error(&err);
-		char *path = g_build_filename(PREFIX, "share", "toile",
-		                              "style.css", NULL);
-		if (!gtk_css_provider_load_from_path(css, path, &err)) {
-			g_warning("toile: style.css not found: %s", err->message);
-			g_clear_error(&err);
-		}
-		g_free(path);
 	}
+	g_free(path);
 
 	gtk_style_context_add_provider_for_screen(
 		gdk_screen_get_default(),
@@ -129,6 +125,10 @@ static void bm_row_data_free(gpointer data)
 
 void window_bookmarks_show(ToileWindow *tw)
 {
+	if (tw->popover_bmarks && !bookmarks_take_changed()) {
+		gtk_popover_popup(GTK_POPOVER(tw->popover_bmarks));
+		return;
+	}
 	if (tw->popover_bmarks)
 		gtk_widget_destroy(tw->popover_bmarks);
 
@@ -145,7 +145,7 @@ void window_bookmarks_show(ToileWindow *tw)
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
 	                               GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_widget_set_size_request(scroll, 320, 300);
+	gtk_widget_set_size_request(scroll, 420, 420);
 
 	GtkWidget *listbox = gtk_list_box_new();
 	add_class(listbox, "toile-listbox");
@@ -231,6 +231,10 @@ static void on_hist_row_activated(GtkListBox *box, GtkListBoxRow *row,
 void window_history_show(ToileWindow *tw)
 {
 	GtkWidget *old = g_object_get_data(G_OBJECT(tw->window), "hist-popover");
+	if (old && !history_take_changed()) {
+		gtk_popover_popup(GTK_POPOVER(old));
+		return;
+	}
 	if (old)
 		gtk_widget_destroy(old);
 
@@ -247,7 +251,7 @@ void window_history_show(ToileWindow *tw)
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
 	                               GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_widget_set_size_request(scroll, 320, 400);
+	gtk_widget_set_size_request(scroll, 420, 500);
 
 	GtkWidget *listbox = gtk_list_box_new();
 	add_class(listbox, "toile-listbox");
@@ -312,12 +316,16 @@ static gboolean on_completion_match_selected(GtkEntryCompletion *comp,
 	return TRUE;
 }
 
-static void on_urlbar_changed(GtkEditable *editable, gpointer data)
+static guint urlbar_debounce_id = 0;
+
+static gboolean do_urlbar_search(gpointer data)
 {
-	ToileWindow *tw = data;
-	const char *text = gtk_entry_get_text(GTK_ENTRY(editable));
+	ToileWindow *tw   = data;
+	urlbar_debounce_id = 0;
+
+	const char *text = gtk_entry_get_text(GTK_ENTRY(tw->urlbar));
 	if (!text || strlen(text) < 2)
-		return;
+		return G_SOURCE_REMOVE;
 
 	GtkListStore *store = GTK_LIST_STORE(
 		gtk_entry_completion_get_model(tw->url_completion));
@@ -334,6 +342,15 @@ static void on_urlbar_changed(GtkEditable *editable, gpointer data)
 		g_free(display);
 	}
 	g_list_free(results);
+	return G_SOURCE_REMOVE;
+}
+
+static void on_urlbar_changed(GtkEditable *editable, gpointer data)
+{
+	(void)editable;
+	if (urlbar_debounce_id)
+		g_source_remove(urlbar_debounce_id);
+	urlbar_debounce_id = g_timeout_add(100, do_urlbar_search, data);
 }
 
 static void setup_url_completion(ToileWindow *tw)
@@ -390,7 +407,6 @@ GtkWidget *build_downloads_bar(void)
 	g_object_set_data(G_OBJECT(bar), "dl-list", dl_list);
 	gtk_box_pack_start(GTK_BOX(bar), dl_list, FALSE, FALSE, 0);
 
-	gtk_widget_set_no_show_all(bar, TRUE);
 	return bar;
 }
 
@@ -426,6 +442,8 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->btn_bmarks, "Bookmarks (Ctrl+B)");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
+	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     64);
+	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 64);
 
 	g_signal_connect(tw->btn_back,   "clicked", G_CALLBACK(on_btn_back),        tw);
 	g_signal_connect(tw->btn_fwd,    "clicked", G_CALLBACK(on_btn_fwd),         tw);
@@ -433,11 +451,24 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	g_signal_connect(tw->urlbar,     "activate",G_CALLBACK(on_urlbar_activate), tw);
 	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
 
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_back,   FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_fwd,    FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_reload, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->urlbar,     TRUE,  TRUE,  0);
-	gtk_box_pack_start(GTK_BOX(bar), tw->btn_bmarks, FALSE, FALSE, 0);
+	gtk_widget_set_valign(tw->btn_back,   GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_fwd,    GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_reload, GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_bmarks, GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->urlbar,     GTK_ALIGN_CENTER);
+
+	/* Group all controls together in a centered box; outer toolbar gives
+	 * the empty space on left/right of the window. */
+	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	gtk_widget_set_halign(controls, GTK_ALIGN_CENTER);
+
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_back,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_fwd,    FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_reload, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->urlbar,     FALSE, FALSE, 4);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_bmarks, FALSE, FALSE, 0);
+
+	gtk_box_pack_start(GTK_BOX(bar), controls, TRUE, TRUE, 0);
 
 	return bar;
 }
@@ -469,6 +500,7 @@ ToileWindow *window_new(void)
 {
 	ToileWindow *tw = g_new0(ToileWindow, 1);
 	prefs_load(&tw->prefs);
+	webview_set_search_url(tw->prefs.search_url);
 
 	load_css();
 
@@ -517,6 +549,7 @@ ToileWindow *window_new(void)
 	downloads_init(tw);
 
 	gtk_widget_show_all(tw->window);
+	gtk_widget_hide(tw->downloads_bar);
 
 	tabs_new_tab(tw, NULL);
 

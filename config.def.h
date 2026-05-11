@@ -17,4 +17,8 @@
 /* Window title suffix */
 #define WIN_TITLE  "Toile"
 
+/* Search engine used when the URL bar input is not a URI.
+ * The query string (URL-encoded) is appended directly. */
+#define SEARCH_URL "https://duckduckgo.com/?q="
+
 #endif /* CONFIG_DEF_H */

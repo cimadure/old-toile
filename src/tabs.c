@@ -12,7 +12,10 @@
 #include "bookmarks.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
+static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
+static gboolean on_decide_policy(WebKitWebView *wv, WebKitPolicyDecision *decision,
+                                 WebKitPolicyDecisionType type, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data);
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
@@ -26,7 +29,8 @@ static void tab_add_class(GtkWidget *w, const char *cls)
 
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
-	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	tab->favicon_img = gtk_image_new();
 	GtkWidget *label = gtk_label_new("New Tab");
 	GtkWidget *btn   = gtk_button_new_with_label("×");
 
@@ -38,8 +42,9 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 	gtk_label_set_width_chars(GTK_LABEL(label), 10);
 	gtk_label_set_max_width_chars(GTK_LABEL(label), 22);
 
-	gtk_box_pack_start(GTK_BOX(box), label, TRUE,  TRUE,  0);
-	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), tab->favicon_img, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), label,            TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(box), btn,              FALSE, FALSE, 0);
 	gtk_widget_show_all(box);
 
 	g_object_set_data(G_OBJECT(tab->container), "tab-label", label);
@@ -51,8 +56,28 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
                           guint page_num, gpointer data)
 {
-	(void)nb; (void)page; (void)page_num;
-	window_sync_tab(data);
+	(void)nb; (void)page_num;
+	/* switch-page fires before gtk_notebook_get_current_page() updates,
+	 * so we use the provided page widget directly. */
+	ToileWindow *tw  = data;
+	ToileTab    *tab = g_object_get_data(G_OBJECT(page), "toile-tab");
+	if (!tab)
+		return;
+
+	const char *uri = webkit_web_view_get_uri(tab->wv);
+	gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri ? uri : "");
+
+	gtk_widget_set_sensitive(tw->btn_back,
+	                         webkit_web_view_can_go_back(tab->wv));
+	gtk_widget_set_sensitive(tw->btn_fwd,
+	                         webkit_web_view_can_go_forward(tab->wv));
+
+	const char *title = webkit_web_view_get_title(tab->wv);
+	if (!title || *title == '\0')
+		title = WIN_TITLE;
+	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
+	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
+	g_free(wtitle);
 }
 
 /* ── Find bar ──────────────────────────────────────────────────── */
@@ -135,6 +160,8 @@ static GtkWidget *build_find_bar(ToileTab *tab)
 	GtkWidget *btn_close  = gtk_button_new_with_label("×");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tab->find_entry), "Find…");
+	tab_add_class(tab->find_entry, "toile-find-entry");
+	tab_add_class(count_lbl,       "toile-find-count");
 	tab_add_class(btn_prev,  "toile-btn");
 	tab_add_class(btn_next,  "toile-btn");
 	tab_add_class(btn_close, "toile-btn");
@@ -181,8 +208,7 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 
 	/* Wrap scroll + find_bar in an outer GtkBox */
 	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-	tab->find_bar    = build_find_bar(tab);
-	gtk_widget_set_no_show_all(tab->find_bar, TRUE);
+	tab->find_bar = build_find_bar(tab);
 
 	gtk_box_pack_start(GTK_BOX(outer), scroll,        TRUE,  TRUE,  0);
 	gtk_box_pack_start(GTK_BOX(outer), tab->find_bar, FALSE, FALSE, 0);
@@ -192,17 +218,21 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	GtkWidget *label_box = make_tab_label(tw, tab);
 	g_object_set_data_full(G_OBJECT(tab->container), "toile-tab",
 	                        tab, g_free);
+	g_object_set_data(G_OBJECT(wv), "toile-tab", tab);
 
-	g_signal_connect(wv, "notify::title",  G_CALLBACK(on_title_changed), tw);
-	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),  tw);
-	g_signal_connect(wv, "create",         G_CALLBACK(on_create),        tw);
-	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),  tw);
+	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed),   tw);
+	g_signal_connect(wv, "notify::favicon", G_CALLBACK(on_favicon_changed), tab);
+	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),    tw);
+	g_signal_connect(wv, "decide-policy",  G_CALLBACK(on_decide_policy),   NULL);
+	g_signal_connect(wv, "create",         G_CALLBACK(on_create),          tw);
+	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),    tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
 	gtk_notebook_set_tab_reorderable(GTK_NOTEBOOK(tw->notebook),
 	                                 tab->container, TRUE);
 	gtk_widget_show_all(tab->container);
+	gtk_widget_hide(tab->find_bar);  /* réalisé mais caché */
 
 	int idx = gtk_notebook_page_num(GTK_NOTEBOOK(tw->notebook),
 	                                tab->container);
@@ -273,6 +303,48 @@ void tabs_close_find(ToileWindow *tw)
 
 /* --- WebKit signal handlers --------------------------------------------- */
 
+static gboolean on_decide_policy(WebKitWebView *wv,
+                                 WebKitPolicyDecision *decision,
+                                 WebKitPolicyDecisionType type,
+                                 gpointer data)
+{
+	(void)wv; (void)data;
+	if (type == WEBKIT_POLICY_DECISION_TYPE_RESPONSE) {
+		WebKitResponsePolicyDecision *resp =
+			WEBKIT_RESPONSE_POLICY_DECISION(decision);
+		if (!webkit_response_policy_decision_is_mime_type_supported(resp)) {
+			webkit_policy_decision_download(decision);
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
+{
+	(void)ps;
+	ToileTab *tab = data;
+	cairo_surface_t *surface = webkit_web_view_get_favicon(wv);
+	if (!surface) {
+		gtk_image_clear(GTK_IMAGE(tab->favicon_img));
+		return;
+	}
+	int w = cairo_image_surface_get_width(surface);
+	int h = cairo_image_surface_get_height(surface);
+	if (w <= 0 || h <= 0)
+		return;
+	GdkPixbuf *pix = gdk_pixbuf_get_from_surface(surface, 0, 0, w, h);
+	if (!pix)
+		return;
+	GdkPixbuf *scaled = gdk_pixbuf_scale_simple(pix, 16, 16,
+	                                             GDK_INTERP_BILINEAR);
+	g_object_unref(pix);
+	if (scaled) {
+		gtk_image_set_from_pixbuf(GTK_IMAGE(tab->favicon_img), scaled);
+		g_object_unref(scaled);
+	}
+}
+
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 {
 	(void)ps;
@@ -282,18 +354,12 @@ static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
 
-	/* Update tab label for this webview regardless of whether it's current */
-	int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(tw->notebook));
-	for (int i = 0; i < n; i++) {
-		GtkWidget *page = gtk_notebook_get_nth_page(
-			GTK_NOTEBOOK(tw->notebook), i);
-		ToileTab *t = g_object_get_data(G_OBJECT(page), "toile-tab");
-		if (t && t->wv == wv) {
-			GtkWidget *lbl = g_object_get_data(G_OBJECT(page), "tab-label");
-			if (lbl)
-				gtk_label_set_text(GTK_LABEL(lbl), title);
-			break;
-		}
+	/* Update tab label — O(1) via back-pointer stored in the webview */
+	ToileTab *t = g_object_get_data(G_OBJECT(wv), "toile-tab");
+	if (t) {
+		GtkWidget *lbl = g_object_get_data(G_OBJECT(t->container), "tab-label");
+		if (lbl)
+			gtk_label_set_text(GTK_LABEL(lbl), title);
 	}
 
 	if (wv != tabs_current_wv(tw))

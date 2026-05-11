@@ -7,7 +7,9 @@
 #include <glib/gstdio.h>
 #include "bookmarks.h"
 
-static GList *bm_list = NULL; /* GList of ToileBookmark* */
+static GList    *bm_list     = NULL; /* GList of ToileBookmark* */
+static gboolean  bm_changed  = FALSE; /* list changed since last popover open */
+static guint     bm_flush_id = 0;
 
 static char *bookmarks_path(void)
 {
@@ -23,7 +25,7 @@ static void bookmark_free(gpointer data)
 	g_free(b);
 }
 
-static void bookmarks_persist(void)
+static void bookmarks_flush(void)
 {
 	char *path = bookmarks_path();
 	char *dir  = g_path_get_dirname(path);
@@ -41,6 +43,20 @@ static void bookmarks_persist(void)
 		fprintf(f, "%s\t%s\n", b->url, b->title ? b->title : "");
 	}
 	fclose(f);
+}
+
+static gboolean bookmarks_flush_idle(gpointer data)
+{
+	(void)data;
+	bookmarks_flush();
+	bm_flush_id = 0;
+	return G_SOURCE_REMOVE;
+}
+
+static void bookmarks_schedule_persist(void)
+{
+	if (!bm_flush_id)
+		bm_flush_id = g_idle_add(bookmarks_flush_idle, NULL);
 }
 
 void bookmarks_init(void)
@@ -69,9 +85,10 @@ void bookmarks_init(void)
 		ToileBookmark *b = g_new0(ToileBookmark, 1);
 		b->url   = url;
 		b->title = title;
-		bm_list  = g_list_append(bm_list, b);
+		bm_list  = g_list_prepend(bm_list, b);
 	}
 	fclose(f);
+	bm_list = g_list_reverse(bm_list);
 }
 
 void bookmarks_add(const char *url, const char *title)
@@ -85,8 +102,9 @@ void bookmarks_add(const char *url, const char *title)
 	ToileBookmark *b = g_new0(ToileBookmark, 1);
 	b->url   = g_strdup(url);
 	b->title = g_strdup(title ? title : "");
-	bm_list  = g_list_append(bm_list, b);
-	bookmarks_persist();
+	bm_list    = g_list_append(bm_list, b);
+	bm_changed = TRUE;
+	bookmarks_schedule_persist();
 }
 
 void bookmarks_remove(const char *url)
@@ -96,7 +114,8 @@ void bookmarks_remove(const char *url)
 		if (strcmp(b->url, url) == 0) {
 			bm_list = g_list_delete_link(bm_list, l);
 			bookmark_free(b);
-			bookmarks_persist();
+			bm_changed = TRUE;
+			bookmarks_schedule_persist();
 			return;
 		}
 	}
@@ -107,8 +126,20 @@ GList *bookmarks_list(void)
 	return bm_list;
 }
 
+gboolean bookmarks_take_changed(void)
+{
+	gboolean v = bm_changed;
+	bm_changed = FALSE;
+	return v;
+}
+
 void bookmarks_shutdown(void)
 {
+	if (bm_flush_id) {
+		g_source_remove(bm_flush_id);
+		bm_flush_id = 0;
+		bookmarks_flush();
+	}
 	g_list_free_full(bm_list, bookmark_free);
 	bm_list = NULL;
 }

@@ -6,6 +6,7 @@
 
 typedef struct {
 	char *home_url;
+	char *search_url;
 	char *theme;
 	int   win_width;
 	int   win_height;

@@ -52,12 +52,33 @@ static void on_cancel_clicked(GtkButton *btn, gpointer data)
 	check_hide_bar(dr->tw);
 }
 
-static void on_progress(WebKitDownload *dl, GParamSpec *ps, gpointer data)
+static void on_received_data(WebKitDownload *dl, guint64 chunk, gpointer data)
 {
-	(void)ps;
+	(void)chunk;
 	DlRow *dr = data;
-	double progress = webkit_download_get_estimated_progress(dl);
-	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(dr->progress_bar), progress);
+
+	guint64 received = webkit_download_get_received_data_length(dl);
+	WebKitURIResponse *resp = webkit_download_get_response(dl);
+	gint64 total = resp ? (gint64)webkit_uri_response_get_content_length(resp) : -1;
+
+	if (total > 0)
+		gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(dr->progress_bar),
+		                              (double)received / (double)total);
+	else
+		gtk_progress_bar_pulse(GTK_PROGRESS_BAR(dr->progress_bar));
+
+	char *s;
+	if (total > 0) {
+		double rmb = received / (1024.0 * 1024.0);
+		double tmb = total    / (1024.0 * 1024.0);
+		s = g_strdup_printf("%.1f / %.1f MB", rmb, tmb);
+	} else if (received >= 1024 * 1024) {
+		s = g_strdup_printf("%.1f MB", received / (1024.0 * 1024.0));
+	} else {
+		s = g_strdup_printf("%"G_GUINT64_FORMAT" KB", received / 1024);
+	}
+	gtk_label_set_text(GTK_LABEL(dr->status_label), s);
+	g_free(s);
 }
 
 static void on_finished(WebKitDownload *dl, gpointer data)
@@ -135,8 +156,7 @@ static DlRow *make_dl_row(ToileWindow *tw, WebKitDownload *dl)
 	gtk_box_pack_end  (GTK_BOX(dr->row), cancel_btn,        FALSE, FALSE, 0);
 
 	g_signal_connect(cancel_btn, "clicked", G_CALLBACK(on_cancel_clicked), dr);
-	g_signal_connect(dl, "notify::estimated-progress",
-	                 G_CALLBACK(on_progress), dr);
+	g_signal_connect(dl, "received-data", G_CALLBACK(on_received_data), dr);
 	g_signal_connect(dl, "finished",  G_CALLBACK(on_finished),  dr);
 	g_signal_connect(dl, "failed",    G_CALLBACK(on_failed),    dr);
 	g_signal_connect(dl, "created-destination",

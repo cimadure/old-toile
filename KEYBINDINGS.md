@@ -54,3 +54,9 @@
 | Shortcut      | Action                          |
 |---------------|---------------------------------|
 | Ctrl+Shift+D  | Toggle dark/light theme         |
+
+## View
+
+| Shortcut | Action                          |
+|----------|---------------------------------|
+| F11      | Toggle fullscreen               |

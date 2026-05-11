@@ -9,8 +9,11 @@
 
 #define HISTORY_MAX 5000
 
-static GList *hist_list = NULL; /* most recent first */
-static char  *hist_path_cache = NULL;
+static GList     *hist_list        = NULL; /* most recent first */
+static char      *hist_path_cache  = NULL;
+static GQueue    *hist_write_queue = NULL; /* pending lines, flushed on idle */
+static guint      hist_flush_id    = 0;
+static gboolean   hist_changed     = FALSE;
 
 static char *history_path(void)
 {
@@ -18,6 +21,35 @@ static char *history_path(void)
 		hist_path_cache = g_build_filename(g_get_home_dir(), ".config",
 		                                   "toile", "history", NULL);
 	return hist_path_cache;
+}
+
+static void hist_flush(void)
+{
+	if (!hist_write_queue || g_queue_is_empty(hist_write_queue))
+		return;
+
+	const char *path = history_path();
+	char *dir = g_path_get_dirname(path);
+	g_mkdir_with_parents(dir, 0755);
+	g_free(dir);
+
+	FILE *f = fopen(path, "a");
+	if (f) {
+		char *line;
+		while ((line = g_queue_pop_head(hist_write_queue))) {
+			fputs(line, f);
+			g_free(line);
+		}
+		fclose(f);
+	}
+}
+
+static gboolean hist_flush_idle(gpointer data)
+{
+	(void)data;
+	hist_flush();
+	hist_flush_id = 0;
+	return G_SOURCE_REMOVE;
 }
 
 static void hist_entry_free(gpointer data)
@@ -95,18 +127,16 @@ void history_add(const char *url, const char *title)
 		count--;
 	}
 
-	/* Append to file */
-	const char *path = history_path();
-	char *dir = g_path_get_dirname(path);
-	g_mkdir_with_parents(dir, 0755);
-	g_free(dir);
+	hist_changed = TRUE;
 
-	FILE *f = fopen(path, "a");
-	if (f) {
-		fprintf(f, "%" G_GINT64_FORMAT "\t%s\t%s\n",
-		        e->timestamp, e->url, e->title);
-		fclose(f);
-	}
+	/* Queue write; flush on next idle turn to avoid blocking the main thread */
+	if (!hist_write_queue)
+		hist_write_queue = g_queue_new();
+	g_queue_push_tail(hist_write_queue,
+	                  g_strdup_printf("%" G_GINT64_FORMAT "\t%s\t%s\n",
+	                                  e->timestamp, e->url, e->title));
+	if (!hist_flush_id)
+		hist_flush_id = g_idle_add(hist_flush_idle, NULL);
 }
 
 GList *history_search(const char *query, int max_results)
@@ -116,11 +146,11 @@ GList *history_search(const char *query, int max_results)
 	for (GList *l = hist_list; l && count < max_results; l = l->next) {
 		ToileHistEntry *e = l->data;
 		if (strstr(e->url, query) || strstr(e->title, query)) {
-			results = g_list_append(results, e);
+			results = g_list_prepend(results, e);
 			count++;
 		}
 	}
-	return results;
+	return g_list_reverse(results);
 }
 
 GList *history_recent(int n)
@@ -128,16 +158,24 @@ GList *history_recent(int n)
 	GList *results = NULL;
 	int count = 0;
 	for (GList *l = hist_list; l && count < n; l = l->next) {
-		results = g_list_append(results, l->data);
+		results = g_list_prepend(results, l->data);
 		count++;
 	}
-	return results;
+	return g_list_reverse(results);
+}
+
+gboolean history_take_changed(void)
+{
+	gboolean v = hist_changed;
+	hist_changed = FALSE;
+	return v;
 }
 
 void history_clear(void)
 {
 	g_list_free_full(hist_list, hist_entry_free);
-	hist_list = NULL;
+	hist_list    = NULL;
+	hist_changed = TRUE;
 	const char *path = history_path();
 	FILE *f = fopen(path, "w");
 	if (f)
@@ -146,6 +184,15 @@ void history_clear(void)
 
 void history_shutdown(void)
 {
+	if (hist_flush_id) {
+		g_source_remove(hist_flush_id);
+		hist_flush_id = 0;
+	}
+	hist_flush();
+	if (hist_write_queue) {
+		g_queue_free(hist_write_queue);
+		hist_write_queue = NULL;
+	}
 	g_list_free_full(hist_list, hist_entry_free);
 	hist_list = NULL;
 	g_free(hist_path_cache);
