@@ -19,6 +19,7 @@ typedef struct _ToileWindow {
 	GtkWidget          *btn_fwd;
 	GtkWidget          *btn_reload;
 	GtkWidget          *btn_bmarks;
+	GtkWidget          *btn_settings;
 	GtkWidget          *popover_bmarks;
 	GtkWidget          *downloads_bar;
 	GtkWidget          *vbox;

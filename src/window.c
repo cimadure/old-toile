@@ -85,6 +85,15 @@ static void on_btn_reload(GtkButton *btn, gpointer data)
 		webkit_web_view_reload(wv);
 }
 
+static void on_btn_settings(GtkButton *btn, gpointer data)
+{
+	(void)btn;
+	ToileWindow *tw = data;
+	WebKitWebView *wv = tabs_current_wv(tw);
+	if (wv)
+		webview_load_uri(wv, "toile://admin");
+}
+
 /* ── Bookmarks popover ─────────────────────────────────────────── */
 
 typedef struct {
@@ -423,24 +432,28 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	tw->btn_fwd    = gtk_button_new_with_label("→");
 	tw->btn_reload = gtk_button_new_with_label("↻");
 	tw->urlbar     = gtk_entry_new();
-	tw->btn_bmarks = gtk_button_new_with_label("★");
+	tw->btn_bmarks   = gtk_button_new_with_label("★");
+	tw->btn_settings = gtk_button_new_with_label("⚙");
 
-	add_class(tw->btn_back,   "toile-btn");
-	add_class(tw->btn_fwd,    "toile-btn");
-	add_class(tw->btn_reload, "toile-btn");
-	add_class(tw->urlbar,     "toile-urlbar");
-	add_class(tw->btn_bmarks, "toile-btn");
+	add_class(tw->btn_back,     "toile-btn");
+	add_class(tw->btn_fwd,      "toile-btn");
+	add_class(tw->btn_reload,   "toile-btn");
+	add_class(tw->urlbar,       "toile-urlbar");
+	add_class(tw->btn_bmarks,   "toile-btn");
+	add_class(tw->btn_settings, "toile-btn");
 
-	gtk_button_set_relief(GTK_BUTTON(tw->btn_back),   GTK_RELIEF_NONE);
-	gtk_button_set_relief(GTK_BUTTON(tw->btn_fwd),    GTK_RELIEF_NONE);
-	gtk_button_set_relief(GTK_BUTTON(tw->btn_reload), GTK_RELIEF_NONE);
-	gtk_button_set_relief(GTK_BUTTON(tw->btn_bmarks), GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_back),     GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_fwd),      GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_reload),   GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_bmarks),   GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_settings), GTK_RELIEF_NONE);
 
-	gtk_widget_set_tooltip_text(tw->btn_back,   "Back (Ctrl+Left)");
-	gtk_widget_set_tooltip_text(tw->btn_fwd,    "Forward (Ctrl+Right)");
-	gtk_widget_set_tooltip_text(tw->btn_reload, "Reload (F5)");
-	gtk_widget_set_tooltip_text(tw->urlbar,     "Address bar (Ctrl+L)");
-	gtk_widget_set_tooltip_text(tw->btn_bmarks, "Bookmarks (Ctrl+B)");
+	gtk_widget_set_tooltip_text(tw->btn_back,     "Back (Ctrl+Left)");
+	gtk_widget_set_tooltip_text(tw->btn_fwd,      "Forward (Ctrl+Right)");
+	gtk_widget_set_tooltip_text(tw->btn_reload,   "Reload (F5)");
+	gtk_widget_set_tooltip_text(tw->urlbar,       "Address bar (Ctrl+L)");
+	gtk_widget_set_tooltip_text(tw->btn_bmarks,   "Bookmarks (Ctrl+B)");
+	gtk_widget_set_tooltip_text(tw->btn_settings, "Settings (toile://admin)");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
 	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     64);
@@ -451,23 +464,24 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	g_signal_connect(tw->btn_reload, "clicked", G_CALLBACK(on_btn_reload),      tw);
 	g_signal_connect(tw->urlbar,     "activate",G_CALLBACK(on_urlbar_activate), tw);
 	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
+	g_signal_connect(tw->btn_settings, "clicked", G_CALLBACK(on_btn_settings), tw);
 
-	gtk_widget_set_valign(tw->btn_back,   GTK_ALIGN_CENTER);
-	gtk_widget_set_valign(tw->btn_fwd,    GTK_ALIGN_CENTER);
-	gtk_widget_set_valign(tw->btn_reload, GTK_ALIGN_CENTER);
-	gtk_widget_set_valign(tw->btn_bmarks, GTK_ALIGN_CENTER);
-	gtk_widget_set_valign(tw->urlbar,     GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_back,     GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_fwd,      GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_reload,   GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_bmarks,   GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_settings, GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->urlbar,       GTK_ALIGN_CENTER);
 
-	/* Group all controls together in a centered box; outer toolbar gives
-	 * the empty space on left/right of the window. */
 	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 	gtk_widget_set_halign(controls, GTK_ALIGN_CENTER);
 
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_back,   FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_fwd,    FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_reload, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->urlbar,     FALSE, FALSE, 4);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_bmarks, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_back,     FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_fwd,      FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_reload,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->urlbar,       FALSE, FALSE, 4);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_bmarks,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(controls), tw->btn_settings, FALSE, FALSE, 0);
 
 	gtk_box_pack_start(GTK_BOX(bar), controls, TRUE, TRUE, 0);
 

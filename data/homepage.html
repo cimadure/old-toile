@@ -238,7 +238,7 @@ footer a:hover { text-decoration: underline; }
   </div>
   <h1>Toile</h1>
   <p class="tagline">Lightweight web browser for SliTaz GNU/Linux</p>
-  <span class="version">v1.0 — Phase 2</span>
+  <span class="version">v1.0 — Phase 3</span>
 </header>
 
 <main>
@@ -286,6 +286,16 @@ footer a:hover { text-decoration: underline; }
         <span class="feature-icon">◑</span>
         <h3>Dark &amp; Light</h3>
         <p>Dark mode by default. Toggle to light with Ctrl+Shift+D — persisted to config.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">🕶</span>
+        <h3>Private Mode</h3>
+        <p>Ctrl+Shift+N opens a private window — no history, no persistent cookies, no cache.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">⚙</span>
+        <h3>Settings</h3>
+        <p>Configure theme, search engine, cookie policy and adblock from <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
       </div>
     </div>
   </section>
@@ -386,6 +396,10 @@ footer a:hover { text-decoration: underline; }
           <kbd>Ctrl+Shift+D</kbd>
         </div>
         <div class="shortcut-row">
+          <span class="shortcut-desc">New private window</span>
+          <kbd>Ctrl+Shift+N</kbd>
+        </div>
+        <div class="shortcut-row">
           <span class="shortcut-desc">Close find bar</span>
           <kbd>Escape</kbd>
         </div>
@@ -406,19 +420,55 @@ footer a:hover { text-decoration: underline; }
     </div>
   </section>
 
+  <!-- Internal pages -->
+  <section>
+    <h2>Internal Pages</h2>
+    <div class="features" style="grid-template-columns: repeat(3, 1fr)">
+      <a href="toile://about" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">ℹ</span>
+        <h3>About</h3>
+        <p>Version, build info and license.</p>
+      </a>
+      <a href="toile://admin" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">⚙</span>
+        <h3>Settings</h3>
+        <p>Theme, search engine, cookie policy.</p>
+      </a>
+      <a href="toile://bookmarks" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">★</span>
+        <h3>Bookmarks</h3>
+        <p>Full list of saved bookmarks.</p>
+      </a>
+      <a href="toile://history" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">◷</span>
+        <h3>History</h3>
+        <p>Recent browsing history (last 200).</p>
+      </a>
+      <a href="toile://blocklist" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">⊘</span>
+        <h3>Blocklist</h3>
+        <p>Domain adblock — add and remove entries.</p>
+      </a>
+    </div>
+  </section>
+
   <!-- Configuration -->
   <section>
     <h2>Configuration</h2>
     <div class="config-box">
-      <p>Edit <code>~/.config/toile/toilerc</code> to customise Toile:</p>
+      <p>Use <a href="toile://admin" style="color:var(--accent)">toile://admin</a>
+         for a live settings UI, or edit directly:</p>
       <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:#888;line-height:1.8">
-<code style="color:#d45500">home_url</code>  <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>        <span style="color:#444"># startup page</span>
-<code style="color:#d45500">win_width</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">1024</span>
-<code style="color:#d45500">win_height</code><span style="color:#555">=</span> <span style="color:#a8a8a8">768</span>
-<code style="color:#d45500">theme</code>     <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                <span style="color:#444"># or light</span>
+<code style="color:#d45500">home_url</code>      <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>               <span style="color:#444"># startup page</span>
+<code style="color:#d45500">search_url</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">https://duckduckgo.com/?q=</span> <span style="color:#444"># search engine</span>
+<code style="color:#d45500">cookie_policy</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">same-origin</span>               <span style="color:#444"># all | same-origin | none</span>
+<code style="color:#d45500">win_width</code>     <span style="color:#555">=</span> <span style="color:#a8a8a8">1024</span>
+<code style="color:#d45500">win_height</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">768</span>
+<code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#444"># or light</span>
       </pre>
-      <p class="path">Bookmarks: <code>~/.config/toile/bookmarks</code> &nbsp;·&nbsp;
-         History: <code>~/.config/toile/history</code></p>
+      <p class="path">Config: <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
+         Bookmarks: <code>~/.config/toile/bookmarks</code> &nbsp;·&nbsp;
+         Blocklist: <code>~/.config/toile/blocklist</code></p>
     </div>
   </section>
 
