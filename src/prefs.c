@@ -92,6 +92,28 @@ void prefs_save(ToilePrefs *p)
 	fclose(f);
 }
 
+/* ── Debounced save (coalesces rapid theme toggles) ────────────── */
+
+static guint      prefs_save_id = 0;
+static ToilePrefs *prefs_pending = NULL;
+
+static gboolean prefs_save_debounced(gpointer data)
+{
+	(void)data;
+	prefs_save_id = 0;
+	prefs_save(prefs_pending);
+	prefs_pending = NULL;
+	return G_SOURCE_REMOVE;
+}
+
+void prefs_schedule_save(ToilePrefs *p)
+{
+	if (prefs_save_id)
+		g_source_remove(prefs_save_id);
+	prefs_pending = p;
+	prefs_save_id = g_timeout_add(200, prefs_save_debounced, NULL);
+}
+
 void prefs_free(ToilePrefs *p)
 {
 	g_free(p->home_url);

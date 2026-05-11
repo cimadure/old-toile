@@ -7,7 +7,7 @@
 #include <glib/gstdio.h>
 #include "history.h"
 
-#define HISTORY_MAX 5000
+#define HISTORY_MAX 1000
 
 static GList     *hist_list        = NULL; /* most recent first */
 static char      *hist_path_cache  = NULL;

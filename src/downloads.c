@@ -18,6 +18,7 @@ typedef struct {
 	GtkWidget      *status_label;
 	WebKitDownload *dl;
 	ToileWindow    *tw;
+	double          last_fraction;
 } DlRow;
 
 static void add_class(GtkWidget *w, const char *cls)
@@ -62,11 +63,16 @@ static void on_received_data(WebKitDownload *dl, guint64 chunk, gpointer data)
 	WebKitURIResponse *resp = webkit_download_get_response(dl);
 	gint64 total = resp ? (gint64)webkit_uri_response_get_content_length(resp) : -1;
 
-	if (total > 0)
-		gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(dr->progress_bar),
-		                              (double)received / (double)total);
-	else
+	if (total > 0) {
+		double f = (double)received / (double)total;
+		if (f - dr->last_fraction >= 0.01) {
+			dr->last_fraction = f;
+			gtk_progress_bar_set_fraction(
+				GTK_PROGRESS_BAR(dr->progress_bar), f);
+		}
+	} else {
 		gtk_progress_bar_pulse(GTK_PROGRESS_BAR(dr->progress_bar));
+	}
 
 	char *s;
 	if (total > 0) {

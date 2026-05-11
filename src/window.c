@@ -384,7 +384,7 @@ void window_toggle_theme(ToileWindow *tw)
 		g_free(tw->prefs.theme);
 		tw->prefs.theme = g_strdup("dark");
 	}
-	prefs_save(&tw->prefs);
+	prefs_schedule_save(&tw->prefs);
 }
 
 /* ── Downloads bar ─────────────────────────────────────────────── */

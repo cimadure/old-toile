@@ -14,6 +14,7 @@ typedef struct {
 
 void prefs_load(ToilePrefs *p);
 void prefs_save(ToilePrefs *p);
+void prefs_schedule_save(ToilePrefs *p);
 void prefs_free(ToilePrefs *p);
 
 #endif /* PREFS_H */
