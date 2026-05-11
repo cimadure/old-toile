@@ -14,6 +14,7 @@ SRCS    = $(SRCDIR)/toile.c \
           $(SRCDIR)/scheme.c \
           $(SRCDIR)/adblock.c
 OBJS    = $(SRCS:.c=.o)
+DEPS    = $(OBJS:.o=.d)
 
 all: config.h $(TARGET)
 
@@ -24,7 +25,9 @@ $(TARGET): $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
 $(SRCDIR)/%.o: $(SRCDIR)/%.c config.h
-	$(CC) $(CFLAGS) -Isrc -I. -c -o $@ $<
+	$(CC) $(CFLAGS) -MMD -MP -Isrc -I. -c -o $@ $<
+
+-include $(DEPS)
 
 install: all
 	install -Dm755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/$(TARGET)
@@ -50,6 +53,6 @@ run: all
 	./$(TARGET)
 
 clean:
-	rm -f $(OBJS) $(TARGET) config.h
+	rm -f $(OBJS) $(DEPS) $(TARGET) config.h
 
 .PHONY: all install uninstall run clean
