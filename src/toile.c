@@ -7,6 +7,7 @@
 #include "webview.h"
 #include "bookmarks.h"
 #include "history.h"
+#include "adblock.h"
 
 int main(int argc, char *argv[])
 {
@@ -14,6 +15,7 @@ int main(int argc, char *argv[])
 
 	bookmarks_init();
 	history_init();
+	adblock_init();
 	webview_init();
 
 	ToileWindow *tw = window_new();

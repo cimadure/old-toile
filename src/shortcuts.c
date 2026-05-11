@@ -7,6 +7,7 @@
 #include "webview.h"
 #include "bookmarks.h"
 #include "window.h"
+#include "adblock.h"
 
 static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 {
@@ -147,6 +148,14 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			/* Ctrl+Shift+D: toggle theme */
 			if (shift) {
 				window_toggle_theme(tw);
+				return TRUE;
+			}
+			break;
+
+		case GDK_KEY_N:
+			/* Ctrl+Shift+N: new private window */
+			if (shift) {
+				window_new_private();
 				return TRUE;
 			}
 			break;

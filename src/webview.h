@@ -18,9 +18,11 @@ void webview_apply_cookie_policy(const char *policy);
 /* Returns the shared WebKitWebContext (valid after webview_init). */
 WebKitWebContext *webview_context(void);
 
-/* Creates a scrolled window containing a new WebKitWebView.
- * The WebKitWebView pointer is stored in *wv_out. */
+/* Creates a scrolled window containing a new WebKitWebView (shared context). */
 GtkWidget *webview_new(WebKitWebView **wv_out);
+
+/* Creates a webview using an explicit context (used for private windows). */
+GtkWidget *webview_new_with_ctx(WebKitWebContext *ctx, WebKitWebView **wv_out);
 
 /* Like webview_new but creates the view related to `sibling` so they share
  * the same WebContext, cookie store, and process — required by the WebKit

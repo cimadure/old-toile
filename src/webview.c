@@ -125,6 +125,12 @@ GtkWidget *webview_new(WebKitWebView **wv_out)
 	return wrap_in_scroll(wv, wv_out);
 }
 
+GtkWidget *webview_new_with_ctx(WebKitWebContext *ctx, WebKitWebView **wv_out)
+{
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(ctx));
+	return wrap_in_scroll(wv, wv_out);
+}
+
 GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
 {
 	/* webkit_web_view_new_with_related_view inherits the context from sibling */

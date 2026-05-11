@@ -497,24 +497,17 @@ void window_sync_tab(ToileWindow *tw)
 	g_free(wtitle);
 }
 
-ToileWindow *window_new(void)
+/* Common GTK widget construction shared by normal and private windows.
+ * Caller must have loaded tw->prefs before calling this. */
+static void window_build(ToileWindow *tw)
 {
-	ToileWindow *tw = g_new0(ToileWindow, 1);
-	prefs_load(&tw->prefs);
-	webview_set_search_url(tw->prefs.search_url);
-	webview_apply_cookie_policy(tw->prefs.cookie_policy);
-	scheme_init(webview_context(), &tw->prefs);
-
-	load_css();
-
 	tw->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
 	add_class(tw->window, "toile-window");
-	gtk_window_set_title(GTK_WINDOW(tw->window), WIN_TITLE);
 	gtk_window_set_default_size(GTK_WINDOW(tw->window),
-	                            tw->prefs.win_width, tw->prefs.win_height);
+	                            tw->prefs.win_width  ? tw->prefs.win_width  : WIN_WIDTH,
+	                            tw->prefs.win_height ? tw->prefs.win_height : WIN_HEIGHT);
 	g_signal_connect(tw->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
 
-	/* Apply saved theme */
 	if (tw->prefs.theme && strcmp(tw->prefs.theme, "light") == 0) {
 		tw->light_mode = TRUE;
 		add_class(tw->window, "light");
@@ -529,7 +522,6 @@ ToileWindow *window_new(void)
 	tw->notebook = gtk_notebook_new();
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(tw->notebook), TRUE);
 
-	/* + button pinned to the right of the tab bar */
 	GtkWidget *btn_new = gtk_button_new_with_label("+");
 	add_class(btn_new, "toile-newtab");
 	gtk_button_set_relief(GTK_BUTTON(btn_new), GTK_RELIEF_NONE);
@@ -548,13 +540,46 @@ ToileWindow *window_new(void)
 	gtk_container_add(GTK_CONTAINER(tw->window), tw->vbox);
 
 	shortcuts_connect(tw);
-
 	downloads_init(tw);
 
 	gtk_widget_show_all(tw->window);
 	gtk_widget_hide(tw->downloads_bar);
+}
+
+ToileWindow *window_new(void)
+{
+	ToileWindow *tw = g_new0(ToileWindow, 1);
+	prefs_load(&tw->prefs);
+	webview_set_search_url(tw->prefs.search_url);
+	webview_apply_cookie_policy(tw->prefs.cookie_policy);
+	scheme_init(webview_context(), &tw->prefs);
+	load_css();
+
+	window_build(tw);
+	gtk_window_set_title(GTK_WINDOW(tw->window), WIN_TITLE);
 
 	tabs_new_tab(tw, NULL);
+	return tw;
+}
 
+ToileWindow *window_new_private(void)
+{
+	ToileWindow *tw = g_new0(ToileWindow, 1);
+	prefs_load(&tw->prefs);
+	tw->is_private = TRUE;
+
+	/* one shared ephemeral context for all tabs in this private window */
+	tw->private_ctx = webkit_web_context_new_ephemeral();
+	webkit_web_context_set_cache_model(tw->private_ctx,
+	                                   WEBKIT_CACHE_MODEL_WEB_BROWSER);
+	scheme_init(tw->private_ctx, &tw->prefs);
+
+	load_css();
+	window_build(tw);
+
+	gtk_window_set_title(GTK_WINDOW(tw->window), "Private — " WIN_TITLE);
+	add_class(tw->window, "private");
+
+	tabs_new_tab(tw, NULL);
 	return tw;
 }

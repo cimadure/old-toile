@@ -10,6 +10,7 @@
 #include "webview.h"
 #include "history.h"
 #include "bookmarks.h"
+#include "adblock.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
@@ -248,7 +249,9 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri)
 {
 	WebKitWebView *wv;
-	GtkWidget *scroll = webview_new(&wv);
+	GtkWidget *scroll = tw->private_ctx
+		? webview_new_with_ctx(tw->private_ctx, &wv)
+		: webview_new(&wv);
 	ToileTab  *tab    = tabs_attach_webview(tw, scroll, wv);
 	webview_load_uri(wv, uri ? uri : tw->prefs.home_url);
 	return tab;
@@ -309,6 +312,23 @@ static gboolean on_decide_policy(WebKitWebView *wv,
                                  gpointer data)
 {
 	(void)wv; (void)data;
+
+	/* Adblock — block navigation to blocked domains */
+	if (type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION) {
+		WebKitNavigationPolicyDecision *nav =
+			WEBKIT_NAVIGATION_POLICY_DECISION(decision);
+		WebKitNavigationAction *action =
+			webkit_navigation_policy_decision_get_navigation_action(nav);
+		WebKitURIRequest *req =
+			webkit_navigation_action_get_request(action);
+		const char *uri = webkit_uri_request_get_uri(req);
+		if (adblock_should_block(uri)) {
+			webkit_policy_decision_ignore(decision);
+			return TRUE;
+		}
+	}
+
+	/* Download — trigger for non-displayable MIME types */
 	if (type == WEBKIT_POLICY_DECISION_TYPE_RESPONSE) {
 		WebKitResponsePolicyDecision *resp =
 			WEBKIT_RESPONSE_POLICY_DECISION(decision);
@@ -389,9 +409,11 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event,
 		                         webkit_web_view_can_go_back(wv));
 		gtk_widget_set_sensitive(tw->btn_fwd,
 		                         webkit_web_view_can_go_forward(wv));
-		/* Record in history */
-		const char *title = webkit_web_view_get_title(wv);
-		history_add(uri, title);
+		/* Record in history — skip private windows */
+		if (!tw->is_private) {
+			const char *title = webkit_web_view_get_title(wv);
+			history_add(uri, title);
+		}
 	}
 }
 

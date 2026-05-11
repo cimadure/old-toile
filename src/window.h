@@ -5,6 +5,7 @@
 #define WINDOW_H
 
 #include <gtk/gtk.h>
+#include <webkit2/webkit2.h>
 #include "prefs.h"
 #include "config.h"
 
@@ -23,11 +24,16 @@ typedef struct _ToileWindow {
 	GtkWidget          *vbox;
 	GtkEntryCompletion *url_completion;
 	gboolean            light_mode;
+	gboolean            is_private;
+	WebKitWebContext   *private_ctx;  /* non-NULL only for private windows */
 	ToilePrefs          prefs;
 } ToileWindow;
 
 /* Build and show the main window; returns the ToileWindow (heap-allocated). */
 ToileWindow *window_new(void);
+
+/* Build a private/ephemeral window — no persistent cookies, history, cache. */
+ToileWindow *window_new_private(void);
 
 /* Sync URL bar, title, and button sensitivity to the current tab. */
 void window_sync_tab(ToileWindow *tw);

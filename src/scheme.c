@@ -8,6 +8,7 @@
 #include "scheme.h"
 #include "bookmarks.h"
 #include "history.h"
+#include "adblock.h"
 #include "prefs.h"
 
 /* ── Shared CSS injected into every toile:// page ────────────────── */
@@ -80,6 +81,7 @@ static const char *PAGE_NAV =
 	"<a href='toile://admin'>Settings</a>"
 	"<a href='toile://bookmarks'>Bookmarks</a>"
 	"<a href='toile://history'>History</a>"
+	"<a href='toile://blocklist'>Blocklist</a>"
 	"</nav>";
 
 /* ── Page helpers ─────────────────────────────────────────────────── */
@@ -347,6 +349,48 @@ static char *page_history(void)
 	return g_string_free(body, FALSE);
 }
 
+/* ── toile://blocklist ────────────────────────────────────────────── */
+
+static char *page_blocklist(GHashTable *params)
+{
+	/* handle add/remove actions */
+	const char *add = g_hash_table_lookup(params, "add");
+	const char *del = g_hash_table_lookup(params, "del");
+	if (add && *add) adblock_add(add);
+	if (del && *del) adblock_remove(del);
+
+	GString *body = g_string_new(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>Blocklist — Toile</title>");
+	g_string_append(body, PAGE_CSS);
+	g_string_append(body, "</head><body>");
+	g_string_append(body, PAGE_NAV);
+	g_string_append(body,
+		"<main><h1>Blocklist</h1>"
+		"<form method='get' action='toile://blocklist' style='margin-bottom:20px'>"
+		"<div class='row'>"
+		"<input type='text' name='add' placeholder='example.com' style='width:300px'>"
+		"<input type='submit' value='Block domain'>"
+		"</div></form>"
+		"<table><tr><th>Domain</th><th></th></tr>");
+
+	GList *domains = adblock_list();
+	for (GList *l = domains; l; l = l->next) {
+		const char *d = l->data;
+		char *d_e = g_markup_escape_text(d, -1);
+		char *d_u = g_uri_escape_string(d, NULL, FALSE);
+		g_string_append_printf(body,
+			"<tr><td>%s</td>"
+			"<td><a href='toile://blocklist?del=%s'>Remove</a></td></tr>",
+			d_e, d_u);
+		g_free(d_e);
+		g_free(d_u);
+	}
+	g_list_free(domains);
+	g_string_append(body, "</table></main></body></html>");
+	return g_string_free(body, FALSE);
+}
+
 /* ── Dispatcher ───────────────────────────────────────────────────── */
 
 static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
@@ -376,6 +420,8 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 		html = page_bookmarks();
 	else if (strcmp(host, "history") == 0)
 		html = page_history();
+	else if (strcmp(host, "blocklist") == 0)
+		html = page_blocklist(params);
 	else
 		finish_error(req, "Page not found");
 
