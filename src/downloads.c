@@ -6,6 +6,7 @@
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 #include "downloads.h"
+#include "webview.h"
 #include "window.h"
 
 static int active_downloads = 0;
@@ -191,7 +192,6 @@ static void on_download_started(WebKitWebContext *ctx, WebKitDownload *dl,
 
 void downloads_init(ToileWindow *tw)
 {
-	WebKitWebContext *ctx = webkit_web_context_get_default();
-	g_signal_connect(ctx, "download-started",
+	g_signal_connect(webview_context(), "download-started",
 	                 G_CALLBACK(on_download_started), tw);
 }

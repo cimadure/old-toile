@@ -7,6 +7,13 @@
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 
+/* One-time init: shared WebKitWebContext, cookie jar, favicon DB, settings.
+ * Must be called from main() before window_new(). */
+void webview_init(void);
+
+/* Returns the shared WebKitWebContext (valid after webview_init). */
+WebKitWebContext *webview_context(void);
+
 /* Creates a scrolled window containing a new WebKitWebView.
  * The WebKitWebView pointer is stored in *wv_out. */
 GtkWidget *webview_new(WebKitWebView **wv_out);

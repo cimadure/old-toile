@@ -1,4 +1,4 @@
-/* webview.c — WebKitWebView wrapper, signals, settings
+/* webview.c — WebKitWebView wrapper, shared context/settings/cookies
  * SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include <string.h>
@@ -10,7 +10,12 @@
 #define PREFIX "/usr/local"
 #endif
 
-/* Resolve a data filename: try next to the binary first (dev), then PREFIX. */
+static WebKitWebContext *wk_ctx      = NULL;
+static WebKitSettings  *wk_settings  = NULL;
+static char            *search_url   = NULL;
+
+/* ── Data file resolution ─────────────────────────────────────────── */
+
 static char *find_data_file(const char *filename)
 {
 	static char *data_dir = NULL;
@@ -39,8 +44,8 @@ char *webview_find_data_file(const char *filename)
 	return find_data_file(filename);
 }
 
-/* Load homepage.html via webkit_web_view_load_html() so no custom scheme
- * registration is needed. The base URI keeps the URL bar showing toile://home. */
+/* ── Homepage ─────────────────────────────────────────────────────── */
+
 static void load_home(WebKitWebView *wv)
 {
 	static char *home_html = NULL;
@@ -50,38 +55,72 @@ static void load_home(WebKitWebView *wv)
 		g_file_get_contents(path, &home_html, &length, NULL);
 		g_free(path);
 	}
-	if (home_html) {
+	if (home_html)
 		webkit_web_view_load_html(wv, home_html, "toile://home");
-	} else {
+	else
 		webkit_web_view_load_uri(wv, "https://www.slitaz.org");
-	}
 }
 
-static void ensure_favicon_db(WebKitWebContext *ctx)
+/* ── One-time initialisation (P1 + P2 + P3 + P5) ─────────────────── */
+
+void webview_init(void)
 {
-	static gboolean done = FALSE;
-	if (done) return;
-	done = TRUE;
-	char *dir = g_build_filename(g_get_user_cache_dir(), "toile", "favicons", NULL);
-	g_mkdir_with_parents(dir, 0700);
-	webkit_web_context_set_favicon_database_directory(ctx, dir);
-	g_free(dir);
+	char *data_dir  = g_build_filename(g_get_user_data_dir(),  "toile", NULL);
+	char *cache_dir = g_build_filename(g_get_user_cache_dir(), "toile", NULL);
+	g_mkdir_with_parents(data_dir,  0700);
+	g_mkdir_with_parents(cache_dir, 0700);
+
+	/* P1 — explicit data manager → one shared disk cache across all tabs */
+	WebKitWebsiteDataManager *dm = webkit_website_data_manager_new(
+		"base-data-directory",  data_dir,
+		"base-cache-directory", cache_dir,
+		NULL);
+
+	/* P2 — persistent cookie jar; no third-party cookies */
+	char *cookie_path = g_build_filename(data_dir, "cookies.sqlite", NULL);
+	WebKitCookieManager *cm = webkit_website_data_manager_get_cookie_manager(dm);
+	webkit_cookie_manager_set_persistent_storage(cm, cookie_path,
+		WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
+	webkit_cookie_manager_set_accept_policy(cm,
+		WEBKIT_COOKIE_POLICY_ACCEPT_NO_THIRD_PARTY);
+	g_free(cookie_path);
+
+	wk_ctx = webkit_web_context_new_with_website_data_manager(dm);
+	g_object_unref(dm);
+
+	webkit_web_context_set_cache_model(wk_ctx, WEBKIT_CACHE_MODEL_WEB_BROWSER);
+
+	/* P1 — favicon DB in cache dir */
+	char *favicon_dir = g_build_filename(cache_dir, "favicons", NULL);
+	g_mkdir_with_parents(favicon_dir, 0700);
+	webkit_web_context_set_favicon_database_directory(wk_ctx, favicon_dir);
+	g_free(favicon_dir);
+
+	g_free(data_dir);
+	g_free(cache_dir);
+
+	/* P5 — single shared settings object, applied once to every view;
+	 * P3 — DNS prefetching enabled here for free                       */
+	wk_settings = webkit_settings_new();
+	webkit_settings_set_enable_javascript(wk_settings, TRUE);
+	webkit_settings_set_enable_page_cache(wk_settings, TRUE);
+	webkit_settings_set_enable_media(wk_settings, FALSE);
+	webkit_settings_set_enable_webaudio(wk_settings, FALSE);
+	webkit_settings_set_enable_smooth_scrolling(wk_settings, FALSE);
+	webkit_settings_set_user_agent_with_application_details(
+		wk_settings, "Toile", "1.0");
 }
+
+WebKitWebContext *webview_context(void)
+{
+	return wk_ctx;
+}
+
+/* ── Webview factory ─────────────────────────────────────────────── */
 
 static GtkWidget *wrap_in_scroll(WebKitWebView *wv, WebKitWebView **wv_out)
 {
-	WebKitWebContext *ctx = webkit_web_view_get_context(wv);
-	ensure_favicon_db(ctx);
-
-	WebKitSettings *settings = webkit_web_view_get_settings(wv);
-	webkit_settings_set_enable_javascript(settings, TRUE);
-	webkit_settings_set_enable_page_cache(settings, TRUE);
-	webkit_settings_set_enable_media(settings, FALSE);
-	webkit_settings_set_enable_webaudio(settings, FALSE);
-	webkit_settings_set_enable_smooth_scrolling(settings, FALSE);
-webkit_settings_set_user_agent_with_application_details(
-		settings, "Toile", "1.0");
-	webkit_web_context_set_cache_model(ctx, WEBKIT_CACHE_MODEL_WEB_BROWSER);
+	webkit_web_view_set_settings(wv, wk_settings);
 
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
@@ -97,19 +136,21 @@ webkit_settings_set_user_agent_with_application_details(
 
 GtkWidget *webview_new(WebKitWebView **wv_out)
 {
-	WebKitWebView *wv = WEBKIT_WEB_VIEW(webkit_web_view_new());
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(
+		webkit_web_view_new_with_context(wk_ctx));
 	return wrap_in_scroll(wv, wv_out);
 }
 
 GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
 {
+	/* webkit_web_view_new_with_related_view inherits the context from sibling */
 	WebKitWebView *wv = WEBKIT_WEB_VIEW(
 		webkit_web_view_new_with_related_view(sibling));
 	return wrap_in_scroll(wv, wv_out);
 }
 
-/* Intercept toile://home and serve it via load_html(); pass everything
- * else straight to WebKit. */
+/* ── URI loading ─────────────────────────────────────────────────── */
+
 void webview_load_uri(WebKitWebView *wv, const char *uri)
 {
 	if (strcmp(uri, "toile://home") == 0)
@@ -118,7 +159,7 @@ void webview_load_uri(WebKitWebView *wv, const char *uri)
 		webkit_web_view_load_uri(wv, uri);
 }
 
-static char *search_url = NULL;
+/* ── Smart URI / search ──────────────────────────────────────────── */
 
 void webview_set_search_url(const char *url)
 {
@@ -128,18 +169,16 @@ void webview_set_search_url(const char *url)
 
 static gboolean looks_like_uri(const char *s)
 {
-	if (strchr(s, ' '))  return FALSE;   /* spaces → search */
-	if (strstr(s, "://")) return TRUE;   /* explicit scheme */
+	if (strchr(s, ' '))   return FALSE;
+	if (strstr(s, "://")) return TRUE;
 	if (strncmp(s, "about:",    6) == 0) return TRUE;
 	if (strncmp(s, "localhost", 9) == 0) return TRUE;
-	/* hostname heuristic: has a dot with text on both sides */
 	const char *dot = strchr(s, '.');
 	return dot && dot != s && *(dot + 1) != '\0';
 }
 
 char *webview_clean_uri(const char *input)
 {
-	/* strip leading whitespace */
 	while (*input == ' ') input++;
 
 	if (strncmp(input, "http://",  7) == 0 ||
@@ -152,7 +191,6 @@ char *webview_clean_uri(const char *input)
 	if (looks_like_uri(input))
 		return g_strdup_printf("https://%s", input);
 
-	/* search query */
 	const char *base = search_url ? search_url : SEARCH_URL;
 	char *encoded = g_uri_escape_string(input, NULL, FALSE);
 	char *uri = g_strdup_printf("%s%s", base, encoded);

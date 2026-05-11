@@ -14,6 +14,7 @@ int main(int argc, char *argv[])
 
 	bookmarks_init();
 	history_init();
+	webview_init();
 
 	ToileWindow *tw = window_new();
 
