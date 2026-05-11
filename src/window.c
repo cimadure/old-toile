@@ -566,7 +566,7 @@ ToileWindow *window_new(void)
 	prefs_load(&tw->prefs);
 	webview_set_search_url(tw->prefs.search_url);
 	webview_apply_cookie_policy(tw->prefs.cookie_policy);
-	scheme_init(webview_context(), &tw->prefs);
+	scheme_init(webview_context(), tw);
 	load_css();
 
 	window_build(tw);
@@ -586,7 +586,7 @@ ToileWindow *window_new_private(void)
 	tw->private_ctx = webkit_web_context_new_ephemeral();
 	webkit_web_context_set_cache_model(tw->private_ctx,
 	                                   WEBKIT_CACHE_MODEL_WEB_BROWSER);
-	scheme_init(tw->private_ctx, &tw->prefs);
+	scheme_init(tw->private_ctx, tw);
 
 	load_css();
 	window_build(tw);

@@ -10,6 +10,8 @@
 #include "history.h"
 #include "adblock.h"
 #include "prefs.h"
+#include "webview.h"
+#include "window.h"
 
 /* ── Shared CSS injected into every toile:// page ────────────────── */
 
@@ -203,15 +205,27 @@ static GHashTable *parse_query(const char *query)
 	return t;
 }
 
-static gboolean admin_apply(GHashTable *params, ToilePrefs *prefs)
+static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 {
+	ToilePrefs *prefs = &tw->prefs;
 	gboolean changed = FALSE;
 	const char *v;
 
 	v = g_hash_table_lookup(params, "theme");
 	if (v && (strcmp(v, "dark") == 0 || strcmp(v, "light") == 0)) {
+		gboolean want_light = strcmp(v, "light") == 0;
 		g_free(prefs->theme);
 		prefs->theme = g_strdup(v);
+		/* Apply CSS class live if theme actually changed */
+		if (want_light != tw->light_mode) {
+			tw->light_mode = want_light;
+			GtkStyleContext *ctx =
+				gtk_widget_get_style_context(tw->window);
+			if (want_light)
+				gtk_style_context_add_class(ctx, "light");
+			else
+				gtk_style_context_remove_class(ctx, "light");
+		}
 		changed = TRUE;
 	}
 	v = g_hash_table_lookup(params, "home_url");
@@ -224,22 +238,25 @@ static gboolean admin_apply(GHashTable *params, ToilePrefs *prefs)
 	if (v && *v) {
 		g_free(prefs->search_url);
 		prefs->search_url = g_strdup(v);
+		webview_set_search_url(prefs->search_url);
 		changed = TRUE;
 	}
 	v = g_hash_table_lookup(params, "cookie_policy");
-	if (v) {
+	if (v && *v) {
 		g_free(prefs->cookie_policy);
 		prefs->cookie_policy = g_strdup(v);
+		webview_apply_cookie_policy(prefs->cookie_policy);
 		changed = TRUE;
 	}
 	return changed;
 }
 
-static char *page_admin(GHashTable *params, ToilePrefs *prefs)
+static char *page_admin(GHashTable *params, ToileWindow *tw)
 {
+	ToilePrefs *prefs = &tw->prefs;
 	gboolean saved = FALSE;
 	if (params && g_hash_table_size(params) > 0) {
-		saved = admin_apply(params, prefs);
+		saved = admin_apply(params, tw);
 		if (saved)
 			prefs_save(prefs);
 	}
@@ -270,10 +287,10 @@ static char *page_admin(GHashTable *params, ToilePrefs *prefs)
 		"<section>"
 		"<h2>Browsing</h2>"
 		"<label>Home URL</label>"
-		"<input type='url' name='home_url' value='%s'>"
+		"<input type='text' name='home_url' value='%s'>"
 		"<label style='margin-top:12px'>Search engine URL "
 		"<span class='pill'>%%s = query</span></label>"
-		"<input type='url' name='search_url' value='%s'>"
+		"<input type='text' name='search_url' value='%s'>"
 		"</section>"
 		"<section>"
 		"<h2>Privacy</h2>"
@@ -402,7 +419,7 @@ static char *page_blocklist(GHashTable *params)
 
 static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 {
-	ToilePrefs *prefs = data;
+	ToileWindow *tw   = data;
 	const char *uri   = webkit_uri_scheme_request_get_uri(req);
 
 	/* strip "toile://" prefix, then split host and query */
@@ -422,7 +439,7 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 	else if (strcmp(host, "about") == 0)
 		html = page_about();
 	else if (strcmp(host, "admin") == 0)
-		html = page_admin(params, prefs);
+		html = page_admin(params, tw);
 	else if (strcmp(host, "bookmarks") == 0)
 		html = page_bookmarks();
 	else if (strcmp(host, "history") == 0)
@@ -442,8 +459,8 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 
 /* ── Public API ───────────────────────────────────────────────────── */
 
-void scheme_init(WebKitWebContext *ctx, ToilePrefs *prefs)
+void scheme_init(WebKitWebContext *ctx, ToileWindow *tw)
 {
 	webkit_web_context_register_uri_scheme(ctx, "toile",
-		scheme_cb, prefs, NULL);
+		scheme_cb, tw, NULL);
 }

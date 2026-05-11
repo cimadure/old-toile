@@ -157,12 +157,35 @@ void webview_apply_cookie_policy(const char *policy)
 	webkit_cookie_manager_set_accept_policy(cm, p);
 }
 
+/* ── Homepage (load_html for guaranteed startup reliability) ─────── */
+
+static void load_home(WebKitWebView *wv)
+{
+	static char *home_html = NULL;
+	if (!home_html) {
+		char  *path = find_data_file("homepage.html");
+		gsize  len  = 0;
+		g_file_get_contents(path, &home_html, &len, NULL);
+		g_free(path);
+	}
+	if (home_html)
+		webkit_web_view_load_html(wv, home_html, "toile://home");
+	else
+		webkit_web_view_load_uri(wv, "https://www.slitaz.org");
+}
+
 /* ── URI loading ─────────────────────────────────────────────────── */
 
 void webview_load_uri(WebKitWebView *wv, const char *uri)
 {
-	/* toile:// URIs are served by the registered scheme handler (scheme.c) */
-	webkit_web_view_load_uri(wv, uri);
+	if (!wv || !uri) return;
+	/* Serve toile://home via load_html — reliable even before WebKit
+	 * processes the custom scheme registration on the first view.
+	 * All other toile:// pages go through the registered scheme handler. */
+	if (strcmp(uri, "toile://home") == 0)
+		load_home(wv);
+	else
+		webkit_web_view_load_uri(wv, uri);
 }
 
 /* ── Smart URI / search ──────────────────────────────────────────── */

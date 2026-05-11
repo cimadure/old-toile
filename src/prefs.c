@@ -90,8 +90,12 @@ void prefs_save(ToilePrefs *p)
 	 * stale URLs across version updates. */
 	if (p->home_url && strcmp(p->home_url, HOME_URL) != 0)
 		fprintf(f, "home_url = %s\n", p->home_url);
-	fprintf(f, "win_width = %d\n", p->win_width);
-	fprintf(f, "win_height = %d\n", p->win_height);
+	if (p->search_url && strcmp(p->search_url, SEARCH_URL) != 0)
+		fprintf(f, "search_url = %s\n", p->search_url);
+	if (p->cookie_policy && strcmp(p->cookie_policy, "same-origin") != 0)
+		fprintf(f, "cookie_policy = %s\n", p->cookie_policy);
+	fprintf(f, "win_width = %d\n", p->win_width  ? p->win_width  : WIN_WIDTH);
+	fprintf(f, "win_height = %d\n", p->win_height ? p->win_height : WIN_HEIGHT);
 	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
 	fclose(f);
 }

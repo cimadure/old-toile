@@ -5,10 +5,10 @@
 #define SCHEME_H
 
 #include <webkit2/webkit2.h>
-#include "prefs.h"
+#include "window.h"
 
-/* Register the toile:// scheme on ctx. Must be called in webview_init()
- * before any view is created. prefs is used by toile://admin. */
-void scheme_init(WebKitWebContext *ctx, ToilePrefs *prefs);
+/* Register the toile:// scheme on ctx. Call from window_new() after prefs
+ * are loaded. tw is used by toile://admin for live settings apply. */
+void scheme_init(WebKitWebContext *ctx, ToileWindow *tw);
 
 #endif /* SCHEME_H */
