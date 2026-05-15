@@ -8,7 +8,7 @@
    Surface     #161616   Toolbar, active tab
    Border      #2a2a2a   Separators
    Text        #e8e8e8   Primary (URL bar, active tab)
-   Muted       #888888   Inactive tabs, icons at rest
+   Muted       #606060   Inactive tabs, icons at rest
    Accent      #d45500   Active tab underline, URL focus (brand)
 
    Terracotta hover
@@ -49,7 +49,7 @@ button.toile-btn {
     background-color: transparent;
     border: none;
     border-radius: 6px;
-    color: #666666;
+    color: #606060;
     min-width: 32px;
     min-height: 32px;
     padding: 0 6px;
@@ -200,7 +200,7 @@ button.toile-newtab {
     background-color: transparent;
     border: none;
     border-radius: 6px;
-    color: #555555;
+    color: #606060;
     min-width: 28px;
     min-height: 28px;
     padding: 0 6px;
@@ -375,7 +375,7 @@ entry.toile-find-entry selection {
 }
 
 .toile-find-count {
-    color: #555555;
+    color: #606060;
     font-size: 12px;
     padding: 0 6px;
 }
@@ -402,7 +402,7 @@ window.toile-window.light box.toile-toolbar {
 }
 
 window.toile-window.light button.toile-btn {
-    color: #6a6a6a;
+    color: #606060;
 }
 
 window.toile-window.light button.toile-btn > label {
@@ -444,7 +444,7 @@ window.toile-window.light notebook > header {
 }
 
 window.toile-window.light notebook > header > tabs > tab {
-    color: #6a6a6a;
+    color: #606060;
 }
 
 window.toile-window.light notebook > header > tabs > tab:hover {
@@ -459,7 +459,7 @@ window.toile-window.light notebook > header > tabs > tab:checked {
 }
 
 window.toile-window.light notebook > header > tabs > tab label {
-    color: #6a6a6a;
+    color: #606060;
 }
 
 window.toile-window.light notebook > header > tabs > tab:hover label {
@@ -492,7 +492,7 @@ window.toile-window.light entry.toile-find-entry:focus {
 }
 
 window.toile-window.light .toile-find-count {
-    color: #888888;
+    color: #606060;
 }
 
 window.toile-window.light popover.toile-popover,

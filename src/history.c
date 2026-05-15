@@ -14,6 +14,7 @@ static char      *hist_path_cache  = NULL;
 static GQueue    *hist_write_queue = NULL; /* pending lines, flushed on idle */
 static guint      hist_flush_id    = 0;
 static gboolean   hist_changed     = FALSE;
+static gboolean   hist_pending_clear = FALSE;
 
 static char *history_path(void)
 {
@@ -25,13 +26,19 @@ static char *history_path(void)
 
 static void hist_flush(void)
 {
-	if (!hist_write_queue || g_queue_is_empty(hist_write_queue))
-		return;
-
 	const char *path = history_path();
 	char *dir = g_path_get_dirname(path);
 	g_mkdir_with_parents(dir, 0755);
 	g_free(dir);
+
+	if (hist_pending_clear) {
+		FILE *f = fopen(path, "w");
+		if (f) fclose(f);
+		hist_pending_clear = FALSE;
+	}
+
+	if (!hist_write_queue || g_queue_is_empty(hist_write_queue))
+		return;
 
 	FILE *f = fopen(path, "a");
 	if (f) {
@@ -176,10 +183,16 @@ void history_clear(void)
 	g_list_free_full(hist_list, hist_entry_free);
 	hist_list    = NULL;
 	hist_changed = TRUE;
-	const char *path = history_path();
-	FILE *f = fopen(path, "w");
-	if (f)
-		fclose(f);
+
+	/* Discard any pending writes */
+	if (hist_write_queue) {
+		g_queue_free_full(hist_write_queue, g_free);
+		hist_write_queue = g_queue_new();
+	}
+
+	hist_pending_clear = TRUE;
+	if (!hist_flush_id)
+		hist_flush_id = g_idle_add(hist_flush_idle, NULL);
 }
 
 void history_shutdown(void)
@@ -188,6 +201,7 @@ void history_shutdown(void)
 		g_source_remove(hist_flush_id);
 		hist_flush_id = 0;
 	}
+	hist_pending_clear = FALSE;
 	hist_flush();
 	if (hist_write_queue) {
 		g_queue_free(hist_write_queue);

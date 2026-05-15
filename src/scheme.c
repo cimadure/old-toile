@@ -118,26 +118,10 @@ static void finish_error(WebKitURISchemeRequest *req, const char *msg)
 
 static char *page_home(void)
 {
-	static char *cached = NULL;
-	if (cached)
+	const char *cached = webview_get_homepage_html();
+	if (cached && *cached)
 		return g_strdup(cached);
-
-	/* read homepage.html from data dir */
-	char *exe = g_file_read_link("/proc/self/exe", NULL);
-	char *html = NULL;
-	if (exe) {
-		char *dir  = g_path_get_dirname(exe);
-		char *path = g_build_filename(dir, "data", "homepage.html", NULL);
-		gsize len  = 0;
-		g_file_get_contents(path, &html, &len, NULL);
-		g_free(path);
-		g_free(dir);
-		g_free(exe);
-	}
-	if (!html)
-		html = g_strdup("<h1>Toile</h1><p>Homepage not found.</p>");
-	cached = html;
-	return g_strdup(cached);
+	return g_strdup("<h1>Toile</h1><p>Homepage not found.</p>");
 }
 
 /* ── toile://about ────────────────────────────────────────────────── */

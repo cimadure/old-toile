@@ -43,4 +43,7 @@ char *webview_clean_uri(const char *input);
  * Returned string must be g_free()'d by the caller. */
 char *webview_find_data_file(const char *filename);
 
+/* Returns cached homepage HTML (loaded once from disk, never freed). */
+const char *webview_get_homepage_html(void);
+
 #endif /* WEBVIEW_H */

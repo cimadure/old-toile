@@ -134,8 +134,9 @@ it on hot paths (theme toggle). `prefs_save()` writes immediately.
 Base        #0a0a0a   window/content background
 Surface     #161616   toolbar, active tab
 Border      #2a2a2a   separators
-Text        #e8e8e8   primary (active tab label, URL text)
-Muted       #606060   inactive tabs, icons at rest
+Text        #e8e8e8   primary (active tab label)
+Muted       #606060   inactive tabs, button icons at rest, secondary text
+URL text    #888888   URL labels in popovers (extra-muted for hierarchy)
 Accent      #d45500   active tab underline, URL focus ring (BRAND — use sparingly)
 Hover bg    #1e1612   warm dark — button/tab hover fill
 Hover text  #b8906a   warm sand — hovered button labels

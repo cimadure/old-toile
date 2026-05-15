@@ -39,6 +39,34 @@ lifecycle is now managed entirely by `active_dl_list`. Downloads are
 removed from the list on completion/cancellation via a helper. Added
 `downloads_shutdown()` for clean exit.
 
+### F3 — `history_clear()` writes synchronously
+
+**File:** `src/history.c:174-183`
+**Before:** `history_clear()` called `fopen(path, "w")` directly on the
+main thread, blocking the event loop. This was inconsistent with the
+buffered `history_add` pattern.
+**Fix:** Added a `hist_pending_clear` flag. The function now discards
+pending writes, sets the flag, and schedules an idle flush. `hist_flush()`
+truncates the file first, then appends any queued entries.
+
+### F4 — Palette CSS values disagree with AGENTS.md
+
+**Files:** `data/style.css` palette comment, button/newtab/find-count rules
+**Before:** CSS used `#888888` (comment), `#666666` (buttons), `#555555`
+(new-tab, find-count) while AGENTS.md defined `Muted = #606060`.
+**Fix:** Aligned all "muted" CSS values to `#606060` (inactive tabs already
+used it). Updated the CSS header comment. Light theme equivalents matched.
+
+### F5 — Duplicate homepage cache
+
+**Files:** `src/webview.c:load_home()` and `src/scheme.c:page_home()`
+**Before:** Both functions independently cached the homepage HTML from disk
+with duplicated path-resolution logic (`find_data_file` vs manual
+`/proc/self/exe`). Two file reads, two caches.
+**Fix:** Added `webview_get_homepage_html()` in webview.c with a single
+static cache. `load_home()` and `page_home()` both call it. Removed the
+manual `/proc/self/exe` resolution from scheme.c.
+
 ---
 
 ## Remaining
@@ -149,15 +177,15 @@ on exit (trivial, but inconsistent).
 |-----|----------|------|---------|
 | F1 | Critical | tabs.c | Use-after-free in favicon handler — **fixed** |
 | F2 | Critical | downloads.c | Dangling pointers in active_dl_list — **fixed** |
+| F3 | Low | history.c | Synchronous write in history_clear — **fixed** |
+| F4 | Low | data/style.css | Palette values mismatch docs — **fixed** |
+| F5 | Low | webview.c, scheme.c | Duplicate homepage cache — **fixed** |
 | R1 | High | window.c | Labels show "..." due to missing width_chars |
 | R2 | High | adblock.c | Synchronous disk writes on add/remove |
 | R3 | Medium | prefs.c | Global static breaks multi-window |
 | R4 | Low | bookmarks.c | g_list_append instead of prepend |
-| R5 | Low | webview.c, scheme.c | Duplicate homepage cache |
 | R6 | Low | window.c | ToileWindow never freed |
 | R7 | Low | window.c | Popover destroyed mid-callback |
-| R8 | Low | data/style.css | Palette values mismatch docs |
 | R9 | Low | downloads.c | Counter can go negative |
 | R10 | Low | shortcuts.c | Escape doesn't close popovers |
-| R11 | Low | history.c | Synchronous write in history_clear |
 | R12 | Low | adblock.c | Missing shutdown function |

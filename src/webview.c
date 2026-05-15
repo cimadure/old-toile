@@ -157,19 +157,28 @@ void webview_apply_cookie_policy(const char *policy)
 	webkit_cookie_manager_set_accept_policy(cm, p);
 }
 
-/* ── Homepage (load_html for guaranteed startup reliability) ─────── */
+/* ── Homepage (shared cache for load_html + scheme handler) ─────── */
+
+static char *home_html_cache = NULL;
+
+const char *webview_get_homepage_html(void)
+{
+	if (!home_html_cache) {
+		char  *path = find_data_file("homepage.html");
+		gsize  len  = 0;
+		g_file_get_contents(path, &home_html_cache, &len, NULL);
+		g_free(path);
+		if (!home_html_cache)
+			home_html_cache = g_strdup("");
+	}
+	return home_html_cache;
+}
 
 static void load_home(WebKitWebView *wv)
 {
-	static char *home_html = NULL;
-	if (!home_html) {
-		char  *path = find_data_file("homepage.html");
-		gsize  len  = 0;
-		g_file_get_contents(path, &home_html, &len, NULL);
-		g_free(path);
-	}
-	if (home_html)
-		webkit_web_view_load_html(wv, home_html, "toile://home");
+	const char *html = webview_get_homepage_html();
+	if (html && *html)
+		webkit_web_view_load_html(wv, html, "toile://home");
 	else
 		webkit_web_view_load_uri(wv, "https://www.slitaz.org");
 }
