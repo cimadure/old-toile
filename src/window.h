@@ -9,7 +9,7 @@
 #include "prefs.h"
 #include "config.h"
 
-/* Central state for one browser window. */
+	/* Central state for one browser window. */
 typedef struct _ToileWindow {
 	GtkWidget          *window;
 	GtkWidget          *notebook;
@@ -18,6 +18,7 @@ typedef struct _ToileWindow {
 	GtkWidget          *btn_back;
 	GtkWidget          *btn_fwd;
 	GtkWidget          *btn_reload;
+	GtkWidget          *btn_private;
 	GtkWidget          *btn_bmarks;
 	GtkWidget          *btn_settings;
 	GtkWidget          *popover_bmarks;

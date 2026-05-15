@@ -420,18 +420,18 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event,
 	}
 }
 
-/* Called when WebKit wants to open a new window (target=_blank, etc.).
- * Must use webkit_web_view_new_with_related_view() so the new view shares
- * the same WebContext/cookie store — otherwise WebKit asserts on WindowFeatures. */
+/* Called when WebKit wants to open a new window (target=_blank, context menu,
+ * JS window.open). Opens a new ToileWindow so the returned WebKitWebView
+ * has a proper toplevel parent — avoids crashes from WebKit trying to apply
+ * WindowFeatures on a view without a standalone window. */
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data)
 {
 	(void)action;
-	ToileWindow *tw = data;
-	WebKitWebView *new_wv;
-	GtkWidget *scroll = webview_new_related(wv, &new_wv);
-	tabs_attach_webview(tw, scroll, new_wv);
-	return new_wv;
+	(void)wv;
+	(void)data;
+	ToileWindow *new_tw = window_new();
+	return tabs_current_wv(new_tw);
 }
 
 /* GAction activate callback — bookmarks the current page. */
