@@ -91,7 +91,6 @@ static const char *PAGE_NAV =
 	"<a href='toile://admin'>Settings</a>"
 	"<a href='toile://bookmarks'>Bookmarks</a>"
 	"<a href='toile://history'>History</a>"
-	"<a href='toile://cookies'>Cookies</a>"
 	"<a href='toile://downloads'>Downloads</a>"
 	"<a href='toile://blocklist'>Blocklist</a>"
 	"</nav>";
@@ -235,6 +234,17 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 		webview_apply_cookie_policy(prefs->cookie_policy);
 		changed = TRUE;
 	}
+
+	v = g_hash_table_lookup(params, "action");
+	if (v && strcmp(v, "clear_cookies") == 0) {
+		WebKitWebsiteDataManager *dm =
+			webkit_web_context_get_website_data_manager(
+				tw->is_private
+					? tw->private_ctx
+					: webview_context());
+		webkit_website_data_manager_clear(dm,
+			WEBKIT_WEBSITE_DATA_COOKIES, 0, NULL, NULL, NULL);
+	}
 	return changed;
 }
 
@@ -287,6 +297,9 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		"<option value='same-origin' %s>Same-origin only (recommended)</option>"
 		"<option value='none' %s>Refuse all</option>"
 		"</select>"
+		"<p style='margin-top:12px;font-size:.88em;color:var(--muted)'>"
+		"<a href='toile://admin?action=clear_cookies'>"
+		"Clear all cookies</a></p>"
 		"</section>"
 		"<br><input type='submit' value='Save settings'>"
 		"</form>"
@@ -331,15 +344,34 @@ static char *page_bookmarks(void)
 
 /* ── toile://history ──────────────────────────────────────────────── */
 
-static char *page_history(void)
+static char *page_history(GHashTable *params)
 {
+	const char *action = params ? g_hash_table_lookup(params, "action") : NULL;
+	gboolean cleared = action && strcmp(action, "clear") == 0;
+	if (cleared) {
+		history_clear();
+		cleared = TRUE;
+	}
+
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>History — Toile</title>");
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
 	g_string_append(body, PAGE_NAV);
-	g_string_append(body, "<main><h1>History</h1>"
+	g_string_append(body, "<main><h1>History</h1>");
+
+	if (cleared)
+		g_string_append(body,
+			"<div class='banner'>History cleared.</div>");
+
+	g_string_append(body,
+		"<div class='row' style='margin-bottom:20px'>"
+		"<a href='toile://history?action=clear' "
+		"style='display:inline-block;padding:6px 16px;"
+		"background:var(--raised);border:1px solid var(--border);"
+		"border-radius:6px;color:var(--accent)'>Clean History</a>"
+		"</div>"
 		"<table><tr><th>Title</th><th>URL</th></tr>");
 
 	GList *entries = history_recent(200);
@@ -400,56 +432,6 @@ static char *page_blocklist(GHashTable *params)
 	g_list_free(domains);
 	g_string_append(body, "</table></main></body></html>");
 	return g_string_free(body, FALSE);
-}
-
-/* ── toile://cookies ──────────────────────────────────────────────── */
-
-static char *page_cookies(GHashTable *params, ToileWindow *tw)
-{
-	/* handle clear action */
-	const char *action = g_hash_table_lookup(params, "action");
-	gboolean cleared = FALSE;
-	if (action && strcmp(action, "clear") == 0) {
-		WebKitWebsiteDataManager *dm =
-			webkit_web_context_get_website_data_manager(
-				tw->is_private
-					? tw->private_ctx
-					: webview_context());
-		webkit_website_data_manager_clear(dm,
-			WEBKIT_WEBSITE_DATA_COOKIES, 0, NULL, NULL, NULL);
-		cleared = TRUE;
-	}
-
-	const char *cp = tw->prefs.cookie_policy
-		? tw->prefs.cookie_policy : "same-origin";
-
-	return g_strdup_printf(
-		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-		"<title>Cookies — Toile</title>%s</head><body>%s<main>"
-		"<h1>Cookies</h1>"
-		"%s"
-		"<section>"
-		"<h2>Cookie policy</h2>"
-		"<table>"
-		"<tr><td>Current policy</td><td>%s</td></tr>"
-		"</table>"
-		"<p style='margin-top:8px;font-size:.88em;color:var(--muted)'>"
-		"Change policy on the "
-		"<a href='toile://admin'>Settings</a> page.</p>"
-		"</section>"
-		"<section>"
-		"<h2>Clear cookies</h2>"
-		"<p style='font-size:.88em;color:var(--muted);margin-bottom:12px'>"
-		"Remove all cookies stored by websites.</p>"
-		"<a href='toile://cookies?action=clear' "
-		"style='display:inline-block;padding:6px 16px;"
-		"background:var(--raised);border:1px solid var(--border);"
-		"border-radius:6px;color:var(--accent)'>Clear all cookies</a>"
-		"</section>"
-		"</main></body></html>",
-		PAGE_CSS, PAGE_NAV,
-		cleared ? "<div class='banner'>All cookies cleared.</div>" : "",
-		cp);
 }
 
 /* ── toile://downloads ────────────────────────────────────────────── */
@@ -519,9 +501,7 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 	else if (strcmp(host, "bookmarks") == 0)
 		html = page_bookmarks();
 	else if (strcmp(host, "history") == 0)
-		html = page_history();
-	else if (strcmp(host, "cookies") == 0)
-		html = page_cookies(params, tw);
+		html = page_history(params);
 	else if (strcmp(host, "downloads") == 0)
 		html = page_downloads();
 	else if (strcmp(host, "blocklist") == 0)

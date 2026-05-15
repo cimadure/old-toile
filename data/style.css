@@ -40,8 +40,8 @@ window.toile-window {
 /* ── Toolbar bar (buttons + URL bar container) ───────────────── */
 box.toile-toolbar {
     background-color: #161616;
-    padding: 8px 8px 4px 8px;
-    min-height: 44px;
+    padding: 6px 8px 3px 8px;
+    min-height: 40px;
 }
 
 /* ── Navigation buttons (← → ↻) ────────────────────────────── */
@@ -129,7 +129,7 @@ notebook > header > tabs > tab {
     border-radius: 6px 6px 0 0;
     color: #606060;
     font-size: 13px;
-    padding: 5px 10px;
+    padding: 3px 10px;
     margin: 0 1px;
     min-width: 80px;
     transition: background-color 150ms ease, color 150ms ease;
