@@ -1,52 +1,69 @@
-# TODO.md — Page-load speed audit
+# TODO.md — Toile project status
 
-> Updated: 2026-05-11
-> Status: P1, P2, P5, P10, M4, M5, M6 ✓ done. Nothing urgent remains.
+> Updated: 2026-05-15
 
-## Status
+---
 
-| Item | Status | Note |
-|------|--------|------|
-| P1 — Shared WebKitWebContext | ✓ Done | `webview_init()` in `webview.c` |
-| P2 — Persistent cookie jar | ✓ Done | `cookies.sqlite` in `~/.local/share/toile` |
-| P5 — Shared settings object | ✓ Done | `static WebKitSettings *wk_settings` |
-| P10 — Trim history to 1000 | ✓ Done | `HISTORY_MAX` 5000 → 1000 |
-| M6 — LTO in config.mk | ✓ Done | `-flto` in CFLAGS + LDFLAGS |
-| M4 — Throttle downloads | ✓ Done | ≥1% fraction gate in `on_received_data` |
-| M5 — Defer prefs_save | ✓ Done | 200 ms debounce via `prefs_schedule_save()` |
+## Project status
+
+Toile 1.0 — Phase 3 complete. All audit items fixed.
+
+See `hg log` for full commit history (rev 35–47).
+
+---
+
+## Completed (Phase 3)
+
+| Feature | Status |
+|---------|--------|
+| toile:// URI scheme (home, about, admin, bookmarks, history, downloads, blocklist) | ✓ |
+| Cookie policy management (all / same-origin / none) | ✓ |
+| Private/ephemeral mode (Ctrl+Shift+N) | ✓ |
+| Adblock — simple domain blocklist | ✓ |
+| toile://admin configuration UI | ✓ |
+| toile://downloads page | ✓ |
+
+## Completed (perf & audit)
+
+| Item | What |
+|------|------|
+| Shared WebKitWebContext | `webview_init()` in `webview.c` |
+| Persistent cookie jar | `cookies.sqlite` in `~/.local/share/toile` |
+| Shared settings object | `static WebKitSettings *wk_settings` |
+| Trim history to 1000 | `HISTORY_MAX` 5000 → 1000 |
+| LTO in config.mk | `-flto` in CFLAGS + LDFLAGS |
+| Throttle downloads | ≥1% fraction gate |
+| Defer prefs_save | 200 ms debounce |
+| Async I/O | history_clear, adblock persist, history_add, bookmarks — all deferred |
+| Memory safety | Use-after-free in favicon handler fixed, download list fixed |
+| GTK correctness | Popover labels, widget lifecycle, multi-window prefs |
+| UX | Context menu (crash fix + custom items), private mode styling, toolbar/tab height |
 
 ## Discarded
 
 | Item | Reason |
 |------|--------|
-| P3 — DNS prefetching | API deprecated in webkit2gtk-4.1 build (per Claude's commit note) |
-| P4 — HW accel ALWAYS | Hurts on old hardware (SliTaz target). `ON_DEMAND` is the right default. |
-| P6 — Pre-warm network process | `webkit_web_context_prefetch_dns()` availability uncertain, `prefs` not loaded at call time, gain ~100 ms on first nav only |
-| P7 — Lazy-load background tabs | Not useful: `on_create` already gets URL from WebKit, only `Ctrl+T` loads homepage (expected) |
-| P8 — Compress URL bar search | Already solved by debounce + max 8 results |
-| P9 — Session restore | Feature, not a perf optimisation |
-| P11 — clean_uri allocation | Negligible |
+| DNS prefetching | API deprecated in webkit2gtk-4.1 |
+| HW accel ALWAYS | Hurts on old hardware (SliTaz target) |
+| Pre-warm network process | Low gain (~100 ms), complexity |
+| Lazy-load background tabs | Not useful for expected use pattern |
+| Session restore | Feature, not perf optimisation |
+| compress_uri allocation | Negligible |
 
-## Remaining
+## Remaining (optional)
 
-Only **one** optional item left, with a real trade-off:
+### Shared secondary process model
 
-### [Optional] — Shared secondary process model
-
-**File:** `src/webview.c` (inside `webview_init`)
-**What:**
+**File:** `src/webview.c` (`webview_init`)
 ```c
 webkit_web_context_set_process_model(ctx,
     WEBKIT_PROCESS_MODEL_SHARED_SECONDARY_PROCESS);
 ```
 **Pro:** Less memory with many tabs (one network process vs one-per-tab).
-**Con:** A crash in one tab takes down all tabs. For a single-window browser
-on constrained hardware this is acceptable.
-**Action:** Test on real SliTaz hardware, then add. Not safe to blindly flip
-on a modern desktop.
+**Con:** A crash in one tab takes down all tabs. Acceptable on constrained HW.
+**Action:** Test on real SliTaz hardware before enabling.
 
 ---
 
-**Bottom line:** All measurable perf work is done. What remains is WebKit
-internals that Toile can't control from the app layer. The next real gains
-would come from adblock (fewer requests) or a faster WebKit port.
+**Bottom line:** All measurable perf and correctness work is done. Next real
+gains would come from adblock (fewer requests) or a faster WebKit port.
