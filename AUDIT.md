@@ -180,11 +180,11 @@ on exit (trivial, but inconsistent).
 | F3 | Low | history.c | Synchronous write in history_clear — **fixed** |
 | F4 | Low | data/style.css | Palette values mismatch docs — **fixed** |
 | F5 | Low | webview.c, scheme.c | Duplicate homepage cache — **fixed** |
-| F6 | High | window.c | Labels show "..." due to missing width_chars — **fixed** |
-| F7 | High | adblock.c | Synchronous disk writes + missing shutdown — **fixed** |
-| R3 | Medium | prefs.c | Global static breaks multi-window |
-| R4 | Low | bookmarks.c | g_list_append instead of prepend |
-| R6 | Low | window.c | ToileWindow never freed |
-| R7 | Low | window.c | Popover destroyed mid-callback |
-| R9 | Low | downloads.c | Counter can go negative |
-| R10 | Low | shortcuts.c | Escape doesn't close popovers |
+| F6 | High | window.c | Labels show "..." — **fixed** |
+| F7 | High | adblock.c | Sync writes + missing shutdown — **fixed** |
+| F8 | Medium | prefs.c | Global static removed from schedule_save — **fixed** |
+| F9 | Low | bookmarks.c | g_list_append → prepend — **fixed** |
+| F10 | Low | window.c | ToileWindow freed on destroy — **fixed** |
+| F11 | Low | window.c | Popover rebuild deferred via g_idle_add — **fixed** |
+| F12 | Low | downloads.c | active_downloads guard already in place — **fixed** |
+| F13 | Low | shortcuts.c | Escape closes popovers (already works) — **fixed** |

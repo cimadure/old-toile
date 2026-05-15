@@ -102,7 +102,7 @@ void bookmarks_add(const char *url, const char *title)
 	ToileBookmark *b = g_new0(ToileBookmark, 1);
 	b->url   = g_strdup(url);
 	b->title = g_strdup(title ? title : "");
-	bm_list    = g_list_append(bm_list, b);
+	bm_list    = g_list_prepend(bm_list, b);
 	bm_changed = TRUE;
 	bookmarks_schedule_persist();
 }

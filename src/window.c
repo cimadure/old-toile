@@ -118,12 +118,18 @@ static void on_bm_row_activated(GtkListBox *box, GtkListBoxRow *row,
 		gtk_popover_popdown(GTK_POPOVER(tw->popover_bmarks));
 }
 
+static gboolean rebuild_bm_popover(gpointer data)
+{
+	window_bookmarks_show(data);
+	return G_SOURCE_REMOVE;
+}
+
 static void on_bm_remove(GtkButton *btn, gpointer data)
 {
 	(void)btn;
 	BmRowData *rd = data;
 	bookmarks_remove(rd->url);
-	window_bookmarks_show(rd->tw);
+	g_idle_add(rebuild_bm_popover, rd->tw);
 }
 
 static void bm_row_data_free(gpointer data)
@@ -527,8 +533,13 @@ static int window_count = 0;
 
 static void on_window_destroy(GtkWidget *win, gpointer data)
 {
-	(void)win; (void)data;
+	(void)data;
 	window_count--;
+	ToileWindow *tw = g_object_get_data(G_OBJECT(win), "toile-window");
+	if (tw) {
+		prefs_free(&tw->prefs);
+		g_free(tw);
+	}
 	if (window_count <= 0)
 		gtk_main_quit();
 }
@@ -543,6 +554,7 @@ static void window_build(ToileWindow *tw)
 	                            tw->prefs.win_width  ? tw->prefs.win_width  : WIN_WIDTH,
 	                            tw->prefs.win_height ? tw->prefs.win_height : WIN_HEIGHT);
 	window_count++;
+	g_object_set_data(G_OBJECT(tw->window), "toile-window", tw);
 	g_signal_connect(tw->window, "destroy", G_CALLBACK(on_window_destroy), NULL);
 
 	if (tw->prefs.theme && strcmp(tw->prefs.theme, "light") == 0) {
