@@ -486,26 +486,28 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	if (hit) {
 		const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
 		if (link_uri && *link_uri) {
-			GSimpleAction *nt = g_simple_action_new_stateful(
-				"new-tab", G_VARIANT_TYPE_STRING,
+			GVariant *target = g_variant_ref_sink(
 				g_variant_new_string(link_uri));
+
+			GSimpleAction *nt = g_simple_action_new(
+				"new-tab", G_VARIANT_TYPE_STRING);
 			g_simple_action_set_enabled(nt, TRUE);
 			g_signal_connect(nt, "activate",
 				G_CALLBACK(on_newtab_activate), tw);
 
-			GSimpleAction *nw = g_simple_action_new_stateful(
-				"new-win", G_VARIANT_TYPE_STRING,
-				g_variant_new_string(link_uri));
+			GSimpleAction *nw = g_simple_action_new(
+				"new-win", G_VARIANT_TYPE_STRING);
 			g_simple_action_set_enabled(nw, TRUE);
 			g_signal_connect(nw, "activate",
 				G_CALLBACK(on_newwin_activate), NULL);
 
 			webkit_context_menu_append(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nt), "Open in New Tab", NULL));
+					G_ACTION(nt), "Open in New Tab", target));
 			webkit_context_menu_append(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nw), "Open in New Window", NULL));
+					G_ACTION(nw), "Open in New Window", target));
+			g_variant_unref(target);
 			g_object_unref(nt);
 			g_object_unref(nw);
 		}
