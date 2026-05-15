@@ -519,6 +519,16 @@ void window_sync_tab(ToileWindow *tw)
 	g_free(wtitle);
 }
 
+static int window_count = 0;
+
+static void on_window_destroy(GtkWidget *win, gpointer data)
+{
+	(void)win; (void)data;
+	window_count--;
+	if (window_count <= 0)
+		gtk_main_quit();
+}
+
 /* Common GTK widget construction shared by normal and private windows.
  * Caller must have loaded tw->prefs before calling this. */
 static void window_build(ToileWindow *tw)
@@ -528,7 +538,8 @@ static void window_build(ToileWindow *tw)
 	gtk_window_set_default_size(GTK_WINDOW(tw->window),
 	                            tw->prefs.win_width  ? tw->prefs.win_width  : WIN_WIDTH,
 	                            tw->prefs.win_height ? tw->prefs.win_height : WIN_HEIGHT);
-	g_signal_connect(tw->window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
+	window_count++;
+	g_signal_connect(tw->window, "destroy", G_CALLBACK(on_window_destroy), NULL);
 
 	if (tw->prefs.theme && strcmp(tw->prefs.theme, "light") == 0) {
 		tw->light_mode = TRUE;

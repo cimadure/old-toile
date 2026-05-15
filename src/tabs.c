@@ -420,18 +420,18 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event,
 	}
 }
 
-/* Called when WebKit wants to open a new window (target=_blank, context menu,
- * JS window.open). Opens a new ToileWindow so the returned WebKitWebView
- * has a proper toplevel parent — avoids crashes from WebKit trying to apply
- * WindowFeatures on a view without a standalone window. */
+/* Called when WebKit wants to open a new window (target=_blank,
+ * JS window.open). Must use webkit_web_view_new_with_related_view() so the
+ * new view shares the same process — avoids C++ assertion on WindowFeatures. */
 static WebKitWebView *on_create(WebKitWebView *wv,
                                 WebKitNavigationAction *action, gpointer data)
 {
 	(void)action;
-	(void)wv;
-	(void)data;
-	ToileWindow *new_tw = window_new();
-	return tabs_current_wv(new_tw);
+	ToileWindow *tw = data;
+	WebKitWebView *new_wv;
+	GtkWidget *scroll = webview_new_related(wv, &new_wv);
+	tabs_attach_webview(tw, scroll, new_wv);
+	return new_wv;
 }
 
 /* GAction activate callback — bookmarks the current page. */
@@ -447,17 +447,69 @@ static void on_bmark_activate(GSimpleAction *act, GVariant *param, gpointer data
 		bookmarks_add(uri, title);
 }
 
-/* Add "Bookmark This Page" to WebKit's default context menu.
- * We append to the existing menu and return FALSE so WebKit still shows it.
+/* GAction activate: open a link in a new tab. */
+static void on_newtab_activate(GSimpleAction *act, GVariant *param,
+                                gpointer data)
+{
+	(void)act;
+	ToileWindow *tw = data;
+	const char *uri = g_variant_get_string(param, NULL);
+	if (uri)
+		tabs_new_tab(tw, uri);
+}
+
+/* GAction activate: open a link in a new window. */
+static void on_newwin_activate(GSimpleAction *act, GVariant *param,
+                                gpointer data)
+{
+	(void)act;
+	(void)data;
+	const char *uri = g_variant_get_string(param, NULL);
+	if (!uri) return;
+	ToileWindow *new_tw = window_new();
+	tabs_new_tab(new_tw, uri);
+}
+
+/* Add navigation items + "Bookmark This Page" to WebKit's default context menu.
+ * Returns FALSE so WebKit still shows its default items.
  * No custom GtkMenu popup — that was the source of the earlier crash. */
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
                                 GdkEvent *event, WebKitHitTestResult *hit,
                                 gpointer data)
 {
-	(void)wv; (void)event; (void)hit;
+	(void)wv; (void)event;
 	ToileWindow *tw = data;
 
 	if (!menu) return FALSE;
+
+	/* If right-clicked on a link, offer tab/window options */
+	if (hit) {
+		const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
+		if (link_uri && *link_uri) {
+			GSimpleAction *nt = g_simple_action_new_stateful(
+				"new-tab", G_VARIANT_TYPE_STRING,
+				g_variant_new_string(link_uri));
+			g_simple_action_set_enabled(nt, TRUE);
+			g_signal_connect(nt, "activate",
+				G_CALLBACK(on_newtab_activate), tw);
+
+			GSimpleAction *nw = g_simple_action_new_stateful(
+				"new-win", G_VARIANT_TYPE_STRING,
+				g_variant_new_string(link_uri));
+			g_simple_action_set_enabled(nw, TRUE);
+			g_signal_connect(nw, "activate",
+				G_CALLBACK(on_newwin_activate), NULL);
+
+			webkit_context_menu_append(menu,
+				webkit_context_menu_item_new_from_gaction(
+					G_ACTION(nt), "Open in New Tab", NULL));
+			webkit_context_menu_append(menu,
+				webkit_context_menu_item_new_from_gaction(
+					G_ACTION(nw), "Open in New Window", NULL));
+			g_object_unref(nt);
+			g_object_unref(nw);
+		}
+	}
 
 	GSimpleAction *act = g_simple_action_new("bookmark-page", NULL);
 	g_simple_action_set_enabled(act, TRUE);
