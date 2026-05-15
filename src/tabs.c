@@ -470,6 +470,22 @@ static void on_newwin_activate(GSimpleAction *act, GVariant *param,
 	tabs_new_tab(new_tw, uri);
 }
 
+/* Remove a stock item from the context menu by action type.
+ * Returns TRUE if found and removed. */
+static gboolean menu_remove_stock(WebKitContextMenu *menu,
+                                  WebKitContextMenuAction action)
+{
+	GList *items = webkit_context_menu_get_items(menu);
+	for (GList *l = items; l; l = l->next) {
+		WebKitContextMenuItem *item = WEBKIT_CONTEXT_MENU_ITEM(l->data);
+		if (webkit_context_menu_item_get_stock_action(item) == action) {
+			webkit_context_menu_remove(menu, item);
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
 /* Add navigation items + "Bookmark This Page" to WebKit's default context menu.
  * Returns FALSE so WebKit still shows its default items.
  * No custom GtkMenu popup — that was the source of the earlier crash. */
@@ -481,6 +497,12 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	ToileWindow *tw = data;
 
 	if (!menu) return FALSE;
+
+	/* Remove default "Open in New Window" items — they call
+	 * webkit_web_view_new() internally and crash with a C++ assertion
+	 * on WindowFeatures. Our own custom items replace them. */
+	menu_remove_stock(menu, WEBKIT_CONTEXT_MENU_ACTION_OPEN_LINK_IN_NEW_WINDOW);
+	menu_remove_stock(menu, WEBKIT_CONTEXT_MENU_ACTION_OPEN_FRAME_IN_NEW_WINDOW);
 
 	/* If right-clicked on a link, offer tab/window options */
 	if (hit) {
