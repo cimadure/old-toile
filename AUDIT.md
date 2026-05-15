@@ -180,12 +180,11 @@ on exit (trivial, but inconsistent).
 | F3 | Low | history.c | Synchronous write in history_clear — **fixed** |
 | F4 | Low | data/style.css | Palette values mismatch docs — **fixed** |
 | F5 | Low | webview.c, scheme.c | Duplicate homepage cache — **fixed** |
-| R1 | High | window.c | Labels show "..." due to missing width_chars |
-| R2 | High | adblock.c | Synchronous disk writes on add/remove |
+| F6 | High | window.c | Labels show "..." due to missing width_chars — **fixed** |
+| F7 | High | adblock.c | Synchronous disk writes + missing shutdown — **fixed** |
 | R3 | Medium | prefs.c | Global static breaks multi-window |
 | R4 | Low | bookmarks.c | g_list_append instead of prepend |
 | R6 | Low | window.c | ToileWindow never freed |
 | R7 | Low | window.c | Popover destroyed mid-callback |
 | R9 | Low | downloads.c | Counter can go negative |
 | R10 | Low | shortcuts.c | Escape doesn't close popovers |
-| R12 | Low | adblock.c | Missing shutdown function |

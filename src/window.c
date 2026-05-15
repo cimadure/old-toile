@@ -179,7 +179,9 @@ void window_bookmarks_show(ToileWindow *tw)
 		add_class(lbl_url,   "toile-row-url");
 		gtk_label_set_ellipsize(GTK_LABEL(lbl_title), PANGO_ELLIPSIZE_END);
 		gtk_label_set_ellipsize(GTK_LABEL(lbl_url),   PANGO_ELLIPSIZE_END);
+		gtk_label_set_width_chars(GTK_LABEL(lbl_title), 32);
 		gtk_label_set_max_width_chars(GTK_LABEL(lbl_title), 32);
+		gtk_label_set_width_chars(GTK_LABEL(lbl_url), 32);
 		gtk_label_set_max_width_chars(GTK_LABEL(lbl_url),   32);
 		gtk_label_set_xalign(GTK_LABEL(lbl_title), 0.0f);
 		gtk_label_set_xalign(GTK_LABEL(lbl_url),   0.0f);
@@ -284,7 +286,9 @@ void window_history_show(ToileWindow *tw)
 		add_class(lbl_url,   "toile-row-url");
 		gtk_label_set_ellipsize(GTK_LABEL(lbl_title), PANGO_ELLIPSIZE_END);
 		gtk_label_set_ellipsize(GTK_LABEL(lbl_url),   PANGO_ELLIPSIZE_END);
+		gtk_label_set_width_chars(GTK_LABEL(lbl_title), 36);
 		gtk_label_set_max_width_chars(GTK_LABEL(lbl_title), 36);
+		gtk_label_set_width_chars(GTK_LABEL(lbl_url), 36);
 		gtk_label_set_max_width_chars(GTK_LABEL(lbl_url),   36);
 		gtk_label_set_xalign(GTK_LABEL(lbl_title), 0.0f);
 		gtk_label_set_xalign(GTK_LABEL(lbl_url),   0.0f);

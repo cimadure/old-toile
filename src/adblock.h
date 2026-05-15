@@ -7,6 +7,7 @@
 #include <glib.h>
 
 void     adblock_init(void);
+void     adblock_shutdown(void);
 gboolean adblock_should_block(const char *uri);
 void     adblock_add(const char *domain);
 void     adblock_remove(const char *domain);

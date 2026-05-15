@@ -7,8 +7,10 @@
 #include <glib/gstdio.h>
 #include "adblock.h"
 
-static GHashTable *blocked  = NULL;  /* exact domain → NULL */
-static char       *list_path = NULL;
+static GHashTable *blocked      = NULL;  /* exact domain → NULL */
+static char       *list_path    = NULL;
+static guint       adblock_flush_id = 0;
+static gboolean    adblock_dirty    = FALSE;
 
 static char *blocklist_path(void)
 {
@@ -90,12 +92,28 @@ static void persist(void)
 	fclose(f);
 }
 
+static gboolean persist_idle(gpointer data)
+{
+	(void)data;
+	adblock_flush_id = 0;
+	adblock_dirty = FALSE;
+	persist();
+	return G_SOURCE_REMOVE;
+}
+
+static void schedule_persist(void)
+{
+	adblock_dirty = TRUE;
+	if (!adblock_flush_id)
+		adblock_flush_id = g_idle_add(persist_idle, NULL);
+}
+
 void adblock_add(const char *domain)
 {
 	if (!domain || !*domain) return;
 	char *d = g_strstrip(g_strdup(domain));
 	if (g_hash_table_add(blocked, d))
-		persist();
+		schedule_persist();
 	else
 		g_free(d);
 }
@@ -103,7 +121,22 @@ void adblock_add(const char *domain)
 void adblock_remove(const char *domain)
 {
 	if (g_hash_table_remove(blocked, domain))
+		schedule_persist();
+}
+
+void adblock_shutdown(void)
+{
+	if (adblock_flush_id) {
+		g_source_remove(adblock_flush_id);
+		adblock_flush_id = 0;
+	}
+	if (adblock_dirty)
 		persist();
+	adblock_dirty = FALSE;
+	g_hash_table_destroy(blocked);
+	blocked = NULL;
+	g_free(list_path);
+	list_path = NULL;
 }
 
 /* Returns a newly-allocated GList of domain strings (do not free elements) */

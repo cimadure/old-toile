@@ -33,6 +33,7 @@ int main(int argc, char *argv[])
 	gtk_main();
 
 	downloads_shutdown();
+	adblock_shutdown();
 	bookmarks_shutdown();
 	history_shutdown();
 
