@@ -381,14 +381,10 @@ entry.toile-find-entry selection {
 }
 
 /* ── Private window indicator ────────────────────────────────── */
-window.toile-window.private box.toile-toolbar {
-    background-color: #1a0e08;
-    border-bottom: 1px solid #6a2800;
-}
-
+window.toile-window.private box.toile-toolbar,
 window.toile-window.private notebook > header {
-    background-color: #120a04;
-    border-bottom: 1px solid #6a2800;
+    background-color: #1a0e08;
+    border-bottom: none;
 }
 
 /* ── Light theme overrides ───────────────────────────────────── */
