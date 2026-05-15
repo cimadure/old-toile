@@ -1,333 +1,163 @@
-# AUDIT.md — Speed / UX Performance Audit
+# AUDIT.md — Code audit
 
-> Generated: 2026-05-07
-> Focus: page load latency, UI responsiveness, and startup time.
+> Generated: 2026-05-15
+> Focus: correctness, memory safety, architecture, style
 
 ---
 
 ## Summary
 
-Toile's architecture is fundamentally sound for a minimal browser, but it
-performs **synchronous file I/O on the main thread** at multiple hot-path
-points. These block the GTK event loop and delay both startup and navigation.
-Three systemic issues account for ~80% of the performance debt:
-
-1.  **Synchronous disk writes on every page load** (`history_add`)
-2.  **Synchronous disk reads on every new tab** (`load_home`)
-3.  **Widget trees rebuilt from scratch on every popover open**
+Toile's codebase is clean, well-structured, and follows consistent patterns
+(async I/O via idle queues, caching, dirty flags, debounce). Two use-after-free
+bugs were found and fixed during this audit. Several minor issues remain.
 
 ---
 
-## Critical
+## Fixed
 
-### C1 — history_add() writes to disk synchronously on every navigation
+### F1 — Use-after-free in `on_favicon_changed`
 
-**File:** `src/history.c:98-109`
-**Impact:** Every page load ends with a blocking `fopen("/a")` + `fprintf` +
-`fclose` on the main thread. On slow storage (spinning disk, NFS home,
-VM-backed filesystem) this adds 5–50 ms of frozen UI at the end of every
-navigation.
+**File:** `src/tabs.c:343`
+**Before:** `on_favicon_changed` received a raw `ToileTab*` as signal
+`user_data`. When a tab closed, `gtk_notebook_remove_page` eventually
+freed the `ToileTab` (via `g_object_set_data_full` with `g_free`), but the
+webview's `notify::favicon` signal could still fire with a dangling pointer.
+**Fix:** Use `g_signal_connect_object` tied to `tab->container`. The handler
+is auto-disconnected when the container is finalized, before the tab struct
+is freed. The handler now looks up the tab via `g_object_get_data` on the
+container widget.
 
-```c
-FILE *f = fopen(path, "a");
-if (f) {
-    fprintf(f, "%" G_GINT64_FORMAT "\t%s\t%s\n", e->timestamp, e->url, e->title);
-    fclose(f);
-}
-```
+### F2 — `active_dl_list` dangling pointers
 
-**Fix:** Buffer writes with an idle-callback flush:
-- Accumulate entries in a `GQueue` during navigation
-- Schedule a `g_idle_add()` (or `g_timeout_add_seconds(2)`) that drains the
-  queue with a single `fopen`/batch-`fprintf`/`fclose`
-- Flush synchronously on `history_shutdown()` so nothing is lost on quit
-
-### C2 — load_home() reads homepage.html from disk on every new tab
-
-**File:** `src/webview.c:30-44`
-**Impact:** Every `Ctrl+T` or middle-click-open-tab calls
-`g_file_get_contents("homepage.html")`, which is a synchronous `read()` +
-`malloc` + `memcpy`. Over the course of a session with many tabs, this is
-repeated I/O for the same immutable file.
-
-```c
-if (g_file_get_contents(path, &content, &length, NULL)) {
-    webkit_web_view_load_html(wv, content, "toile://home");
-    g_free(content);
-}
-```
-
-**Fix:** Cache the homepage HTML in a `static char *` after the first read.
-Free it on shutdown. Similarly, cache the result of `find_data_file()`
-(the resolved data directory) so `/proc/self/exe` isn't re-read every call.
-
-### C3 — bookmarks_persist() rewrites entire file on every add/remove
-
-**File:** `src/bookmarks.c:26-44`
-**Impact:** Every `Ctrl+D` bookmark or `×` remove triggers a full file
-rewrite: `fopen("w")`, iterate the entire list, `fprintf` each entry,
-`fclose`. For a user with 100+ bookmarks this is hundreds of lines of
-`fprintf` + disk write per operation.
-
-**Fix:** Same buffering strategy as C1 — defer persistence to an idle
-callback. Set a dirty flag; flush coalesced changes in one batch.
+**File:** `src/downloads.c:13,167`
+**Before:** `ToileDownloadInfo` was stored in `active_dl_list` AND attached
+to `WebKitDownload` via `g_object_set_data_full` with `downloads_free_info`
+as the destroy notify. When WebKit finalized the download, the info struct
+was freed but the list still held the pointer.
+**Fix:** Removed the auto-free from `g_object_set_data_full`. The info
+lifecycle is now managed entirely by `active_dl_list`. Downloads are
+removed from the list on completion/cancellation via a helper. Added
+`downloads_shutdown()` for clean exit.
 
 ---
 
-## High
+## Remaining
 
-### H1 — Start-up blocks on I/O before first paint
+### R1 — `gtk_label_set_max_width_chars` sans `width_chars`
 
-**File:** `src/toile.c:15-16`, `src/window.c:471,473`
-**Impact:** The `main()` function calling sequence is:
+**File:** `src/window.c:182-183,287-288`
+The bookmarks and history popover labels set `max_width_chars` (32, 36)
+without also setting `width_chars`. GTK uses 0 as the natural width,
+causing immediate ellipsize to `"..."`. The tab labels in `tabs.c` do
+this correctly (both `width_chars` and `max_width_chars` are set).
 
-```
-bookmarks_init()   → fopen + fgets + fclose    (disk I/O)
-history_init()     → fopen + fgets + fclose    (disk I/O)
-window_new()
-  prefs_load()     → fopen + fgets + fclose    (disk I/O)
-  load_css()       → gtk_css_provider_load     (disk I/O)
-  ...
-  gtk_widget_show_all()
-  tabs_new_tab()   → WebKit init + load_home   (disk I/O + process fork)
-```
+### R2 — `adblock_add/remove` writes synchronously
 
-Every one of these is synchronous on the main thread. The window frame
-cannot appear until all I/O completes. On a cold cache the delay is
-perceptible.
+**File:** `src/adblock.c:93-107`
+`persist()` calls `fopen`/`fprintf`/`fclose` on every add/remove on the
+main thread. This violates the async I/O pattern established by bookmarks
+and history (which defer writes via `g_idle_add`).
 
-**Fix:**
-- Move `bookmarks_init` and `history_init` to an idle callback after
-  `gtk_widget_show_all()` — the data isn't needed before first interaction.
-- `load_css()` could also be deferred; the default GTK theme is acceptable
-  for one frame.
-- At minimum, swap the order: call `window_new()` first (which shows the
-  window immediately), then do bookmarks/history init asynchronously.
+### R3 — `prefs_schedule_save` uses a global static
 
-### H2 — window_bookmarks_show / window_history_show destroy and rebuild the entire popover
+**File:** `src/prefs.c:105-106`
+`prefs_pending` is a single static pointer. If two `ToileWindow` instances
+exist (normal + private), the second `prefs_schedule_save` call overwrites
+the first, and the first window's prefs are never written.
 
-**File:** `src/window.c:130-203` (bookmarks), `src/window.c:231-293` (history)
-**Impact:** Every invocation of `Ctrl+B` or `Ctrl+H` tears down the old
-popover and rebuilds the full widget tree (GtkBox, GtkScrolledWindow,
-GtkListBox, N labels + buttons). For users with hundreds of bookmarks,
-this is thousands of widget allocations + `g_signal_connect` calls.
+### R4 — `bookmarks_add` uses `g_list_append`
 
-```c
-if (tw->popover_bmarks)
-    gtk_widget_destroy(tw->popover_bmarks);
-...
-for (GList *l = bmarks; l; l = l->next) {
-    // create GtkBox, 2x GtkLabel, GtkButton, BmRowData, list_row...
-}
-```
+**File:** `src/bookmarks.c:105`
+Single-insert uses O(n) `g_list_append` instead of O(1) `g_list_prepend`.
+Negligible for typical bookmark counts.
 
-**Fix:** Build the popover once. Connect signals once. On subsequent opens,
-just call `gtk_popover_popup()` on the cached widget. If the data changes
-(e.g. bookmark added/removed), update the affected row in-place or rebuild
-only then.
+### R5 — Duplicate homepage cache
 
-### H3 — WebKit performance settings are minimal
+**File:** `src/webview.c:164` and `src/scheme.c:119-140`
+Both `load_home()` and `page_home()` independently cache the homepage HTML
+from disk. The path resolution logic is also duplicated (`find_data_file`
+in webview.c vs manual `/proc/self/exe` in scheme.c).
 
-**File:** `src/webview.c:48-52`
-**Impact:** Only two settings are configured: JS enabled and page cache
-enabled. The following are left at WebKit defaults (which favour feature
-completeness over speed):
+### R6 — No `ToileWindow` cleanup
 
-| Missing setting | Effect |
-|-----------------|--------|
-| `set_cache_model(WEBKIT_CACHE_MODEL_WEB_BROWSER)` | Increases disk cache size — faster back/forward |
-| `set_enable_media(FALSE)` | Skips loading media engine — lighter page loads |
-| `set_enable_webaudio(FALSE)` | Skips audio engine init per page |
-| `set_enable_smooth_scrolling(FALSE)` | Reduces paint overhead per scroll frame |
-| `set_enable_hyperlink_auditing(FALSE)` | Eliminates ping requests |
+**File:** `src/window.c:564-578`
+`g_new0` in `window_new` / `window_new_private` has no matching `g_free`.
+`prefs_free` exists but is never called. Memory is reclaimed on process
+exit, but not explicitly freed.
 
-**Fix:** Apply these in `wrap_in_scroll()`. The media/webaudio flags
-especially matter for a "minimal browser" targeting old hardware.
+### R7 — `on_bm_remove` destroys the parent popover mid-callback
 
-### H4 — g_list_append() in bookmarks_init() is O(n²)
+**File:** `src/window.c:121-127`
+`on_bm_remove` → `bookmarks_remove` → `window_bookmarks_show` destroys
+`tw->popover_bmarks` which contains the button that triggered the callback.
+Works in practice (GTK defers destruction) but fragile.
 
-**File:** `src/bookmarks.c:72`
-**Impact:** Each `g_list_append()` walks the entire list to find the tail.
-For a bookmark file with N entries this is O(N²). `history_init()` avoids
-this by using `g_list_prepend()` + one `g_list_reverse()`.
+### R8 — Palette values in CSS differ from AGENTS.md
 
-```c
-bm_list = g_list_append(bm_list, b);   // O(n) per call
-```
+AGENTS.md specifies `Muted = #606060` and `Hover text = #b8906a`. The CSS
+uses `#888888` for muted text, `#666666` for buttons, `#555555` for counts.
+These are cosmetic inconsistencies — effective palette is in `style.css`.
 
-**Fix:** Match the history.c pattern: `g_list_prepend()` + `g_list_reverse()`
-after the read loop.
+### R9 — `active_downloads` can go negative
 
-### H5 — history_search() uses g_list_append() per result
+**File:** `src/downloads.c:12,104,119,126`
+Each `on_finished`/`on_failed` decrements without checking. If the signal
+fires twice (edge case), the counter goes negative and the downloads bar
+stays hidden forever.
 
-**File:** `src/history.c:112-124`
-**Impact:** `history_search()` returns a new GList built with
-`g_list_append()`, which is O(k²) in the number of results. Called on every
-keystroke in the URL bar.
+### R10 — Escape does not close popovers
 
-**Fix:** Use `g_list_prepend()` and let the caller reverse, or build the
-list with `g_ptr_array` and convert. Alternatively, cap the max results
-at a smaller number (currently 8 is fine, but the append cost adds up for
-every keystroke).
+**File:** `src/shortcuts.c:21-27`
+Escape only closes the find bar. Bookmarks/history popovers remain open.
+
+### R11 — `history_clear()` writes synchronously
+
+**File:** `src/history.c:179-183`
+`fopen(path, "w")` in `history_clear()` blocks the main thread. Rarely
+called, but inconsistent with the buffered `history_add` pattern.
+
+### R12 — No `adblock_shutdown()`
+
+**File:** `src/adblock.c`
+`bookmarks_shutdown()` and `history_shutdown()` exist to flush pending
+writes. `adblock` has no equivalent — the hash table and list_path leak
+on exit (trivial, but inconsistent).
 
 ---
 
-## Medium
+## What's good
 
-### M1 — on_urlbar_changed fires on every keystroke with no debounce
-
-**File:** `src/window.c:315-337`
-**Impact:** The `"changed"` signal fires for every character typed in the URL
-bar. Each call clears the store, searches the full history list, and rebuilds
-the completion store. For a 5000-entry history, this means 5000 `strstr()`
-calls per keystroke.
-
-**Fix:** Add a ~100 ms debounce timer. Cancel + restart on each keystroke;
-only actually search when the user pauses typing.
-
-### M2 — on_title_changed iterates all N tabs for every title update
-
-**File:** `src/tabs.c:286-297`
-**Impact:** Every page title change walks the entire notebook page list to
-find the matching `ToileTab`. With 20+ tabs open, this is 20 iterations of
-`g_object_get_data` + pointer comparison, multiplied by every `notify::title`
-emission (which can fire multiple times per page load).
-
-**Fix:** Store a back-pointer to `ToileTab` in the `WebKitWebView` user data
-via `g_object_set_data()`, giving O(1) lookup.
-
-### M3 — find_data_file() reads /proc/self/exe on every call
-
-**File:** `src/webview.c:13-26`
-**Impact:** Called at least once per new tab (via `load_home()`) and once on
-startup (via `load_css()`). Each call resolves the symlink, allocates
-multiple strings, and builds paths.
-
-**Fix:** Cache `static char *data_dir` after the first successful resolution.
-
-### M4 — Download progress signals cause frequent GTK redraws
-
-**File:** `src/downloads.c:55-61`
-**Impact:** `notify::estimated-progress` fires at high frequency during a
-download (potentially 30+ times/second). Each call updates the progress bar
-fraction, which triggers a GTK widget queue-redraw.
-
-**Fix:** Throttle the handler: only update the progress bar if the fraction
-has changed by ≥ 1% since the last visible update, or rate-limit to ~10 Hz
-with a time check.
-
-### M5 — prefs_save() called on theme toggle writes full config file
-
-**File:** `src/window.c:370`
-**Impact:** Every `Ctrl+Shift+D` (theme toggle) triggers a full
-`prefs_save()` which does `fopen("w")` + 3× `fprintf` + `fclose`. For a
-rapid theme toggle (e.g. user trying both themes), this is repeated disk
-I/O.
-
-**Fix:** Defer `prefs_save()` to a brief idle timeout, coalescing multiple
-toggles into one write.
-
-### M6 — config.mk uses -O2 but not -flto
-
-**File:** `config.mk:10`
-**Impact:** No link-time optimization. For a single-binary C99 project with
-many small translation units (`toile.c` → `downloads.c`), LTO can
-significantly reduce code size and improve I-cache behaviour.
-
-**Fix:** Add `-flto` to both `CFLAGS` and `LDFLAGS` (if the compiler
-supports it).
+- **Async I/O via idle queues** – `history_add`, `bookmarks_add/remove`,
+  `prefs_schedule_save` all defer disk writes. Flush on shutdown.
+- **Caching** – `find_data_file`, `load_home`, home page in scheme handler,
+  all cache results statically.
+- **Popover caching with dirty flags** – `bookmarks_take_changed` /
+  `history_take_changed` avoid rebuild when data hasn't changed.
+- **URL bar debounce** – 100 ms timeout avoids search on every keystroke.
+- **`g_list_prepend` + reverse** – used in `bookmarks_init`, `history_search`,
+  `history_recent`, `downloads_get_active`.
+- **Shared WebKitWebContext/Settings** – single cookie jar, disk cache,
+  settings object (P1, P5).
+- **Debounced prefs save** – `prefs_schedule_save` coalesces at 200 ms.
+- **Download throttling** – ≥1% fraction gate avoids excessive redraws.
 
 ---
 
-## Low
+## Quick reference
 
-### L1 — webview_clean_uri() allocates a new string even when no change is needed
-
-**File:** `src/webview.c:89-99`
-**Impact:** When the input already has a scheme, `g_strdup(input)` is called.
-If the user types a full `https://...` URL, this is a redundant allocation
-+ copy + free.
-
-**Fix:** Return the input pointer directly (add `const` annotation) and
-only allocate when prepending `https://`. Requires updating callers to not
-`g_free()` in the no-change path.
-
-### L2 — GtkListStore rebuilt from scratch on every URL keystroke
-
-**File:** `src/window.c:322-335`
-**Impact:** `gtk_list_store_clear()` + N× `gtk_list_store_append()`
-re-allocates the model on every keystroke. For small result sets (≤ 8) the
-cost is negligible, but the pattern is wasteful.
-
-**Fix:** Reuse store slots with `gtk_list_store_set()` when possible, or
-accept as-is — acceptable for ≤ 8 results.
-
-### L3 — No WebKit process model hint
-
-**File:** `src/webview.c` (entire)
-**Impact:** WebKit2GTK defaults to multi-process mode, which uses more
-memory but improves crash isolation. For a minimal browser targeting old
-hardware, explicit single-process mode could reduce memory pressure.
-
-**Fix:** Call `webkit_web_context_set_process_model()` if the target
-hardware is severely memory-constrained. Not recommended for general use.
-
-### L4 — homepage.html and style.css are not minified
-
-**File:** `data/homepage.html` (422 lines), `data/style.css` (431 lines)
-**Impact:** The homepage and CSS are served with full whitespace and
-comments. The homepage is loaded via `load_html()` (not from network) so
-the impact is minimal, but removing unnecessary whitespace could save
-a few microseconds of parsing.
-
-**Fix:** Optionally strip comments/whitespace at install time, or hardcode
-the homepage HTML as a C string in `webview.c` to eliminate the file read
-entirely (see C2).
-
----
-
-## Quick Wins (ordered by effort)
-
-| # | What | Effort | Impact |
-|---|------|--------|--------|
-| 1 | Cache homepage HTML in memory | 10 min | Eliminates disk read per new tab |
-| 2 | Cache `find_data_file()` result | 5 min | Saves symlink read + allocs per call |
-| 3 | Use `g_list_prepend` in bookmarks_init | 2 min | O(n²) → O(n) on start |
-| 4 | Add WebKit perf settings (cache model, no media) | 5 min | Faster page loads, less memory |
-| 5 | Defer bookmarks/history init to idle callback | 15 min | Visible startup speed improvement |
-| 6 | Buffer history_add() writes | 30 min | Eliminates disk I/O from navigation hot path |
-| 7 | Buffer bookmarks_persist() writes | 15 min | Eliminates disk I/O from bookmark hot path |
-| 8 | Cache popover widgets | 2 hr | Eliminates widget tree rebuild per open |
-| 9 | Debounce URL bar search | 15 min | Reduces searches per keystroke |
-| 10 | Store ToileTab pointer in WebKitWebView data | 5 min | O(1) tab lookup in title-changed |
-
----
-
-## Measurement guidance
-
-To quantify improvements before/after:
-
-```bash
-# Startup time (wall clock until window mapped)
-time ./toile &
-sleep 0.5 && kill %1
-
-# Page load (WebKit load-changed FINISHED)
-# Add g_print() in on_load_changed at WEBKIT_LOAD_FINISHED with
-# g_get_monotonic_time() delta
-
-# Popover rebuild cost
-# Add GTK_TRACE=1 or manually instrument window_bookmarks_show
-
-# File I/O calls per session
-strace -e trace=openat,read,write ./toile 2>&1 | wc -l
-```
-
----
-
-## Status (2026-05-09)
-
-Items **1–10 of Quick Wins** all landed, plus C1, C3, H2 from the body.
-The remaining body items (H1, M1, M2 are done; M4, M5, M6, L1–L4 are not)
-plus everything in `TODO.md` (P1–P11, mostly WebKit/Soup network config)
-are the next wave.
+| Ref | Severity | Area | Summary |
+|-----|----------|------|---------|
+| F1 | Critical | tabs.c | Use-after-free in favicon handler — **fixed** |
+| F2 | Critical | downloads.c | Dangling pointers in active_dl_list — **fixed** |
+| R1 | High | window.c | Labels show "..." due to missing width_chars |
+| R2 | High | adblock.c | Synchronous disk writes on add/remove |
+| R3 | Medium | prefs.c | Global static breaks multi-window |
+| R4 | Low | bookmarks.c | g_list_append instead of prepend |
+| R5 | Low | webview.c, scheme.c | Duplicate homepage cache |
+| R6 | Low | window.c | ToileWindow never freed |
+| R7 | Low | window.c | Popover destroyed mid-callback |
+| R8 | Low | data/style.css | Palette values mismatch docs |
+| R9 | Low | downloads.c | Counter can go negative |
+| R10 | Low | shortcuts.c | Escape doesn't close popovers |
+| R11 | Low | history.c | Synchronous write in history_clear |
+| R12 | Low | adblock.c | Missing shutdown function |

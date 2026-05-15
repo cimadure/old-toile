@@ -221,12 +221,13 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	                        tab, g_free);
 	g_object_set_data(G_OBJECT(wv), "toile-tab", tab);
 
-	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed),   tw);
-	g_signal_connect(wv, "notify::favicon", G_CALLBACK(on_favicon_changed), tab);
-	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),    tw);
-	g_signal_connect(wv, "decide-policy",  G_CALLBACK(on_decide_policy),   NULL);
-	g_signal_connect(wv, "create",         G_CALLBACK(on_create),          tw);
-	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),    tw);
+	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed),     tw);
+	g_signal_connect_object(wv, "notify::favicon",
+		G_CALLBACK(on_favicon_changed), G_OBJECT(tab->container), 0);
+	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),      tw);
+	g_signal_connect(wv, "decide-policy",  G_CALLBACK(on_decide_policy),     NULL);
+	g_signal_connect(wv, "create",         G_CALLBACK(on_create),            tw);
+	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),      tw);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -343,7 +344,9 @@ static gboolean on_decide_policy(WebKitWebView *wv,
 static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
 {
 	(void)ps;
-	ToileTab *tab = data;
+	GtkWidget *container = data;
+	ToileTab *tab = g_object_get_data(G_OBJECT(container), "toile-tab");
+	if (!tab) return;
 	cairo_surface_t *surface = webkit_web_view_get_favicon(wv);
 	if (!surface) {
 		gtk_image_clear(GTK_IMAGE(tab->favicon_img));

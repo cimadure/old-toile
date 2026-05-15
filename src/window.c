@@ -456,8 +456,8 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->btn_settings, "Settings (toile://admin)");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
-	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     64);
-	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 64);
+	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     58);
+	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 58);
 
 	g_signal_connect(tw->btn_back,   "clicked", G_CALLBACK(on_btn_back),        tw);
 	g_signal_connect(tw->btn_fwd,    "clicked", G_CALLBACK(on_btn_fwd),         tw);
@@ -473,6 +473,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_valign(tw->btn_settings, GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->urlbar,       GTK_ALIGN_CENTER);
 
+	/* All controls in a single centered block */
 	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 	gtk_widget_set_halign(controls, GTK_ALIGN_CENTER);
 
@@ -483,7 +484,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_box_pack_start(GTK_BOX(controls), tw->btn_bmarks,   FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(controls), tw->btn_settings, FALSE, FALSE, 0);
 
-	gtk_box_pack_start(GTK_BOX(bar), controls, TRUE, TRUE, 0);
+	gtk_box_pack_start(GTK_BOX(bar), controls, TRUE, FALSE, 0);
 
 	return bar;
 }

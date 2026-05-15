@@ -351,7 +351,8 @@ Current revision: **28** (Phase 2 complete + perf audit done)
 | 2 | Bookmarks, history+autocomplete, downloads, find-in-page, zoom, light theme | 15–21 |
 | 2+ | Homepage (toile://home), bookmark from right-click, path/URL fixes | 22–25 |
 | 2++ | F11 fullscreen, favicon tabs, smart URL/search, bug fixes, perf audit | 26–28 |
-| 3 | toile:// scheme, private mode, cookie policy, adblock | 29+ |
+| 3 | toile:// scheme, private mode, cookie policy, adblock | 29–34 |
+| — | 1.0 polish: toolbar centering, cosmetic fixes, docs | 35+ |
 
 ---
 
@@ -380,13 +381,12 @@ Current revision: **28** (Phase 2 complete + perf audit done)
 
 ---
 
-## Phase 3 — in progress
+## Phase 3 — complete
 
-See `PHASE3.md` for full spec (from Opus 4.7). Key items:
-- `src/scheme.c/.h` — `toile://` URI scheme handler (home, about, admin, cookies, history, bookmarks, downloads, blocklist)
-- `src/adblock.c/.h` — domain blocklist (`~/.config/toile/blocklist`)
-- Private/ephemeral mode (`Ctrl+Shift+N`) — separate context, no history/cookies
-- Cookie policy (all / same-origin / none) in prefs + toile://admin UI
+Toile:// URI scheme, private mode, cookie policy, adblock — all shipped.
+See `PHASE3.md` for the full spec.
+
+## Phase 4 — TazPanel integration (future)
 
 ## Out of scope
 

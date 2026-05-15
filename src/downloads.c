@@ -9,7 +9,8 @@
 #include "webview.h"
 #include "window.h"
 
-static int active_downloads = 0;
+static int    active_downloads = 0;
+static GList *active_dl_list  = NULL;  /* list of ToileDownloadInfo* */
 
 typedef struct {
 	GtkWidget      *row;
@@ -24,6 +25,15 @@ typedef struct {
 static void add_class(GtkWidget *w, const char *cls)
 {
 	gtk_style_context_add_class(gtk_widget_get_style_context(w), cls);
+}
+
+static void dl_remove_from_active(WebKitDownload *dl)
+{
+	ToileDownloadInfo *info = g_object_get_data(G_OBJECT(dl), "dl-info");
+	if (!info) return;
+	active_dl_list = g_list_remove(active_dl_list, info);
+	downloads_free_info(info);
+	g_object_set_data(G_OBJECT(dl), "dl-info", NULL);
 }
 
 static void check_hide_bar(ToileWindow *tw)
@@ -46,11 +56,13 @@ static void on_cancel_clicked(GtkButton *btn, gpointer data)
 	(void)btn;
 	DlRow *dr = data;
 	webkit_download_cancel(dr->dl);
+	dl_remove_from_active(dr->dl);
 	GtkWidget *dl_list = g_object_get_data(G_OBJECT(dr->tw->downloads_bar),
 	                                        "dl-list");
 	if (dl_list)
 		gtk_widget_destroy(dr->row);
-	active_downloads--;
+	if (active_downloads > 0)
+		active_downloads--;
 	check_hide_bar(dr->tw);
 }
 
@@ -65,6 +77,8 @@ static void on_received_data(WebKitDownload *dl, guint64 chunk, gpointer data)
 
 	if (total > 0) {
 		double f = (double)received / (double)total;
+		ToileDownloadInfo *info = g_object_get_data(G_OBJECT(dl), "dl-info");
+		if (info) info->fraction = f;
 		if (f - dr->last_fraction >= 0.01) {
 			dr->last_fraction = f;
 			gtk_progress_bar_set_fraction(
@@ -93,7 +107,9 @@ static void on_finished(WebKitDownload *dl, gpointer data)
 	(void)dl;
 	DlRow *dr = data;
 	gtk_label_set_text(GTK_LABEL(dr->status_label), "Done");
-	active_downloads--;
+	dl_remove_from_active(dl);
+	if (active_downloads > 0)
+		active_downloads--;
 	g_timeout_add_seconds(3, hide_bar_timeout, dr->tw);
 }
 
@@ -103,7 +119,9 @@ static void on_failed(WebKitDownload *dl, GError *error, gpointer data)
 	DlRow *dr = data;
 	gtk_label_set_text(GTK_LABEL(dr->status_label),
 	                   error ? error->message : "Failed");
-	active_downloads--;
+	dl_remove_from_active(dl);
+	if (active_downloads > 0)
+		active_downloads--;
 	g_timeout_add_seconds(3, hide_bar_timeout, dr->tw);
 }
 
@@ -114,6 +132,11 @@ static void on_created_destination(WebKitDownload *dl, const char *dest,
 	DlRow *dr = data;
 	char *base = g_path_get_basename(dest);
 	gtk_label_set_text(GTK_LABEL(dr->name_label), base);
+	ToileDownloadInfo *info = g_object_get_data(G_OBJECT(dl), "dl-info");
+	if (info) {
+		g_free(info->filename);
+		info->filename = g_strdup(base);
+	}
 	g_free(base);
 }
 
@@ -138,6 +161,14 @@ static DlRow *make_dl_row(ToileWindow *tw, WebKitDownload *dl)
 	DlRow *dr = g_new0(DlRow, 1);
 	dr->dl    = dl;
 	dr->tw    = tw;
+
+	/* Add to public info list — lifecycle managed by active_dl_list */
+	ToileDownloadInfo *info = g_new0(ToileDownloadInfo, 1);
+	info->filename  = NULL;
+	info->status    = g_strdup("downloading");
+	info->fraction  = 0.0;
+	g_object_set_data(G_OBJECT(dl), "dl-info", info);
+	active_dl_list = g_list_prepend(active_dl_list, info);
 
 	dr->row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	add_class(dr->row, "toile-dl-row");
@@ -200,4 +231,36 @@ void downloads_init(ToileWindow *tw)
 {
 	g_signal_connect(webview_context(), "download-started",
 	                 G_CALLBACK(on_download_started), tw);
+}
+
+/* ── Public API: snapshot of active downloads ─────────────────────── */
+
+GList *downloads_get_active(void)
+{
+	GList *result = NULL;
+	for (GList *l = active_dl_list; l; l = l->next) {
+		ToileDownloadInfo *src = l->data;
+		ToileDownloadInfo *cpy = g_new0(ToileDownloadInfo, 1);
+		cpy->filename  = g_strdup(src->filename);
+		cpy->status    = g_strdup(src->status);
+		cpy->fraction  = src->fraction;
+		result = g_list_prepend(result, cpy);
+	}
+	return g_list_reverse(result);
+}
+
+void downloads_shutdown(void)
+{
+	g_list_free_full(active_dl_list, downloads_free_info);
+	active_dl_list = NULL;
+	active_downloads = 0;
+}
+
+void downloads_free_info(gpointer info)
+{
+	ToileDownloadInfo *d = info;
+	if (!d) return;
+	g_free(d->filename);
+	g_free(d->status);
+	g_free(d);
 }

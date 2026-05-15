@@ -8,6 +8,7 @@
 #include "bookmarks.h"
 #include "history.h"
 #include "adblock.h"
+#include "downloads.h"
 
 int main(int argc, char *argv[])
 {
@@ -31,6 +32,7 @@ int main(int argc, char *argv[])
 
 	gtk_main();
 
+	downloads_shutdown();
 	bookmarks_shutdown();
 	history_shutdown();
 

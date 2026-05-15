@@ -9,6 +9,7 @@
 #include "bookmarks.h"
 #include "history.h"
 #include "adblock.h"
+#include "downloads.h"
 #include "prefs.h"
 #include "webview.h"
 #include "window.h"
@@ -90,6 +91,8 @@ static const char *PAGE_NAV =
 	"<a href='toile://admin'>Settings</a>"
 	"<a href='toile://bookmarks'>Bookmarks</a>"
 	"<a href='toile://history'>History</a>"
+	"<a href='toile://cookies'>Cookies</a>"
+	"<a href='toile://downloads'>Downloads</a>"
 	"<a href='toile://blocklist'>Blocklist</a>"
 	"</nav>";
 
@@ -415,6 +418,95 @@ static char *page_blocklist(GHashTable *params)
 	return g_string_free(body, FALSE);
 }
 
+/* ── toile://cookies ──────────────────────────────────────────────── */
+
+static char *page_cookies(GHashTable *params, ToileWindow *tw)
+{
+	/* handle clear action */
+	const char *action = g_hash_table_lookup(params, "action");
+	gboolean cleared = FALSE;
+	if (action && strcmp(action, "clear") == 0) {
+		WebKitWebsiteDataManager *dm =
+			webkit_web_context_get_website_data_manager(
+				tw->is_private
+					? tw->private_ctx
+					: webview_context());
+		webkit_website_data_manager_clear(dm,
+			WEBKIT_WEBSITE_DATA_COOKIES, 0, NULL, NULL, NULL);
+		cleared = TRUE;
+	}
+
+	const char *cp = tw->prefs.cookie_policy
+		? tw->prefs.cookie_policy : "same-origin";
+
+	return g_strdup_printf(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>Cookies — Toile</title>%s</head><body>%s<main>"
+		"<h1>Cookies</h1>"
+		"%s"
+		"<section>"
+		"<h2>Cookie policy</h2>"
+		"<table>"
+		"<tr><td>Current policy</td><td>%s</td></tr>"
+		"</table>"
+		"<p style='margin-top:8px;font-size:.88em;color:var(--muted)'>"
+		"Change policy on the "
+		"<a href='toile://admin'>Settings</a> page.</p>"
+		"</section>"
+		"<section>"
+		"<h2>Clear cookies</h2>"
+		"<p style='font-size:.88em;color:var(--muted);margin-bottom:12px'>"
+		"Remove all cookies stored by websites.</p>"
+		"<a href='toile://cookies?action=clear' "
+		"style='display:inline-block;padding:6px 16px;"
+		"background:var(--raised);border:1px solid var(--border);"
+		"border-radius:6px;color:var(--accent)'>Clear all cookies</a>"
+		"</section>"
+		"</main></body></html>",
+		PAGE_CSS, PAGE_NAV,
+		cleared ? "<div class='banner'>All cookies cleared.</div>" : "",
+		cp);
+}
+
+/* ── toile://downloads ────────────────────────────────────────────── */
+
+static char *page_downloads(void)
+{
+	GString *body = g_string_new(
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<title>Downloads — Toile</title>");
+	g_string_append(body, PAGE_CSS);
+	g_string_append(body, "</head><body>");
+	g_string_append(body, PAGE_NAV);
+	g_string_append(body, "<main><h1>Downloads</h1>"
+		"<table><tr><th>File</th><th>Status</th><th>Progress</th></tr>");
+
+	GList *list = downloads_get_active();
+	if (!list) {
+		g_string_append(body,
+			"<tr><td colspan='3' style='color:var(--muted)'>"
+			"No downloads.</td></tr>");
+	} else {
+		for (GList *l = list; l; l = l->next) {
+			ToileDownloadInfo *d = l->data;
+			char *name_e = g_markup_escape_text(
+				d->filename ? d->filename : "unknown", -1);
+			char *stat_e = g_markup_escape_text(
+				d->status ? d->status : "unknown", -1);
+			int pct = (int)(d->fraction * 100.0);
+			g_string_append_printf(body,
+				"<tr><td>%s</td><td>%s</td><td>%d%%</td></tr>",
+				name_e, stat_e, pct);
+			g_free(name_e);
+			g_free(stat_e);
+		}
+	}
+	g_list_free_full(list, downloads_free_info);
+
+	g_string_append(body, "</table></main></body></html>");
+	return g_string_free(body, FALSE);
+}
+
 /* ── Dispatcher ───────────────────────────────────────────────────── */
 
 static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
@@ -444,6 +536,10 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 		html = page_bookmarks();
 	else if (strcmp(host, "history") == 0)
 		html = page_history();
+	else if (strcmp(host, "cookies") == 0)
+		html = page_cookies(params, tw);
+	else if (strcmp(host, "downloads") == 0)
+		html = page_downloads();
 	else if (strcmp(host, "blocklist") == 0)
 		html = page_blocklist(params);
 	else

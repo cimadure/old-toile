@@ -19,12 +19,13 @@ Source: Opus 4.7 spec. Implementation order below.
 
 ## Status
 
-- [ ] scheme.c/h + toile://home migration + toile://about
-- [ ] toile://admin
-- [ ] cookie policy
-- [ ] toile://cookies
-- [ ] private mode
-- [ ] adblock + toile://blocklist
+- [x] scheme.c/h + toile://home migration + toile://about
+- [x] toile://admin
+- [x] cookie policy
+- [x] toile://cookies
+- [x] private mode
+- [x] adblock + toile://blocklist
+- [x] toile://downloads
 
 ## Notes
 
