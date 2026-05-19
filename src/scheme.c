@@ -243,7 +243,9 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 	}
 
 	v = g_hash_table_lookup(params, "action");
-	if (v && strcmp(v, "clear_cookies") == 0) {
+	const char *confirm = g_hash_table_lookup(params, "confirm");
+	if (v && strcmp(v, "clear_cookies") == 0 &&
+	    confirm && strcmp(confirm, "1") == 0) {
 		WebKitWebsiteDataManager *dm =
 			webkit_web_context_get_website_data_manager(
 				tw->is_private
@@ -308,7 +310,7 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		"<option value='none' %s>Refuse all</option>"
 		"</select>"
 		"<p style='margin-top:12px;font-size:.88em;color:var(--muted)'>"
-		"<a href='toile://admin?action=clear_cookies'>"
+		"<a href='toile://admin?action=clear_cookies&confirm=1'>"
 		"Clear all cookies</a></p>"
 		"</section>"
 		"<br><input type='submit' value='Save settings'>"
@@ -360,11 +362,11 @@ static char *page_bookmarks(void)
 static char *page_history(GHashTable *params)
 {
 	const char *action = params ? g_hash_table_lookup(params, "action") : NULL;
-	gboolean cleared = action && strcmp(action, "clear") == 0;
-	if (cleared) {
+	const char *confirm = params ? g_hash_table_lookup(params, "confirm") : NULL;
+	gboolean cleared = action && strcmp(action, "clear") == 0 &&
+	                   confirm && strcmp(confirm, "1") == 0;
+	if (cleared)
 		history_clear();
-		cleared = TRUE;
-	}
 
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
@@ -380,7 +382,7 @@ static char *page_history(GHashTable *params)
 
 	g_string_append(body,
 		"<div class='row' style='margin-bottom:20px'>"
-		"<a href='toile://history?action=clear' "
+		"<a href='toile://history?action=clear&confirm=1' "
 		"style='display:inline-block;padding:6px 16px;"
 		"background:var(--raised);border:1px solid var(--border);"
 		"border-radius:6px;color:var(--accent)'>Clean History</a>"
@@ -412,8 +414,10 @@ static char *page_blocklist(GHashTable *params)
 	/* handle add/remove actions */
 	const char *add = g_hash_table_lookup(params, "add");
 	const char *del = g_hash_table_lookup(params, "del");
+	const char *confirm = g_hash_table_lookup(params, "confirm");
 	if (add && *add) adblock_add(add);
-	if (del && *del) adblock_remove(del);
+	if (del && *del && confirm && strcmp(confirm, "1") == 0)
+		adblock_remove(del);
 
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
@@ -437,7 +441,7 @@ static char *page_blocklist(GHashTable *params)
 		char *d_u = g_uri_escape_string(d, NULL, FALSE);
 		g_string_append_printf(body,
 			"<tr><td>%s</td>"
-			"<td><a href='toile://blocklist?del=%s'>Remove</a></td></tr>",
+			"<td><a href='toile://blocklist?del=%s&confirm=1'>Remove</a></td></tr>",
 			d_e, d_u);
 		g_free(d_e);
 		g_free(d_u);
