@@ -83,6 +83,15 @@ static const char *PAGE_CSS =
 	"padding:10px 14px;font-size:.88em;color:#cc6a6a;margin-bottom:20px}"
 	"</style>";
 
+static const char *PAGE_CSP =
+	"<meta http-equiv='Content-Security-Policy' "
+	"content=\"default-src 'none'; "
+	"style-src 'unsafe-inline'; "
+	"img-src data:; "
+	"script-src 'none'; "
+	"frame-src 'none'; "
+	"object-src 'none';\">";
+
 static const char *PAGE_NAV =
 	"<nav>"
 	"<span class='brand'>Toile</span>"
@@ -135,7 +144,7 @@ static char *page_home(void)
 static char *page_about(void)
 {
 	return g_strdup_printf(
-		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>%s"
 		"<title>About — Toile</title>%s</head><body>%s<main>"
 		"<h1>Toile</h1>"
 		"<p style='color:var(--muted);margin-bottom:28px'>"
@@ -167,7 +176,7 @@ static char *page_about(void)
 		"</table>"
 		"</section>"
 		"</main></body></html>",
-		PAGE_CSS, PAGE_NAV);
+		PAGE_CSP, PAGE_CSS, PAGE_NAV);
 }
 
 /* ── toile://admin ────────────────────────────────────────────────── */
@@ -280,7 +289,7 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 	char *search_e = escape_attr(prefs->search_url ? prefs->search_url : "https://duckduckgo.com/?q=");
 
 	char *html = g_strdup_printf(
-		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+		"<!DOCTYPE html><html><head><meta charset='UTF-8'>%s"
 		"<title>Settings — Toile</title>%s</head><body>%s<main>"
 		"<h1>Settings</h1>"
 		"%s"
@@ -316,7 +325,7 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		"<br><input type='submit' value='Save settings'>"
 		"</form>"
 		"</main></body></html>",
-		PAGE_CSS, PAGE_NAV,
+		PAGE_CSP, PAGE_CSS, PAGE_NAV,
 		saved ? "<div class='banner'>Settings saved.</div>" : "",
 		sel_dark, sel_light,
 		home_e, search_e,
@@ -334,6 +343,7 @@ static char *page_bookmarks(void)
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>Bookmarks — Toile</title>");
+	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
 	g_string_append(body, PAGE_NAV);
@@ -371,6 +381,7 @@ static char *page_history(GHashTable *params)
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>History — Toile</title>");
+	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
 	g_string_append(body, PAGE_NAV);
@@ -422,6 +433,7 @@ static char *page_blocklist(GHashTable *params)
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>Blocklist — Toile</title>");
+	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
 	g_string_append(body, PAGE_NAV);
@@ -458,6 +470,7 @@ static char *page_downloads(void)
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>Downloads — Toile</title>");
+	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
 	g_string_append(body, PAGE_NAV);
