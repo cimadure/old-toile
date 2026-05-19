@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "adblock.h"
@@ -82,8 +83,18 @@ gboolean adblock_should_block(const char *uri)
 static void persist(void)
 {
 	const char *path = blocklist_path();
-	FILE *f = fopen(path, "w");
-	if (!f) return;
+	char *tmp = g_strdup_printf("%s.XXXXXX", path);
+	int fd = g_mkstemp(tmp);
+	if (fd < 0) {
+		g_free(tmp);
+		return;
+	}
+	FILE *f = fdopen(fd, "w");
+	if (!f) {
+		close(fd); g_unlink(tmp);
+		g_free(tmp);
+		return;
+	}
 	fprintf(f, "# Toile blocklist — one domain per line, # = comment\n");
 	GHashTableIter it;
 	gpointer key;
@@ -91,7 +102,9 @@ static void persist(void)
 	while (g_hash_table_iter_next(&it, &key, NULL))
 		fprintf(f, "%s\n", (char *)key);
 	fclose(f);
-	chmod(path, 0600);
+	chmod(tmp, 0600);
+	g_rename(tmp, path);
+	g_free(tmp);
 }
 
 static gboolean persist_idle(gpointer data)

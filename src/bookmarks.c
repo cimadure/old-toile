@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "bookmarks.h"
@@ -33,10 +34,18 @@ static void bookmarks_flush(void)
 	g_mkdir_with_parents(dir, 0700);
 	g_free(dir);
 
-	FILE *f = fopen(path, "w");
+	char *tmp = g_strdup_printf("%s.XXXXXX", path);
+	int fd = g_mkstemp(tmp);
+	if (fd < 0) {
+		g_warning("bookmarks: cannot create temp file");
+		g_free(tmp); g_free(path);
+		return;
+	}
+	FILE *f = fdopen(fd, "w");
 	if (!f) {
-		g_free(path);
-		g_warning("bookmarks: cannot write bookmarks file");
+		close(fd); g_unlink(tmp);
+		g_warning("bookmarks: cannot open temp file");
+		g_free(tmp); g_free(path);
 		return;
 	}
 	for (GList *l = bm_list; l; l = l->next) {
@@ -44,8 +53,9 @@ static void bookmarks_flush(void)
 		fprintf(f, "%s\t%s\n", b->url, b->title ? b->title : "");
 	}
 	fclose(f);
-	chmod(path, 0600);
-	g_free(path);
+	chmod(tmp, 0600);
+	g_rename(tmp, path);
+	g_free(tmp); g_free(path);
 }
 
 static gboolean bookmarks_flush_idle(gpointer data)

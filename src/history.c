@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "history.h"
@@ -44,16 +45,40 @@ static void hist_flush(void)
 	if (!hist_write_queue || g_queue_is_empty(hist_write_queue))
 		return;
 
-	FILE *f = fopen(path, "a");
-	if (f) {
-		char *line;
-		while ((line = g_queue_pop_head(hist_write_queue))) {
-			fputs(line, f);
-			g_free(line);
-		}
-		fclose(f);
-		chmod(path, 0600);
+	/* Atomic append via temp file + rename */
+	char *tmp = g_strdup_printf("%s.XXXXXX", path);
+	int fd = g_mkstemp(tmp);
+	if (fd < 0) {
+		g_free(tmp);
+		return;
 	}
+	FILE *f = fdopen(fd, "w");
+	if (!f) {
+		close(fd); g_unlink(tmp);
+		g_free(tmp);
+		return;
+	}
+
+	/* copy existing content */
+	FILE *old = fopen(path, "r");
+	if (old) {
+		char buf[4096];
+		size_t n;
+		while ((n = fread(buf, 1, sizeof(buf), old)) > 0)
+			fwrite(buf, 1, n, f);
+		fclose(old);
+	}
+
+	/* append queued lines */
+	char *line;
+	while ((line = g_queue_pop_head(hist_write_queue))) {
+		fputs(line, f);
+		g_free(line);
+	}
+	fclose(f);
+	chmod(tmp, 0600);
+	g_rename(tmp, path);
+	g_free(tmp);
 }
 
 static gboolean hist_flush_idle(gpointer data)
