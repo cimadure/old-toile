@@ -69,8 +69,8 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			return TRUE;
 
 		case GDK_KEY_d:
-			/* Ctrl+D: bookmark current page */
-			if (wv) {
+			/* Ctrl+D: bookmark current page (skip in private mode) */
+			if (wv && !tw->is_private) {
 				const char *uri   = webkit_web_view_get_uri(wv);
 				const char *title = webkit_web_view_get_title(wv);
 				if (uri)

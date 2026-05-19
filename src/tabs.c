@@ -439,6 +439,8 @@ static void on_bmark_activate(GSimpleAction *act, GVariant *param, gpointer data
 {
 	(void)act; (void)param;
 	ToileWindow *tw = data;
+	if (tw->is_private)
+		return;
 	WebKitWebView *wv = tabs_current_wv(tw);
 	if (!wv) return;
 	const char *uri   = webkit_web_view_get_uri(wv);
