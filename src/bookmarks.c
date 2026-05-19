@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "bookmarks.h"
@@ -29,12 +30,12 @@ static void bookmarks_flush(void)
 {
 	char *path = bookmarks_path();
 	char *dir  = g_path_get_dirname(path);
-	g_mkdir_with_parents(dir, 0755);
+	g_mkdir_with_parents(dir, 0700);
 	g_free(dir);
 
 	FILE *f = fopen(path, "w");
-	g_free(path);
 	if (!f) {
+		g_free(path);
 		g_warning("bookmarks: cannot write bookmarks file");
 		return;
 	}
@@ -43,6 +44,8 @@ static void bookmarks_flush(void)
 		fprintf(f, "%s\t%s\n", b->url, b->title ? b->title : "");
 	}
 	fclose(f);
+	chmod(path, 0600);
+	g_free(path);
 }
 
 static gboolean bookmarks_flush_idle(gpointer data)

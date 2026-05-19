@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "history.h"
@@ -28,12 +29,15 @@ static void hist_flush(void)
 {
 	const char *path = history_path();
 	char *dir = g_path_get_dirname(path);
-	g_mkdir_with_parents(dir, 0755);
+	g_mkdir_with_parents(dir, 0700);
 	g_free(dir);
 
 	if (hist_pending_clear) {
 		FILE *f = fopen(path, "w");
-		if (f) fclose(f);
+		if (f) {
+			fclose(f);
+			chmod(path, 0600);
+		}
 		hist_pending_clear = FALSE;
 	}
 
@@ -48,6 +52,7 @@ static void hist_flush(void)
 			g_free(line);
 		}
 		fclose(f);
+		chmod(path, 0600);
 	}
 }
 

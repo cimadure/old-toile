@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "prefs.h"
@@ -75,13 +76,13 @@ void prefs_load(ToilePrefs *p)
 void prefs_save(ToilePrefs *p)
 {
 	char *dir  = g_build_filename(g_get_home_dir(), ".config", "toile", NULL);
-	g_mkdir_with_parents(dir, 0755);
+	g_mkdir_with_parents(dir, 0700);
 	char *path = g_build_filename(dir, "toilerc", NULL);
 	g_free(dir);
 
 	FILE *f = fopen(path, "w");
-	g_free(path);
 	if (!f) {
+		g_free(path);
 		g_warning("prefs: cannot write toilerc");
 		return;
 	}
@@ -98,6 +99,8 @@ void prefs_save(ToilePrefs *p)
 	fprintf(f, "win_height = %d\n", p->win_height ? p->win_height : WIN_HEIGHT);
 	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
 	fclose(f);
+	chmod(path, 0600);
+	g_free(path);
 }
 
 /* ── Debounced save (coalesces rapid theme toggles) ────────────── */

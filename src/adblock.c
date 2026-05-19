@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include "adblock.h"
@@ -29,7 +30,7 @@ void adblock_init(void)
 	if (!f) {
 		/* create empty file */
 		char *dir = g_build_filename(g_get_home_dir(), ".config", "toile", NULL);
-		g_mkdir_with_parents(dir, 0755);
+		g_mkdir_with_parents(dir, 0700);
 		g_free(dir);
 		f = fopen(path, "w");
 		if (f)
@@ -90,6 +91,7 @@ static void persist(void)
 	while (g_hash_table_iter_next(&it, &key, NULL))
 		fprintf(f, "%s\n", (char *)key);
 	fclose(f);
+	chmod(path, 0600);
 }
 
 static gboolean persist_idle(gpointer data)
