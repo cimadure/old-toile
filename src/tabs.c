@@ -460,15 +460,16 @@ static void on_newtab_activate(GSimpleAction *act, GVariant *param,
 		tabs_new_tab(tw, uri);
 }
 
-/* GAction activate: open a link in a new window. */
+/* GAction activate: open a link in a new window.
+ * If triggered from a private window, open a private window. */
 static void on_newwin_activate(GSimpleAction *act, GVariant *param,
                                 gpointer data)
 {
 	(void)act;
-	(void)data;
+	ToileWindow *tw = data;
 	const char *uri = g_variant_get_string(param, NULL);
 	if (!uri) return;
-	ToileWindow *new_tw = window_new();
+	ToileWindow *new_tw = tw && tw->is_private ? window_new_private() : window_new();
 	tabs_new_tab(new_tw, uri);
 }
 
@@ -523,7 +524,7 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 				"new-win", G_VARIANT_TYPE_STRING);
 			g_simple_action_set_enabled(nw, TRUE);
 			g_signal_connect(nw, "activate",
-				G_CALLBACK(on_newwin_activate), NULL);
+				G_CALLBACK(on_newwin_activate), tw);
 
 			webkit_context_menu_append(menu,
 				webkit_context_menu_item_new_from_gaction(
