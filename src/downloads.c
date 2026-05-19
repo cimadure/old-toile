@@ -150,9 +150,22 @@ static gboolean on_decide_destination(WebKitDownload *dl,
 
 	g_mkdir_with_parents(dl_dir, 0755);
 
-	char *dest = g_build_filename(dl_dir, suggested, NULL);
+	/* Force a safe basename — strip any path traversal */
+	char *base = g_path_get_basename(suggested ? suggested : "");
+	if (!base || *base == '\0' || strcmp(base, ".") == 0 ||
+	    strcmp(base, "..") == 0) {
+		g_free(base);
+		base = g_strdup("download");
+	}
+	for (char *p = base; *p; p++) {
+		if (*p == '/' || *p == '\\')
+			*p = '_';
+	}
+
+	char *dest = g_build_filename(dl_dir, base, NULL);
 	webkit_download_set_destination(dl, dest);
 	g_free(dest);
+	g_free(base);
 	return TRUE;
 }
 
