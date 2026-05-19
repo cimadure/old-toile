@@ -9,6 +9,8 @@
 #include <glib/gstdio.h>
 #include "adblock.h"
 
+#define ADBLOCK_MAX 5000
+
 static GHashTable *blocked      = NULL;  /* exact domain → NULL */
 static char       *list_path    = NULL;
 static guint       adblock_flush_id = 0;
@@ -39,11 +41,18 @@ void adblock_init(void)
 		return;
 	}
 	char line[256];
+	int count = 0;
 	while (fgets(line, sizeof(line), f)) {
 		char *s = g_strstrip(line);
 		if (*s == '#' || *s == '\0')
 			continue;
+		if (count >= ADBLOCK_MAX) {
+			g_warning("adblock: blocklist exceeds %d entries, truncating",
+			          ADBLOCK_MAX);
+			break;
+		}
 		g_hash_table_add(blocked, g_strdup(s));
+		count++;
 	}
 	fclose(f);
 }
@@ -126,6 +135,11 @@ static void schedule_persist(void)
 void adblock_add(const char *domain)
 {
 	if (!domain || !*domain) return;
+	if (g_hash_table_size(blocked) >= ADBLOCK_MAX) {
+		g_warning("adblock: blocklist full (%d entries), cannot add '%s'",
+		          ADBLOCK_MAX, domain);
+		return;
+	}
 	char *d = g_strstrip(g_strdup(domain));
 	if (g_hash_table_add(blocked, d))
 		schedule_persist();
