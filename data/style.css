@@ -316,6 +316,41 @@ popover.toile-popover {
     background-color: #1a1a1a;
 }
 
+/* ── Context menu (WebKit right-click) ──────────────────────── */
+menu {
+    background-color: #111111;
+    color: #e8e8e8;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    padding: 4px 0;
+}
+
+menuitem {
+    background-color: transparent;
+    color: #e8e8e8;
+    padding: 5px 16px;
+    min-height: 26px;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+menuitem:hover,
+menuitem:selected {
+    background-color: #1e1612;
+    background-image: none;
+    box-shadow: none;
+    color: #b8906a;
+}
+
+menuitem:disabled {
+    color: #444444;
+}
+
+separator {
+    background-color: #2a2a2a;
+    min-height: 1px;
+    margin: 4px 12px;
+}
+
 /* ── URL bar completion popup (GtkEntryCompletion treeview) ──── */
 treeview {
     background-color: #111111;
@@ -384,6 +419,12 @@ entry.toile-find-entry selection {
 window.toile-window.private box.toile-toolbar,
 window.toile-window.private notebook > header {
     background-color: #1a0e08;
+    border-bottom: none;
+}
+
+window.toile-window.light.private box.toile-toolbar,
+window.toile-window.light.private notebook > header {
+    background-color: #f5e8e0;
     border-bottom: none;
 }
 
@@ -489,6 +530,26 @@ window.toile-window.light entry.toile-find-entry:focus {
 
 window.toile-window.light .toile-find-count {
     color: #606060;
+}
+
+window.toile-window.light menu {
+    background-color: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #e0e0d8;
+}
+
+window.toile-window.light menuitem {
+    color: #1a1a1a;
+}
+
+window.toile-window.light menuitem:hover,
+window.toile-window.light menuitem:selected {
+    background-color: #f0ede8;
+    color: #8a5030;
+}
+
+window.toile-window.light separator {
+    background-color: #e0e0d8;
 }
 
 window.toile-window.light popover.toile-popover,
