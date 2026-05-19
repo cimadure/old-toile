@@ -146,7 +146,8 @@ void history_init(void)
 
 void history_add(const char *url, const char *title)
 {
-	if (!url || g_str_has_prefix(url, "about:"))
+	if (!url || g_str_has_prefix(url, "about:") ||
+	    g_str_has_prefix(url, "toile://"))
 		return;
 
 	ToileHistEntry *e = g_new0(ToileHistEntry, 1);
