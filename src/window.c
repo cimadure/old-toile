@@ -469,7 +469,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->btn_private,  "Private window (Ctrl+Shift+N)");
 	gtk_widget_set_tooltip_text(tw->btn_settings, "Settings (toile://admin)");
 
-	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Enter URL…");
+	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Search or URL…");
 	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     58);
 	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 58);
 
@@ -513,8 +513,12 @@ void window_sync_tab(ToileWindow *tw)
 		return;
 
 	const char *uri = webkit_web_view_get_uri(wv);
-	if (uri)
-		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+	if (uri) {
+		if (strcmp(uri, "toile://home") == 0)
+			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
+		else
+			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+	}
 
 	gtk_widget_set_sensitive(tw->btn_back,
 	                         webkit_web_view_can_go_back(wv));

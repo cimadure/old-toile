@@ -66,7 +66,10 @@ static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
 		return;
 
 	const char *uri = webkit_web_view_get_uri(tab->wv);
-	gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri ? uri : "");
+	if (uri && strcmp(uri, "toile://home") == 0)
+		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
+	else
+		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri ? uri : "");
 
 	gtk_widget_set_sensitive(tw->btn_back,
 	                         webkit_web_view_can_go_back(tab->wv));
@@ -403,8 +406,12 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event,
 		return;
 
 	const char *uri = webkit_web_view_get_uri(wv);
-	if (uri)
-		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+	if (uri) {
+		if (strcmp(uri, "toile://home") == 0)
+			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
+		else
+			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+	}
 
 	/* Refresh back/forward sensitivity once navigation completes */
 	if (event == WEBKIT_LOAD_FINISHED) {
