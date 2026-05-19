@@ -113,6 +113,13 @@ static void finish_error(WebKitURISchemeRequest *req, const char *msg)
 	g_error_free(err);
 }
 
+/* Quick HTML-attribute escaper. Reuses g_markup_escape_text which is
+ * enough for attribute values inside single quotes. */
+static char *escape_attr(const char *s)
+{
+	return g_markup_escape_text(s ? s : "", -1);
+}
+
 /* ── toile://home ─────────────────────────────────────────────────── */
 
 static char *page_home(void)
@@ -267,7 +274,10 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 	char *sel_same  = strcmp(cp, "same-origin") == 0 ? "selected" : "";
 	char *sel_none  = strcmp(cp, "none")        == 0 ? "selected" : "";
 
-	return g_strdup_printf(
+	char *home_e   = escape_attr(prefs->home_url   ? prefs->home_url   : "toile://home");
+	char *search_e = escape_attr(prefs->search_url ? prefs->search_url : "https://duckduckgo.com/?q=");
+
+	char *html = g_strdup_printf(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
 		"<title>Settings — Toile</title>%s</head><body>%s<main>"
 		"<h1>Settings</h1>"
@@ -307,9 +317,12 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		PAGE_CSS, PAGE_NAV,
 		saved ? "<div class='banner'>Settings saved.</div>" : "",
 		sel_dark, sel_light,
-		prefs->home_url   ? prefs->home_url   : "toile://home",
-		prefs->search_url ? prefs->search_url : "https://duckduckgo.com/?q=",
+		home_e, search_e,
 		sel_all, sel_same, sel_none);
+
+	g_free(home_e);
+	g_free(search_e);
+	return html;
 }
 
 /* ── toile://bookmarks ────────────────────────────────────────────── */
