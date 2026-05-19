@@ -208,6 +208,11 @@ installed prefix at runtime (webview.c, window.c) use:
 #endif
 ```
 
+### 8. Compilation hardening
+`config.mk` also passes `-fstack-protector-strong -D_FORTIFY_SOURCE=2
+-Wformat -Wformat-security` in CFLAGS and `-Wl,-z,relro,-z,now` in LDFLAGS.
+Do not remove these — they are part of the security posture.
+
 ---
 
 ## Performance patterns already in place
