@@ -207,6 +207,18 @@ static GHashTable *parse_query(const char *query)
 	return t;
 }
 
+static gboolean is_safe_url(const char *url)
+{
+	if (!url || *url == '\0')
+		return FALSE;
+	if (g_str_has_prefix(url, "http://")  ||
+	    g_str_has_prefix(url, "https://") ||
+	    g_str_has_prefix(url, "toile://") ||
+	    g_str_has_prefix(url, "about:"))
+		return TRUE;
+	return FALSE;
+}
+
 static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 {
 	ToilePrefs *prefs = &tw->prefs;
@@ -231,13 +243,13 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 		changed = TRUE;
 	}
 	v = g_hash_table_lookup(params, "home_url");
-	if (v && *v) {
+	if (v && *v && is_safe_url(v)) {
 		g_free(prefs->home_url);
 		prefs->home_url = g_strdup(v);
 		changed = TRUE;
 	}
 	v = g_hash_table_lookup(params, "search_url");
-	if (v && *v) {
+	if (v && *v && is_safe_url(v)) {
 		g_free(prefs->search_url);
 		prefs->search_url = g_strdup(v);
 		webview_set_search_url(prefs->search_url);
