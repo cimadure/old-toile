@@ -235,7 +235,7 @@ void history_shutdown(void)
 	hist_pending_clear = FALSE;
 	hist_flush();
 	if (hist_write_queue) {
-		g_queue_free(hist_write_queue);
+		g_queue_free_full(hist_write_queue, g_free);
 		hist_write_queue = NULL;
 	}
 	g_list_free_full(hist_list, hist_entry_free);
