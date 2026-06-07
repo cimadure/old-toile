@@ -140,6 +140,17 @@ static void on_created_destination(WebKitDownload *dl, const char *dest,
 	g_free(base);
 }
 
+static void on_dl_row_destroy(gpointer data, GObject *dead_row)
+{
+	(void)dead_row;
+	DlRow *dr = data;
+	if (dr->dl) {
+		g_signal_handlers_disconnect_by_data(dr->dl, dr);
+		dr->dl = NULL;
+	}
+	dr->tw = NULL;
+}
+
 static gboolean on_decide_destination(WebKitDownload *dl,
                                       const char *suggested, gpointer data)
 {
@@ -213,7 +224,8 @@ static DlRow *make_dl_row(ToileWindow *tw, WebKitDownload *dl)
 	g_signal_connect(dl, "created-destination",
 	                 G_CALLBACK(on_created_destination), dr);
 
-	/* Free dr when row is destroyed */
+	/* Disconnect download signals before dr is freed */
+	g_object_weak_ref(G_OBJECT(dr->row), on_dl_row_destroy, dr);
 	g_object_set_data_full(G_OBJECT(dr->row), "dl-row-data", dr, g_free);
 	return dr;
 }
