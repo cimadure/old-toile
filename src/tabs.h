@@ -11,12 +11,12 @@ typedef struct _ToileWindow ToileWindow;
 
 /* One browser tab: outer container (GtkBox), scroll, webview, find bar. */
 typedef struct {
+	ToileWindow   *tw;          /* owning window (back-pointer) */
 	GtkWidget     *container;   /* GtkBox: scroll + find_bar */
 	GtkWidget     *scroll;      /* GtkScrolledWindow */
 	WebKitWebView *wv;
 	GtkWidget     *find_bar;
 	GtkWidget     *find_entry;
-	GtkWidget     *favicon_img; /* 16×16 favicon shown in the tab label */
 } ToileTab;
 
 /* Attaches an already-created webview+scroll into a new tab (no load).
@@ -29,6 +29,9 @@ ToileTab *tabs_new_tab(ToileWindow *tw, const char *uri);
 
 /* Closes the current tab; if it was the last tab, destroys the window. */
 void tabs_close_current(ToileWindow *tw);
+
+/* Closes a specific tab; if it was the last tab, destroys the window. */
+void tabs_close_tab(ToileWindow *tw, ToileTab *tab);
 
 /* Returns the ToileTab for the currently visible notebook page. */
 ToileTab *tabs_current(ToileWindow *tw);

@@ -13,8 +13,8 @@
 #include "adblock.h"
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
-static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data);
 static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event, gpointer data);
+static gboolean on_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data);
 static gboolean on_decide_policy(WebKitWebView *wv, WebKitPolicyDecision *decision,
                                  WebKitPolicyDecisionType type, gpointer data);
 static WebKitWebView *on_create(WebKitWebView *wv,
@@ -22,16 +22,28 @@ static WebKitWebView *on_create(WebKitWebView *wv,
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
                                 GdkEvent *event, WebKitHitTestResult *hit,
                                 gpointer data);
+static void on_mouse_target_changed(WebKitWebView *wv, WebKitHitTestResult *hit,
+                                    guint modifiers, gpointer data);
 
 static void tab_add_class(GtkWidget *w, const char *cls)
 {
 	gtk_style_context_add_class(gtk_widget_get_style_context(w), cls);
 }
 
+/* Close-button handler: closes the tab the × belongs to — NOT the active one.
+ * (tabs_close_current would always remove the visible page, so clicking the ×
+ *  on an inactive tab used to close the active tab instead.) */
+static void on_tab_close_clicked(GtkButton *btn, gpointer data)
+{
+	(void)btn;
+	ToileTab *tab = data;
+	tabs_close_tab(tab->tw, tab);
+}
+
 static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
+	(void)tw;
 	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-	tab->favicon_img = gtk_image_new();
 	GtkWidget *label = gtk_label_new("New Tab");
 	GtkWidget *btn   = gtk_button_new_with_label("×");
 
@@ -40,17 +52,16 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 
 	gtk_button_set_relief(GTK_BUTTON(btn), GTK_RELIEF_NONE);
 	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
-	gtk_label_set_width_chars(GTK_LABEL(label), 10);
-	gtk_label_set_max_width_chars(GTK_LABEL(label), 22);
+	gtk_label_set_width_chars(GTK_LABEL(label), 16);
+	gtk_label_set_max_width_chars(GTK_LABEL(label), 30);
 
-	gtk_box_pack_start(GTK_BOX(box), tab->favicon_img, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(box), label,            TRUE,  TRUE,  0);
-	gtk_box_pack_start(GTK_BOX(box), btn,              FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), label, TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(box), btn,   FALSE, FALSE, 0);
 	gtk_widget_show_all(box);
 
 	g_object_set_data(G_OBJECT(tab->container), "tab-label", label);
-	g_signal_connect_swapped(btn, "clicked",
-	                         G_CALLBACK(tabs_close_current), tw);
+	g_signal_connect(btn, "clicked",
+	                 G_CALLBACK(on_tab_close_clicked), tab);
 	return box;
 }
 
@@ -66,10 +77,13 @@ static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
 		return;
 
 	const char *uri = webkit_web_view_get_uri(tab->wv);
-	if (uri && strcmp(uri, "toile://home") == 0)
+	if (uri && strcmp(uri, "toile://home") == 0) {
 		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
-	else
-		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri ? uri : "");
+	} else {
+		char *disp = webview_display_uri(uri);
+		gtk_entry_set_text(GTK_ENTRY(tw->urlbar), disp);
+		g_free(disp);
+	}
 
 	gtk_widget_set_sensitive(tw->btn_back,
 	                         webkit_web_view_can_go_back(tab->wv));
@@ -207,6 +221,7 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
                               WebKitWebView *wv)
 {
 	ToileTab *tab  = g_new0(ToileTab, 1);
+	tab->tw        = tw;
 	tab->scroll    = scroll;
 	tab->wv        = wv;
 
@@ -225,12 +240,13 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 	g_object_set_data(G_OBJECT(wv), "toile-tab", tab);
 
 	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed),     tw);
-	g_signal_connect_object(wv, "notify::favicon",
-		G_CALLBACK(on_favicon_changed), G_OBJECT(tab->container), 0);
 	g_signal_connect(wv, "load-changed",   G_CALLBACK(on_load_changed),      tw);
+	g_signal_connect(wv, "scroll-event",   G_CALLBACK(on_scroll),            NULL);
 	g_signal_connect(wv, "decide-policy",  G_CALLBACK(on_decide_policy),     NULL);
 	g_signal_connect(wv, "create",         G_CALLBACK(on_create),            tw);
 	g_signal_connect(wv, "context-menu",   G_CALLBACK(on_context_menu),      tw);
+	g_signal_connect(wv, "mouse-target-changed",
+		G_CALLBACK(on_mouse_target_changed), NULL);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(tw->notebook),
 	                         tab->container, label_box);
@@ -272,6 +288,21 @@ void tabs_close_current(ToileWindow *tw)
 	gtk_notebook_remove_page(GTK_NOTEBOOK(tw->notebook), cur);
 }
 
+void tabs_close_tab(ToileWindow *tw, ToileTab *tab)
+{
+	if (!tab)
+		return;
+	int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(tw->notebook));
+	if (n <= 1) {
+		gtk_widget_destroy(tw->window);
+		return;
+	}
+	int idx = gtk_notebook_page_num(GTK_NOTEBOOK(tw->notebook),
+	                                tab->container);
+	if (idx >= 0)
+		gtk_notebook_remove_page(GTK_NOTEBOOK(tw->notebook), idx);
+}
+
 ToileTab *tabs_current(ToileWindow *tw)
 {
 	int cur = gtk_notebook_get_current_page(GTK_NOTEBOOK(tw->notebook));
@@ -310,6 +341,41 @@ void tabs_close_find(ToileWindow *tw)
 
 /* --- WebKit signal handlers --------------------------------------------- */
 
+/* Hovering a link → speculatively resolve its host's DNS so the connection
+ * is warm by the time the user clicks. Mirrors Brave/Chrome preconnect.
+ * Deduplicated per-view to avoid re-resolving the same host repeatedly. */
+static void on_mouse_target_changed(WebKitWebView *wv, WebKitHitTestResult *hit,
+                                    guint modifiers, gpointer data)
+{
+	(void)modifiers; (void)data;
+	if (!hit || !webkit_hit_test_result_context_is_link(hit))
+		return;
+	const char *uri = webkit_hit_test_result_get_link_uri(hit);
+	if (!uri)
+		return;
+
+	const char *p = strstr(uri, "://");
+	if (!p)
+		return;            /* mailto:, javascript:, fragments… */
+	p += 3;
+	const char *end = p;
+	while (*end && *end != '/' && *end != ':' && *end != '?' && *end != '#')
+		end++;
+	if (end == p)
+		return;
+	char *host = g_strndup(p, end - p);
+
+	const char *last = g_object_get_data(G_OBJECT(wv), "toile-prefetch-host");
+	if (last && strcmp(last, host) == 0) {
+		g_free(host);
+		return;
+	}
+	g_object_set_data_full(G_OBJECT(wv), "toile-prefetch-host",
+	                       g_strdup(host), g_free);
+	webkit_web_context_prefetch_dns(webkit_web_view_get_context(wv), host);
+	g_free(host);
+}
+
 static gboolean on_decide_policy(WebKitWebView *wv,
                                  WebKitPolicyDecision *decision,
                                  WebKitPolicyDecisionType type,
@@ -344,31 +410,33 @@ static gboolean on_decide_policy(WebKitWebView *wv,
 	return FALSE;
 }
 
-static void on_favicon_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
+/* Ctrl+mouse-wheel → zoom the page in/out, like Firefox/Chrome.
+ * Without Ctrl we let the event through so the page scrolls normally. */
+static gboolean on_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data)
 {
-	(void)ps;
-	GtkWidget *container = data;
-	ToileTab *tab = g_object_get_data(G_OBJECT(container), "toile-tab");
-	if (!tab) return;
-	cairo_surface_t *surface = webkit_web_view_get_favicon(wv);
-	if (!surface) {
-		gtk_image_clear(GTK_IMAGE(tab->favicon_img));
-		return;
+	(void)data;
+	if (!(ev->state & GDK_CONTROL_MASK))
+		return FALSE;
+
+	double step = 0.0;
+	switch (ev->direction) {
+	case GDK_SCROLL_UP:     step =  0.1; break;
+	case GDK_SCROLL_DOWN:   step = -0.1; break;
+	case GDK_SCROLL_SMOOTH:
+		if      (ev->delta_y < 0) step =  0.1;
+		else if (ev->delta_y > 0) step = -0.1;
+		break;
+	default:                break;
 	}
-	int w = cairo_image_surface_get_width(surface);
-	int h = cairo_image_surface_get_height(surface);
-	if (w <= 0 || h <= 0)
-		return;
-	GdkPixbuf *pix = gdk_pixbuf_get_from_surface(surface, 0, 0, w, h);
-	if (!pix)
-		return;
-	GdkPixbuf *scaled = gdk_pixbuf_scale_simple(pix, 16, 16,
-	                                             GDK_INTERP_BILINEAR);
-	g_object_unref(pix);
-	if (scaled) {
-		gtk_image_set_from_pixbuf(GTK_IMAGE(tab->favicon_img), scaled);
-		g_object_unref(scaled);
-	}
+	if (step == 0.0)
+		return TRUE;
+
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(w);
+	double zoom = webkit_web_view_get_zoom_level(wv) + step;
+	if (zoom > 3.0) zoom = 3.0;
+	if (zoom < 0.5) zoom = 0.5;
+	webkit_web_view_set_zoom_level(wv, zoom);
+	return TRUE;   /* consume — don't scroll the page */
 }
 
 static void on_title_changed(WebKitWebView *wv, GParamSpec *ps, gpointer data)
@@ -407,10 +475,13 @@ static void on_load_changed(WebKitWebView *wv, WebKitLoadEvent event,
 
 	const char *uri = webkit_web_view_get_uri(wv);
 	if (uri) {
-		if (strcmp(uri, "toile://home") == 0)
+		if (strcmp(uri, "toile://home") == 0) {
 			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
-		else
-			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), uri);
+		} else {
+			char *disp = webview_display_uri(uri);
+			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), disp);
+			g_free(disp);
+		}
 	}
 
 	/* Refresh back/forward sensitivity once navigation completes */
