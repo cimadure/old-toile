@@ -7,7 +7,7 @@
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 
-/* One-time init: shared WebKitWebContext, cookie jar, favicon DB, settings.
+/* One-time init: shared WebKitWebContext, cookie jar, settings.
  * Must be called from main() before window_new(). */
 void webview_init(void);
 
@@ -38,6 +38,11 @@ void webview_set_search_url(const char *url);
 /* Returns a URI to load: detects URLs vs search queries and routes
  * accordingly; bare words/sentences go to the configured search engine. */
 char *webview_clean_uri(const char *input);
+
+/* Returns a cleaned-up form of `uri` for display in the URL bar: strips the
+ * https://, http:// and file:// scheme prefixes and a lone trailing slash.
+ * Round-trips through webview_clean_uri(). Caller must g_free(). */
+char *webview_display_uri(const char *uri);
 
 /* Resolves a data filename (next to binary in dev, PREFIX/share/toile installed).
  * Returned string must be g_free()'d by the caller. */

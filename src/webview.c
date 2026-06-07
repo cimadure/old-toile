@@ -74,12 +74,6 @@ void webview_init(void)
 
 	webkit_web_context_set_cache_model(wk_ctx, WEBKIT_CACHE_MODEL_WEB_BROWSER);
 
-	/* P1 — favicon DB in cache dir */
-	char *favicon_dir = g_build_filename(cache_dir, "favicons", NULL);
-	g_mkdir_with_parents(favicon_dir, 0700);
-	webkit_web_context_set_favicon_database_directory(wk_ctx, favicon_dir);
-	g_free(favicon_dir);
-
 	g_free(data_dir);
 	g_free(cache_dir);
 
@@ -215,9 +209,34 @@ static gboolean looks_like_uri(const char *s)
 	return dot && dot != s && *(dot + 1) != '\0';
 }
 
+/* Strip the scheme prefix for a cleaner URL-bar display (https/http/file).
+ * Also drops a lone trailing slash on a bare host ("example.com/" →
+ * "example.com"). The result round-trips through webview_clean_uri().
+ * Caller must g_free(). */
+char *webview_display_uri(const char *uri)
+{
+	if (!uri) return g_strdup("");
+
+	const char *p = uri;
+	if      (strncmp(p, "https://", 8) == 0) p += 8;
+	else if (strncmp(p, "http://",  7) == 0) p += 7;
+	else if (strncmp(p, "file://",  7) == 0) p += 7;
+
+	char  *s = g_strdup(p);
+	gsize  n = strlen(s);
+	/* lone trailing slash → bare host, drop it */
+	if (n > 1 && s[n - 1] == '/' && strchr(s, '/') == s + n - 1)
+		s[n - 1] = '\0';
+	return s;
+}
+
 char *webview_clean_uri(const char *input)
 {
 	while (*input == ' ') input++;
+
+	/* Absolute path → local file (round-trips a stripped file:// display) */
+	if (input[0] == '/')
+		return g_strdup_printf("file://%s", input);
 
 	if (strncmp(input, "http://",  7) == 0 ||
 	    strncmp(input, "https://", 8) == 0 ||
