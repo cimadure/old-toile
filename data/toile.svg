@@ -1,28 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Spider web -->
-  <g stroke="#d45500" stroke-width="1.2" fill="none" opacity="0.6">
-    <circle cx="32" cy="32" r="28"/>
-    <circle cx="32" cy="32" r="20"/>
-    <circle cx="32" cy="32" r="12"/>
-    <line x1="32" y1="4"  x2="32" y2="60"/>
-    <line x1="4"  y1="32" x2="60" y2="32"/>
-    <line x1="12" y1="12" x2="52" y2="52"/>
-    <line x1="52" y1="12" x2="12" y2="52"/>
+  <defs>
+    <linearGradient id="toile-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#211c19"/>
+      <stop offset="1" stop-color="#0b0a09"/>
+    </linearGradient>
+    <radialGradient id="toile-glow" cx="50%" cy="44%" r="58%">
+      <stop offset="0" stop-color="#d45500" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#d45500" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="toile-strand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6882f"/>
+      <stop offset="1" stop-color="#b3401b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#toile-bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#toile-glow)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13.5"
+        fill="none" stroke="#d45500" stroke-opacity="0.30" stroke-width="1"/>
+
+  <g stroke="url(#toile-strand)" fill="none"
+     stroke-linecap="round" stroke-linejoin="round">
+    <!-- radial spokes -->
+    <g stroke-width="1.3" opacity="0.85">
+      <line x1="32" y1="32" x2="32" y2="8"/>
+      <line x1="32" y1="32" x2="49" y2="15"/>
+      <line x1="32" y1="32" x2="56" y2="32"/>
+      <line x1="32" y1="32" x2="49" y2="49"/>
+      <line x1="32" y1="32" x2="32" y2="56"/>
+      <line x1="32" y1="32" x2="15" y2="49"/>
+      <line x1="32" y1="32" x2="8"  y2="32"/>
+      <line x1="32" y1="32" x2="15" y2="15"/>
+    </g>
+    <!-- geometric web rings (octagons threaded across the spokes) -->
+    <g stroke-width="1.7">
+      <polygon points="32,10 47.6,16.4 54,32 47.6,47.6 32,54 16.4,47.6 10,32 16.4,16.4"/>
+      <polygon points="32,17 42.6,21.4 47,32 42.6,42.6 32,47 21.4,42.6 17,32 21.4,21.4"/>
+      <polygon points="32,24 37.7,26.3 40,32 37.7,37.7 32,40 26.3,37.7 24,32 26.3,26.3"/>
+    </g>
   </g>
-  <!-- Spider body -->
-  <ellipse cx="32" cy="32" rx="7" ry="9" fill="#d45500"/>
-  <ellipse cx="32" cy="24" rx="5" ry="5" fill="#d45500"/>
-  <!-- Eyes -->
-  <circle cx="30" cy="23" r="1.2" fill="white"/>
-  <circle cx="34" cy="23" r="1.2" fill="white"/>
-  <!-- Legs -->
-  <g stroke="#d45500" stroke-width="1.5" stroke-linecap="round">
-    <line x1="25" y1="28" x2="14" y2="22"/>
-    <line x1="25" y1="31" x2="13" y2="31"/>
-    <line x1="25" y1="34" x2="14" y2="40"/>
-    <line x1="39" y1="28" x2="50" y2="22"/>
-    <line x1="39" y1="31" x2="51" y2="31"/>
-    <line x1="39" y1="34" x2="50" y2="40"/>
-  </g>
+
+  <!-- center hub -->
+  <circle cx="32" cy="32" r="2.4" fill="#f6882f"/>
 </svg>
