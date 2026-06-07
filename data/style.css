@@ -37,11 +37,30 @@ window.toile-window {
     font-size: 13px;
 }
 
-/* ── Toolbar bar (buttons + URL bar container) ───────────────── */
-box.toile-toolbar {
+/* ── Toolbar bar — promoted to the CSD titlebar (buttons + URL bar) ── */
+headerbar.toile-toolbar {
     background-color: #161616;
-    padding: 6px 8px 3px 8px;
-    min-height: 40px;
+    background-image: none;
+    box-shadow: none;
+    border-bottom: 1px solid #2a2a2a;
+    padding: 3px 6px;
+    min-height: 38px;
+    color: #e8e8e8;
+}
+
+/* Window control buttons (minimize / maximize / close). */
+headerbar.toile-toolbar button.titlebutton {
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: #808080;
+    min-width: 28px;
+    min-height: 28px;
+}
+
+headerbar.toile-toolbar button.titlebutton:hover {
+    background-color: #1e1612;
+    color: #e8e8e8;
 }
 
 /* ── Navigation buttons (← → ↻) ────────────────────────────── */
@@ -78,13 +97,13 @@ button.toile-btn:disabled {
 /* ── URL bar ─────────────────────────────────────────────────── */
 entry.toile-urlbar {
     background-color: #0e0e0e;
-    color: #e8e8e8;
+    color: #9a9a9a;
     border: 1px solid #2a2a2a;
     border-radius: 8px;
     font-family: "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-size: 14px;
-    padding: 4px 12px;
-    min-height: 30px;
+    padding: 2px 12px;
+    min-height: 26px;
     box-shadow: none;
 }
 
@@ -129,15 +148,27 @@ notebook > header > tabs > tab {
     border-radius: 6px 6px 0 0;
     color: #606060;
     font-size: 13px;
-    padding: 3px 10px;
+    padding: 3px 12px;
     margin: 0 1px;
-    min-width: 80px;
-    transition: background-color 150ms ease, color 150ms ease;
+    min-width: 130px;
+    outline: none;
+    box-shadow: none;
+    transition: background-color 150ms ease, color 150ms ease,
+                border-bottom-color 150ms ease;
+}
+
+/* Kill the theme's blue focus ring on the active/focused tab */
+notebook > header > tabs > tab:focus,
+notebook > header > tabs > tab:checked,
+notebook > header > tabs > tab:checked:focus {
+    outline: none;
+    box-shadow: none;
 }
 
 notebook > header > tabs > tab:hover {
     background-color: #1e1612;
-    color: #8a6848;
+    color: #e8e8e8;
+    border-bottom-color: #e8e8e8;   /* white underline, same 2px as active */
 }
 
 notebook > header > tabs > tab:checked {
@@ -153,7 +184,7 @@ notebook > header > tabs > tab label {
 }
 
 notebook > header > tabs > tab:hover label {
-    color: #8a6848;
+    color: #e8e8e8;
 }
 
 notebook > header > tabs > tab:checked label {
@@ -416,13 +447,13 @@ entry.toile-find-entry selection {
 }
 
 /* ── Private window indicator ────────────────────────────────── */
-window.toile-window.private box.toile-toolbar,
+window.toile-window.private headerbar.toile-toolbar,
 window.toile-window.private notebook > header {
     background-color: #1a0e08;
     border-bottom: none;
 }
 
-window.toile-window.light.private box.toile-toolbar,
+window.toile-window.light.private headerbar.toile-toolbar,
 window.toile-window.light.private notebook > header {
     background-color: #f5e8e0;
     border-bottom: none;
@@ -434,8 +465,18 @@ window.toile-window.light {
     color: #1a1a1a;
 }
 
-window.toile-window.light box.toile-toolbar {
+window.toile-window.light headerbar.toile-toolbar {
     background-color: #ffffff;
+    color: #1a1a1a;
+}
+
+window.toile-window.light headerbar.toile-toolbar button.titlebutton {
+    color: #606060;
+}
+
+window.toile-window.light headerbar.toile-toolbar button.titlebutton:hover {
+    background-color: #f0e6e0;
+    color: #1a1a1a;
 }
 
 window.toile-window.light button.toile-btn {

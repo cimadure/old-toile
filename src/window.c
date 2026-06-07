@@ -52,6 +52,50 @@ static void on_urlbar_activate(GtkEntry *entry, gpointer data)
 	g_free(uri);
 }
 
+static void on_urlbar_changed(GtkEditable *editable, gpointer data);
+
+/* Set the urlbar text without triggering the search-completion debounce
+ * (which would otherwise pop a completion list on mere focus). */
+static void urlbar_set_text_quiet(ToileWindow *tw, const char *text)
+{
+	g_signal_handlers_block_by_func(tw->urlbar, on_urlbar_changed, tw);
+	gtk_entry_set_text(GTK_ENTRY(tw->urlbar), text);
+	g_signal_handlers_unblock_by_func(tw->urlbar, on_urlbar_changed, tw);
+}
+
+/* On focus, reveal the full URI (scheme included) so the user can copy or edit
+ * the real address; on blur, collapse back to the cleaned display form. */
+static gboolean on_urlbar_focus_in(GtkWidget *w, GdkEventFocus *ev, gpointer data)
+{
+	(void)w; (void)ev;
+	ToileWindow *tw = data;
+	WebKitWebView *wv = tabs_current_wv(tw);
+	if (!wv)
+		return FALSE;
+	const char *uri = webkit_web_view_get_uri(wv);
+	if (uri && strcmp(uri, "toile://home") != 0)
+		urlbar_set_text_quiet(tw, uri);
+	return FALSE;
+}
+
+static gboolean on_urlbar_focus_out(GtkWidget *w, GdkEventFocus *ev, gpointer data)
+{
+	(void)w; (void)ev;
+	ToileWindow *tw = data;
+	WebKitWebView *wv = tabs_current_wv(tw);
+	if (!wv)
+		return FALSE;
+	const char *uri = webkit_web_view_get_uri(wv);
+	if (uri && strcmp(uri, "toile://home") == 0) {
+		urlbar_set_text_quiet(tw, "");
+	} else {
+		char *disp = webview_display_uri(uri);
+		urlbar_set_text_quiet(tw, disp);
+		g_free(disp);
+	}
+	return FALSE;
+}
+
 static void on_btn_back(GtkButton *btn, gpointer data)
 {
 	(void)btn;
@@ -434,8 +478,14 @@ GtkWidget *build_downloads_bar(void)
 
 static GtkWidget *build_toolbar(ToileWindow *tw)
 {
-	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+	GtkWidget *bar = gtk_header_bar_new();
 	add_class(bar, "toile-toolbar");
+	gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(bar), TRUE);
+	gtk_header_bar_set_has_subtitle(GTK_HEADER_BAR(bar), FALSE);
+	/* Force minimize/maximize/close on the right regardless of the
+	 * desktop's gtk-decoration-layout setting. */
+	gtk_header_bar_set_decoration_layout(GTK_HEADER_BAR(bar),
+	                                     ":minimize,maximize,close");
 
 	/* Unicode glyphs — no icon-theme dependency */
 	tw->btn_back   = gtk_button_new_with_label("←");
@@ -470,13 +520,17 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->btn_settings, "Settings (toile://admin)");
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Search or URL…");
-	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     58);
-	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 58);
+	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     30);
+	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 60);
 
 	g_signal_connect(tw->btn_back,   "clicked", G_CALLBACK(on_btn_back),        tw);
 	g_signal_connect(tw->btn_fwd,    "clicked", G_CALLBACK(on_btn_fwd),         tw);
 	g_signal_connect(tw->btn_reload, "clicked", G_CALLBACK(on_btn_reload),      tw);
 	g_signal_connect(tw->urlbar,     "activate",G_CALLBACK(on_urlbar_activate), tw);
+	g_signal_connect(tw->urlbar, "focus-in-event",
+	                 G_CALLBACK(on_urlbar_focus_in),  tw);
+	g_signal_connect(tw->urlbar, "focus-out-event",
+	                 G_CALLBACK(on_urlbar_focus_out), tw);
 	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
 	g_signal_connect(tw->btn_private, "clicked", G_CALLBACK(window_new_private), NULL);
 	g_signal_connect(tw->btn_settings, "clicked", G_CALLBACK(on_btn_settings), tw);
@@ -489,19 +543,22 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_valign(tw->btn_settings, GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->urlbar,       GTK_ALIGN_CENTER);
 
-	/* All controls in a single centered block */
-	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-	gtk_widget_set_halign(controls, GTK_ALIGN_CENTER);
+	/* One centred group: nav buttons · URL bar · action buttons, all packed
+	 * into a single box used as the header-bar custom title. The buttons hug
+	 * the URL bar on each side instead of being pinned to the window edges.
+	 * The URL bar (expand+fill) absorbs width changes up to its max_width;
+	 * the buttons keep their natural size. */
+	GtkWidget *title_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_back,     FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_fwd,      FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_reload,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->urlbar,       TRUE,  TRUE,  0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_bmarks,   FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_private,  FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_settings, FALSE, FALSE, 0);
 
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_back,     FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_fwd,      FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_reload,   FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->urlbar,       FALSE, FALSE, 4);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_bmarks,   FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_private,  FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), tw->btn_settings, FALSE, FALSE, 0);
-
-	gtk_box_pack_start(GTK_BOX(bar), controls, TRUE, FALSE, 0);
+	gtk_widget_set_hexpand(tw->urlbar, FALSE);
+	gtk_header_bar_set_custom_title(GTK_HEADER_BAR(bar), title_box);
 
 	return bar;
 }
@@ -586,7 +643,8 @@ static void window_build(ToileWindow *tw)
 
 	tw->downloads_bar = build_downloads_bar();
 
-	gtk_box_pack_start(GTK_BOX(tw->vbox), toolbar,           FALSE, FALSE, 0);
+	gtk_window_set_titlebar(GTK_WINDOW(tw->window), toolbar);
+
 	gtk_box_pack_start(GTK_BOX(tw->vbox), tw->notebook,      TRUE,  TRUE,  0);
 	gtk_box_pack_end  (GTK_BOX(tw->vbox), tw->downloads_bar, FALSE, FALSE, 0);
 
