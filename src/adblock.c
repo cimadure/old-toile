@@ -66,9 +66,16 @@ gboolean adblock_should_block(const char *uri)
 	if (!start)
 		return FALSE;
 	start += 3;
-	const char *end = strchr(start, '/');
-	char *host = end ? g_strndup(start, end - start) : g_strdup(start);
-	/* strip port */
+	/* Authority ends at the first '/', '?' or '#' */
+	gsize authlen = strcspn(start, "/?#");
+	char *auth = g_strndup(start, authlen);
+	/* Strip userinfo: the host is whatever follows the last '@'.
+	 * Without this, "http://tracker.com@evil.com/" or even
+	 * "http://x@tracker.com/" would dodge an exact blocklist match. */
+	char *at = strrchr(auth, '@');
+	char *host = g_ascii_strdown(at ? at + 1 : auth, -1);
+	g_free(auth);
+	/* strip port (domain blocklist; IPv6 literals are not handled) */
 	char *colon = strchr(host, ':');
 	if (colon) *colon = '\0';
 
@@ -140,7 +147,9 @@ void adblock_add(const char *domain)
 		          ADBLOCK_MAX, domain);
 		return;
 	}
-	char *d = g_strstrip(g_strdup(domain));
+	char *stripped = g_strstrip(g_strdup(domain));
+	char *d = g_ascii_strdown(stripped, -1);
+	g_free(stripped);
 	if (g_hash_table_add(blocked, d))
 		schedule_persist();
 	else

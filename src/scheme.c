@@ -567,6 +567,16 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 
 void scheme_init(WebKitWebContext *ctx, ToileWindow *tw)
 {
+	/* Isolate toile:// so documents of other schemes (http/https) cannot
+	 * embed, navigate to, or otherwise display toile:// URLs. Without this
+	 * a remote page could silently trigger state-changing toile:// actions
+	 * (settings, clear cookies/history, blocklist) through a hidden iframe
+	 * or <img> — a CSRF against the browser's own internal pages. Must be
+	 * set before register_uri_scheme. User-initiated navigation (typing in
+	 * the URL bar) and links between toile:// pages stay allowed. */
+	WebKitSecurityManager *sm = webkit_web_context_get_security_manager(ctx);
+	webkit_security_manager_register_uri_scheme_as_display_isolated(sm, "toile");
+
 	webkit_web_context_register_uri_scheme(ctx, "toile",
 		scheme_cb, tw, NULL);
 }

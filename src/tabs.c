@@ -585,6 +585,11 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	menu_remove_stock(menu, WEBKIT_CONTEXT_MENU_ACTION_OPEN_LINK_IN_NEW_WINDOW);
 	menu_remove_stock(menu, WEBKIT_CONTEXT_MENU_ACTION_OPEN_FRAME_IN_NEW_WINDOW);
 
+	/* Remove default "Open Link" — opens in the current tab, which a plain
+	 * left-click already does, so it's redundant. Our "Open in New Tab" /
+	 * "Open in New Window" items cover the useful cases. */
+	menu_remove_stock(menu, WEBKIT_CONTEXT_MENU_ACTION_OPEN_LINK);
+
 	/* If right-clicked on a link, offer tab/window options */
 	if (hit) {
 		const char *link_uri = webkit_hit_test_result_get_link_uri(hit);
@@ -604,12 +609,14 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 			g_signal_connect(nw, "activate",
 				G_CALLBACK(on_newwin_activate), tw);
 
-			webkit_context_menu_append(menu,
+			/* Insert at the top so our link actions sit above
+			 * WebKit's stock "Copy Link Address" etc. */
+			webkit_context_menu_insert(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nt), "Open in New Tab", target));
-			webkit_context_menu_append(menu,
+					G_ACTION(nt), "Open in New Tab", target), 0);
+			webkit_context_menu_insert(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nw), "Open in New Window", target));
+					G_ACTION(nw), "Open in New Window", target), 1);
 			g_variant_unref(target);
 			g_object_unref(nt);
 			g_object_unref(nw);
