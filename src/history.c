@@ -45,40 +45,23 @@ static void hist_flush(void)
 	if (!hist_write_queue || g_queue_is_empty(hist_write_queue))
 		return;
 
-	/* Atomic append via temp file + rename */
-	char *tmp = g_strdup_printf("%s.XXXXXX", path);
-	int fd = g_mkstemp(tmp);
-	if (fd < 0) {
-		g_free(tmp);
+	/* Append-only: history lines are immutable, so we just append the queued
+	 * entries instead of rewriting the whole file on every navigation. The
+	 * file is bounded at startup (see history_init compaction). A torn append
+	 * costs at most the last line — acceptable for history. */
+	gboolean existed = g_file_test(path, G_FILE_TEST_EXISTS);
+	FILE *f = fopen(path, "a");
+	if (!f)
 		return;
-	}
-	FILE *f = fdopen(fd, "w");
-	if (!f) {
-		close(fd); g_unlink(tmp);
-		g_free(tmp);
-		return;
-	}
+	if (!existed)
+		chmod(path, 0600);
 
-	/* copy existing content */
-	FILE *old = fopen(path, "r");
-	if (old) {
-		char buf[4096];
-		size_t n;
-		while ((n = fread(buf, 1, sizeof(buf), old)) > 0)
-			fwrite(buf, 1, n, f);
-		fclose(old);
-	}
-
-	/* append queued lines */
 	char *line;
 	while ((line = g_queue_pop_head(hist_write_queue))) {
 		fputs(line, f);
 		g_free(line);
 	}
 	fclose(f);
-	chmod(tmp, 0600);
-	g_rename(tmp, path);
-	g_free(tmp);
 }
 
 static gboolean hist_flush_idle(gpointer data)
@@ -135,6 +118,7 @@ void history_init(void)
 
 	/* Cap at HISTORY_MAX */
 	int count = g_list_length(tmp);
+	gboolean trimmed = count > HISTORY_MAX;
 	while (count > HISTORY_MAX) {
 		GList *last = g_list_last(tmp);
 		hist_entry_free(last->data);
@@ -142,6 +126,31 @@ void history_init(void)
 		count--;
 	}
 	hist_list = tmp;
+
+	/* The on-disk file is append-only and never shrinks during a session, so
+	 * if it had grown past the cap, compact it once here from the trimmed
+	 * in-memory list (written oldest-first to match append order). */
+	if (trimmed) {
+		char *tmpf = g_strdup_printf("%s.XXXXXX", path);
+		int fd = g_mkstemp(tmpf);
+		if (fd >= 0) {
+			FILE *out = fdopen(fd, "w");
+			if (out) {
+				for (GList *l = g_list_last(hist_list); l; l = l->prev) {
+					ToileHistEntry *e = l->data;
+					fprintf(out, "%" G_GINT64_FORMAT "\t%s\t%s\n",
+					        e->timestamp, e->url, e->title);
+				}
+				fclose(out);
+				chmod(tmpf, 0600);
+				g_rename(tmpf, path);
+			} else {
+				close(fd);
+				g_unlink(tmpf);
+			}
+		}
+		g_free(tmpf);
+	}
 }
 
 void history_add(const char *url, const char *title)

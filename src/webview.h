@@ -15,8 +15,18 @@ void webview_init(void);
  * policy: "all" | "same-origin" | "none". Call after prefs are loaded. */
 void webview_apply_cookie_policy(const char *policy);
 
+/* Set the GPU compositing policy on the shared settings, before the first
+ * view is created. policy: "on-demand" (default) | "never" | "always".
+ * "never" avoids software-GL stalls on GPU-less hardware (SliTaz target). */
+void webview_apply_hw_accel(const char *policy);
+
 /* Returns the shared WebKitWebContext (valid after webview_init). */
 WebKitWebContext *webview_context(void);
+
+/* Recompile the adblock content filter from the current blocklist and apply
+ * it to every webview's shared content manager. Called at startup and after
+ * the blocklist changes (toile://blocklist add/remove). Async, non-blocking. */
+void webview_refresh_adblock(void);
 
 /* Creates a scrolled window containing a new WebKitWebView (shared context). */
 GtkWidget *webview_new(WebKitWebView **wv_out);

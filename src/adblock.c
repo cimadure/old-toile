@@ -11,6 +11,29 @@
 
 #define ADBLOCK_MAX 5000
 
+/* Conservative default blocklist seeded on first run only. Pure ad/analytics
+ * endpoints with very low site-breakage risk — these are the third-party
+ * scripts that most often delay first paint on media-heavy pages. Users can
+ * edit ~/.config/toile/blocklist or toile://blocklist freely afterwards. */
+static const char *DEFAULT_BLOCKLIST[] = {
+	"google-analytics.com",
+	"googletagmanager.com",
+	"doubleclick.net",
+	"googlesyndication.com",
+	"google-adservices.com",
+	"adservice.google.com",
+	"amazon-adsystem.com",
+	"adnxs.com",
+	"criteo.com",
+	"taboola.com",
+	"outbrain.com",
+	"pubmatic.com",
+	"rubiconproject.com",
+	"scorecardresearch.com",
+	"quantserve.com",
+	NULL,
+};
+
 static GHashTable *blocked      = NULL;  /* exact domain → NULL */
 static char       *list_path    = NULL;
 static guint       adblock_flush_id = 0;
@@ -31,13 +54,21 @@ void adblock_init(void)
 	const char *path = blocklist_path();
 	FILE *f = fopen(path, "r");
 	if (!f) {
-		/* create empty file */
+		/* First run: seed the conservative default blocklist (in memory and
+		 * on disk so the user can see and edit it). */
 		char *dir = g_build_filename(g_get_home_dir(), ".config", "toile", NULL);
 		g_mkdir_with_parents(dir, 0700);
 		g_free(dir);
 		f = fopen(path, "w");
-		if (f)
+		if (f) {
+			fprintf(f, "# Toile blocklist — one domain per line, # = comment\n");
+			for (int i = 0; DEFAULT_BLOCKLIST[i]; i++) {
+				fprintf(f, "%s\n", DEFAULT_BLOCKLIST[i]);
+				g_hash_table_add(blocked, g_strdup(DEFAULT_BLOCKLIST[i]));
+			}
 			fclose(f);
+			chmod(path, 0600);
+		}
 		return;
 	}
 	char line[256];
@@ -175,6 +206,65 @@ void adblock_shutdown(void)
 	blocked = NULL;
 	g_free(list_path);
 	list_path = NULL;
+}
+
+/* Is `d` a plain domain (only chars that are safe in a regex/JSON rule)?
+ * Rejecting anything else keeps a junk blocklist entry from producing an
+ * invalid ruleset that fails to compile and disables blocking entirely. */
+static gboolean is_plain_domain(const char *d)
+{
+	if (!d || !*d)
+		return FALSE;
+	for (const char *p = d; *p; p++) {
+		if (!(g_ascii_isalnum(*p) || *p == '.' || *p == '-'))
+			return FALSE;
+	}
+	return TRUE;
+}
+
+char *adblock_build_json_rules(void)
+{
+	if (!blocked || g_hash_table_size(blocked) == 0)
+		return NULL;
+
+	GString *json = g_string_new("[");
+	GHashTableIter it;
+	gpointer key;
+	g_hash_table_iter_init(&it, blocked);
+	gboolean first = TRUE;
+	while (g_hash_table_iter_next(&it, &key, NULL)) {
+		const char *d = key;
+		if (!is_plain_domain(d))
+			continue;
+		/* Regex-escape the dots in the domain (JSON needs each backslash
+		 * doubled, so a literal "\." is written "\\." in the JSON text). */
+		GString *esc = g_string_new(NULL);
+		for (const char *p = d; *p; p++) {
+			if (*p == '.')
+				g_string_append(esc, "\\\\.");
+			else
+				g_string_append_c(esc, *p);
+		}
+		if (!first)
+			g_string_append_c(json, ',');
+		first = FALSE;
+		/* url-filter matches resource URLs whose host is the domain or any
+		 * subdomain of it: scheme://(label.)*domain followed by :/?# */
+		g_string_append_printf(json,
+			"{\"trigger\":{\"url-filter\":"
+			"\"^[^:]+://([a-z0-9-]+\\\\.)*%s[:/?#]\"},"
+			"\"action\":{\"type\":\"block\"}}",
+			esc->str);
+		g_string_free(esc, TRUE);
+	}
+	g_string_append_c(json, ']');
+
+	/* Every entry was junk → no rules → behave as empty */
+	if (first) {
+		g_string_free(json, TRUE);
+		return NULL;
+	}
+	return g_string_free(json, FALSE);
 }
 
 /* Returns a newly-allocated GList of domain strings (do not free elements) */

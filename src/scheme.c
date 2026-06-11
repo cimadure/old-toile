@@ -445,6 +445,10 @@ static char *page_blocklist(GHashTable *params)
 	if (add && *add) adblock_add(add);
 	if (del && *del && confirm && strcmp(confirm, "1") == 0)
 		adblock_remove(del);
+	/* Rebuild the subresource content filter so the change takes effect for
+	 * images/scripts/XHR too, not just frame navigations. */
+	if ((add && *add) || (del && *del && confirm && strcmp(confirm, "1") == 0))
+		webview_refresh_adblock();
 
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"

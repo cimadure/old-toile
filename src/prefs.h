@@ -9,6 +9,7 @@ typedef struct {
 	char *search_url;
 	char *cookie_policy;  /* "all" | "same-origin" | "none" */
 	char *theme;
+	char *hw_accel;       /* "on-demand" | "never" | "always" */
 	int   win_width;
 	int   win_height;
 } ToilePrefs;

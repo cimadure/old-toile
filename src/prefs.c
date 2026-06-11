@@ -28,6 +28,9 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 	} else if (strcmp(key, "theme") == 0) {
 		g_free(p->theme);
 		p->theme = g_strdup(val);
+	} else if (strcmp(key, "hw_accel") == 0) {
+		g_free(p->hw_accel);
+		p->hw_accel = g_strdup(val);
 	} else {
 		g_warning("prefs: unknown key '%s'", key);
 	}
@@ -41,6 +44,7 @@ void prefs_load(ToilePrefs *p)
 	p->win_width     = WIN_WIDTH;
 	p->win_height    = WIN_HEIGHT;
 	p->theme         = g_strdup("dark");
+	p->hw_accel      = g_strdup("on-demand");
 
 	char *path = g_build_filename(g_get_home_dir(), ".config", "toile",
 	                              "toilerc", NULL);
@@ -98,6 +102,8 @@ void prefs_save(ToilePrefs *p)
 	fprintf(f, "win_width = %d\n", p->win_width  ? p->win_width  : WIN_WIDTH);
 	fprintf(f, "win_height = %d\n", p->win_height ? p->win_height : WIN_HEIGHT);
 	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
+	if (p->hw_accel && strcmp(p->hw_accel, "on-demand") != 0)
+		fprintf(f, "hw_accel = %s\n", p->hw_accel);
 	fclose(f);
 	chmod(path, 0600);
 	g_free(path);
@@ -127,8 +133,10 @@ void prefs_free(ToilePrefs *p)
 	g_free(p->search_url);
 	g_free(p->cookie_policy);
 	g_free(p->theme);
+	g_free(p->hw_accel);
 	p->home_url      = NULL;
 	p->search_url    = NULL;
 	p->cookie_policy = NULL;
 	p->theme         = NULL;
+	p->hw_accel      = NULL;
 }

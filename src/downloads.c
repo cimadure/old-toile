@@ -174,6 +174,27 @@ static gboolean on_decide_destination(WebKitDownload *dl,
 	}
 
 	char *dest = g_build_filename(dl_dir, base, NULL);
+
+	/* Don't silently overwrite an existing file — a malicious page must not
+	 * be able to clobber ~/Downloads/<name>. Append " (N)" before the
+	 * extension until we find a free name. */
+	if (g_file_test(dest, G_FILE_TEST_EXISTS)) {
+		const char *dot = strrchr(base, '.');
+		char *stem = (dot && dot != base) ? g_strndup(base, dot - base)
+		                                  : g_strdup(base);
+		char *ext  = (dot && dot != base) ? g_strdup(dot) : g_strdup("");
+		for (int i = 1; i < 10000; i++) {
+			g_free(dest);
+			char *cand = g_strdup_printf("%s (%d)%s", stem, i, ext);
+			dest = g_build_filename(dl_dir, cand, NULL);
+			g_free(cand);
+			if (!g_file_test(dest, G_FILE_TEST_EXISTS))
+				break;
+		}
+		g_free(stem);
+		g_free(ext);
+	}
+
 	webkit_download_set_destination(dl, dest);
 	g_free(dest);
 	g_free(base);

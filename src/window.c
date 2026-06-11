@@ -663,6 +663,7 @@ ToileWindow *window_new(void)
 	prefs_load(&tw->prefs);
 	webview_set_search_url(tw->prefs.search_url);
 	webview_apply_cookie_policy(tw->prefs.cookie_policy);
+	webview_apply_hw_accel(tw->prefs.hw_accel);
 	scheme_init(webview_context(), tw);
 	load_css();
 
@@ -677,6 +678,7 @@ ToileWindow *window_new_private(void)
 {
 	ToileWindow *tw = g_new0(ToileWindow, 1);
 	prefs_load(&tw->prefs);
+	webview_apply_hw_accel(tw->prefs.hw_accel);
 	tw->is_private = TRUE;
 
 	/* one shared ephemeral context for all tabs in this private window */

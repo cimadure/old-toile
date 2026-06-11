@@ -5,14 +5,17 @@
 #include <glib.h>
 #include "webview.h"
 #include "config.h"
+#include "adblock.h"
 
 #ifndef PREFIX
 #define PREFIX "/usr/local"
 #endif
 
-static WebKitWebContext *wk_ctx      = NULL;
-static WebKitSettings  *wk_settings  = NULL;
-static char            *search_url   = NULL;
+static WebKitWebContext         *wk_ctx          = NULL;
+static WebKitSettings           *wk_settings     = NULL;
+static WebKitUserContentManager *wk_ucm          = NULL;
+static WebKitUserContentFilterStore *wk_filter_store = NULL;
+static char                     *search_url      = NULL;
 
 /* ── Data file resolution ─────────────────────────────────────────── */
 
@@ -74,6 +77,17 @@ void webview_init(void)
 
 	webkit_web_context_set_cache_model(wk_ctx, WEBKIT_CACHE_MODEL_WEB_BROWSER);
 
+	/* Shared content manager + compiled blocklist filter. Unlike the
+	 * navigation-policy check (which only sees frame navigations), the
+	 * content filter blocks ALL resource loads — scripts, images, XHR —
+	 * from blocked domains. Compiled rules are cached on disk here. */
+	wk_ucm = webkit_user_content_manager_new();
+	char *filter_dir = g_build_filename(cache_dir, "filters", NULL);
+	g_mkdir_with_parents(filter_dir, 0700);
+	wk_filter_store = webkit_user_content_filter_store_new(filter_dir);
+	g_free(filter_dir);
+	webview_refresh_adblock();
+
 	g_free(data_dir);
 	g_free(cache_dir);
 
@@ -92,6 +106,43 @@ void webview_init(void)
 WebKitWebContext *webview_context(void)
 {
 	return wk_ctx;
+}
+
+/* ── Adblock content filter ──────────────────────────────────────── */
+
+static void on_filter_saved(GObject *src, GAsyncResult *res, gpointer data)
+{
+	(void)data;
+	GError *err = NULL;
+	WebKitUserContentFilter *filter =
+		webkit_user_content_filter_store_save_finish(
+			WEBKIT_USER_CONTENT_FILTER_STORE(src), res, &err);
+	if (filter) {
+		webkit_user_content_manager_remove_all_filters(wk_ucm);
+		webkit_user_content_manager_add_filter(wk_ucm, filter);
+		webkit_user_content_filter_unref(filter);
+	} else {
+		g_warning("adblock: content filter compile failed: %s",
+		          err ? err->message : "unknown");
+		if (err)
+			g_error_free(err);
+	}
+}
+
+void webview_refresh_adblock(void)
+{
+	if (!wk_ucm || !wk_filter_store)
+		return;
+	char *json = adblock_build_json_rules();
+	if (!json) {
+		/* Empty blocklist → drop any active filter */
+		webkit_user_content_manager_remove_all_filters(wk_ucm);
+		return;
+	}
+	GBytes *src = g_bytes_new_take(json, strlen(json));
+	webkit_user_content_filter_store_save(wk_filter_store, "toile-blocklist",
+		src, NULL, on_filter_saved, NULL);
+	g_bytes_unref(src);
 }
 
 /* ── Webview factory ─────────────────────────────────────────────── */
@@ -114,22 +165,30 @@ static GtkWidget *wrap_in_scroll(WebKitWebView *wv, WebKitWebView **wv_out)
 
 GtkWidget *webview_new(WebKitWebView **wv_out)
 {
-	WebKitWebView *wv = WEBKIT_WEB_VIEW(
-		webkit_web_view_new_with_context(wk_ctx));
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW,
+		"web-context",           wk_ctx,
+		"user-content-manager",  wk_ucm,
+		NULL));
 	return wrap_in_scroll(wv, wv_out);
 }
 
 GtkWidget *webview_new_with_ctx(WebKitWebContext *ctx, WebKitWebView **wv_out)
 {
-	WebKitWebView *wv = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(ctx));
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW,
+		"web-context",           ctx,
+		"user-content-manager",  wk_ucm,
+		NULL));
 	return wrap_in_scroll(wv, wv_out);
 }
 
 GtkWidget *webview_new_related(WebKitWebView *sibling, WebKitWebView **wv_out)
 {
-	/* webkit_web_view_new_with_related_view inherits the context from sibling */
-	WebKitWebView *wv = WEBKIT_WEB_VIEW(
-		webkit_web_view_new_with_related_view(sibling));
+	/* related-view inherits the context from sibling; we additionally pin
+	 * the shared content manager so window.open() popups are filtered too. */
+	WebKitWebView *wv = WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW,
+		"related-view",          sibling,
+		"user-content-manager",  wk_ucm,
+		NULL));
 	return wrap_in_scroll(wv, wv_out);
 }
 
@@ -149,6 +208,21 @@ void webview_apply_cookie_policy(const char *policy)
 			p = WEBKIT_COOKIE_POLICY_ACCEPT_NEVER;
 	}
 	webkit_cookie_manager_set_accept_policy(cm, p);
+}
+
+/* ── Hardware acceleration policy ─────────────────────────────────── */
+
+void webview_apply_hw_accel(const char *policy)
+{
+	if (!wk_settings || !policy)
+		return;
+	WebKitHardwareAccelerationPolicy p =
+		WEBKIT_HARDWARE_ACCELERATION_POLICY_ON_DEMAND;
+	if (strcmp(policy, "never") == 0)
+		p = WEBKIT_HARDWARE_ACCELERATION_POLICY_NEVER;
+	else if (strcmp(policy, "always") == 0)
+		p = WEBKIT_HARDWARE_ACCELERATION_POLICY_ALWAYS;
+	webkit_settings_set_hardware_acceleration_policy(wk_settings, p);
 }
 
 /* ── Homepage (shared cache for load_html + scheme handler) ─────── */
