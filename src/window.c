@@ -493,7 +493,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	tw->btn_reload = gtk_button_new_with_label("↻");
 	tw->urlbar     = gtk_entry_new();
 	tw->btn_bmarks   = gtk_button_new_with_label("★");
-	tw->btn_private  = gtk_button_new_with_label("🕶");
+	tw->btn_private  = gtk_button_new_with_label("◌");
 	tw->btn_settings = gtk_button_new_with_label("⚙");
 
 	add_class(tw->btn_back,     "toile-btn");
