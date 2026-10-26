@@ -56,6 +56,7 @@ headerbar.toile-toolbar button.titlebutton {
     color: #808080;
     min-width: 28px;
     min-height: 28px;
+    padding: 0;
 }
 
 headerbar.toile-toolbar button.titlebutton:hover {
@@ -255,9 +256,12 @@ button.toile-newtab:hover {
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────── */
+/* No arrow buttons: GTK draws them unless the theme turns them off */
 scrollbar {
     background-color: transparent;
     border: none;
+    -GtkScrollbar-has-backward-stepper: false;
+    -GtkScrollbar-has-forward-stepper: false;
 }
 
 scrollbar.vertical   { min-width:  8px; }
