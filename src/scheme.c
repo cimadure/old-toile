@@ -4,7 +4,6 @@
 #include <string.h>
 #include <glib.h>
 #include <gio/gio.h>
-#include <webkit2/webkit2.h>
 #include "scheme.h"
 #include "bookmarks.h"
 #include "history.h"
@@ -106,6 +105,11 @@ static const char *PAGE_NAV =
 
 /* ── Page helpers ─────────────────────────────────────────────────── */
 
+#ifdef ENGINE_SOIE
+#define ENGINE_NAME "Soie"
+#else
+#define ENGINE_NAME "WebKitGTK 4.1"
+
 static void finish_html(WebKitURISchemeRequest *req, char *html)
 {
 	gsize len = strlen(html);
@@ -121,6 +125,7 @@ static void finish_error(WebKitURISchemeRequest *req, const char *msg)
 	webkit_uri_scheme_request_finish_error(req, err);
 	g_error_free(err);
 }
+#endif
 
 /* Quick HTML-attribute escaper. Reuses g_markup_escape_text which is
  * enough for attribute values inside single quotes. */
@@ -153,7 +158,7 @@ static char *page_about(void)
 		"<h2>Build info</h2>"
 		"<table>"
 		"<tr><td>Version</td><td>1.0 — Phase 3</td></tr>"
-		"<tr><td>Engine</td><td>WebKitGTK 4.1</td></tr>"
+		"<tr><td>Engine</td><td>" ENGINE_NAME "</td></tr>"
 		"<tr><td>Toolkit</td><td>GTK 3.24</td></tr>"
 		"<tr><td>License</td><td>GPL-3.0-or-later</td></tr>"
 		"<tr><td>Source</td><td><a href='https://hg.slitaz.org/toile'>"
@@ -271,6 +276,9 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 	const char *confirm = g_hash_table_lookup(params, "confirm");
 	if (v && strcmp(v, "clear_cookies") == 0 &&
 	    confirm && strcmp(confirm, "1") == 0) {
+#ifdef ENGINE_SOIE
+		soie_view_clear_cookies(tw->is_private);
+#else
 		WebKitWebsiteDataManager *dm =
 			webkit_web_context_get_website_data_manager(
 				tw->is_private
@@ -278,6 +286,7 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 					: webview_context());
 		webkit_website_data_manager_clear(dm,
 			WEBKIT_WEBSITE_DATA_COOKIES, 0, NULL, NULL, NULL);
+#endif
 	}
 	return changed;
 }
@@ -525,11 +534,9 @@ static char *page_downloads(void)
 
 /* ── Dispatcher ───────────────────────────────────────────────────── */
 
-static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
+/* Returns the HTML of a toile:// page (caller frees), NULL if none. */
+static char *scheme_page(const char *uri, ToileWindow *tw)
 {
-	ToileWindow *tw   = data;
-	const char *uri   = webkit_uri_scheme_request_get_uri(req);
-
 	/* strip "toile://" prefix, then split host and query */
 	const char *rest  = uri + strlen("toile://");
 	const char *qmark = strchr(rest, '?');
@@ -556,15 +563,66 @@ static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
 		html = page_downloads();
 	else if (strcmp(host, "blocklist") == 0)
 		html = page_blocklist(params);
-	else
-		finish_error(req, "Page not found");
 
+	g_hash_table_destroy(params);
+	g_free(host);
+	return html;
+}
+
+#ifdef ENGINE_SOIE
+/* The handler is one for all windows: a page acts for the active window
+ * (or any toile window), never a closed one. */
+static ToileWindow *active_window(void)
+{
+	ToileWindow *found = NULL;
+	GList *wins = gtk_window_list_toplevels();
+	for (GList *l = wins; l; l = l->next) {
+		ToileWindow *tw = g_object_get_data(G_OBJECT(l->data),
+		                                    "toile-window");
+		if (tw && (!found || gtk_window_is_active(l->data)))
+			found = tw;
+	}
+	g_list_free(wins);
+	return found;
+}
+
+static GBytes *scheme_cb(const char *uri, char **content_type, gpointer data)
+{
+	(void)data;
+	ToileWindow *tw = active_window();
+	if (!tw)
+		return NULL;
+	char *html = scheme_page(uri, tw);
+	if (!html)
+		return NULL;   /* Soie shows its error page */
+	*content_type = g_strdup("text/html; charset=utf-8");
+	return g_bytes_new_take(html, strlen(html));
+}
+
+/* ── Public API ───────────────────────────────────────────────────── */
+
+/* Soie has one scheme table for all views: register once. Pages of
+ * other schemes cannot load or link to toile:// (like WebKit's
+ * display-isolated, see below). */
+void scheme_init(ToileContext *ctx, ToileWindow *tw)
+{
+	static gboolean done = FALSE;
+	(void)ctx; (void)tw;
+	if (done)
+		return;
+	soie_view_register_uri_scheme("toile", scheme_cb, NULL);
+	done = TRUE;
+}
+#else
+static void scheme_cb(WebKitURISchemeRequest *req, gpointer data)
+{
+	char *html = scheme_page(webkit_uri_scheme_request_get_uri(req), data);
 	if (html) {
 		finish_html(req, html);
 		g_free(html);
+	} else {
+		finish_error(req, "Page not found");
 	}
-	g_hash_table_destroy(params);
-	g_free(host);
 }
 
 /* ── Public API ───────────────────────────────────────────────────── */
@@ -584,3 +642,4 @@ void scheme_init(WebKitWebContext *ctx, ToileWindow *tw)
 	webkit_web_context_register_uri_scheme(ctx, "toile",
 		scheme_cb, tw, NULL);
 }
+#endif

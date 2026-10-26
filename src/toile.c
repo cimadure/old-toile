@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
 	/* Optional: load URL from command line */
 	if (argc >= 2) {
 		char *uri = webview_clean_uri(argv[1]);
-		WebKitWebView *wv = tabs_current_wv(tw);
+		ToileView *wv = tabs_current_wv(tw);
 		if (wv)
 			webview_load_uri(wv, uri);
 		g_free(uri);

@@ -1,4 +1,4 @@
-/* webview.c — WebKitWebView wrapper, shared context/settings/cookies
+/* webview.c — WebKitGTK engine: shared context/settings/cookies, views
  * SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include <string.h>
@@ -7,46 +7,10 @@
 #include "config.h"
 #include "adblock.h"
 
-#ifndef PREFIX
-#define PREFIX "/usr/local"
-#endif
-
 static WebKitWebContext         *wk_ctx          = NULL;
 static WebKitSettings           *wk_settings     = NULL;
 static WebKitUserContentManager *wk_ucm          = NULL;
 static WebKitUserContentFilterStore *wk_filter_store = NULL;
-static char                     *search_url      = NULL;
-
-/* ── Data file resolution ─────────────────────────────────────────── */
-
-static char *find_data_file(const char *filename)
-{
-	static char *data_dir = NULL;
-	if (!data_dir) {
-		char *exe = g_file_read_link("/proc/self/exe", NULL);
-		if (exe) {
-			char *dir  = g_path_get_dirname(exe);
-			char *path = g_build_filename(dir, "data", filename, NULL);
-			g_free(exe);
-			g_free(dir);
-			if (g_file_test(path, G_FILE_TEST_EXISTS)) {
-				data_dir = g_path_get_dirname(path);
-				g_free(path);
-			} else {
-				g_free(path);
-			}
-		}
-		if (!data_dir)
-			data_dir = g_build_filename(PREFIX, "share", "toile", NULL);
-	}
-	return g_build_filename(data_dir, filename, NULL);
-}
-
-char *webview_find_data_file(const char *filename)
-{
-	return find_data_file(filename);
-}
-
 
 /* ── One-time initialisation (P1 + P2 + P3 + P5) ─────────────────── */
 
@@ -225,23 +189,6 @@ void webview_apply_hw_accel(const char *policy)
 	webkit_settings_set_hardware_acceleration_policy(wk_settings, p);
 }
 
-/* ── Homepage (shared cache for load_html + scheme handler) ─────── */
-
-static char *home_html_cache = NULL;
-
-const char *webview_get_homepage_html(void)
-{
-	if (!home_html_cache) {
-		char  *path = find_data_file("homepage.html");
-		gsize  len  = 0;
-		g_file_get_contents(path, &home_html_cache, &len, NULL);
-		g_free(path);
-		if (!home_html_cache)
-			home_html_cache = g_strdup("");
-	}
-	return home_html_cache;
-}
-
 static void load_home(WebKitWebView *wv)
 {
 	const char *html = webview_get_homepage_html();
@@ -265,66 +212,93 @@ void webview_load_uri(WebKitWebView *wv, const char *uri)
 		webkit_web_view_load_uri(wv, uri);
 }
 
-/* ── Smart URI / search ──────────────────────────────────────────── */
 
-void webview_set_search_url(const char *url)
+/* ── Engine-neutral accessors ────────────────────────────────────── */
+
+const char *webview_get_uri(WebKitWebView *wv)
 {
-	g_free(search_url);
-	search_url = g_strdup(url ? url : SEARCH_URL);
+	return webkit_web_view_get_uri(wv);
 }
 
-static gboolean looks_like_uri(const char *s)
+const char *webview_get_title(WebKitWebView *wv)
 {
-	if (strchr(s, ' '))   return FALSE;
-	if (strstr(s, "://")) return TRUE;
-	if (strncmp(s, "about:",    6) == 0) return TRUE;
-	if (strncmp(s, "localhost", 9) == 0) return TRUE;
-	const char *dot = strchr(s, '.');
-	return dot && dot != s && *(dot + 1) != '\0';
+	return webkit_web_view_get_title(wv);
 }
 
-/* Strip the scheme prefix for a cleaner URL-bar display (https/http/file).
- * Also drops a lone trailing slash on a bare host ("example.com/" →
- * "example.com"). The result round-trips through webview_clean_uri().
- * Caller must g_free(). */
-char *webview_display_uri(const char *uri)
+gboolean webview_can_go_back(WebKitWebView *wv)
 {
-	if (!uri) return g_strdup("");
-
-	const char *p = uri;
-	if      (strncmp(p, "https://", 8) == 0) p += 8;
-	else if (strncmp(p, "http://",  7) == 0) p += 7;
-	else if (strncmp(p, "file://",  7) == 0) p += 7;
-
-	char  *s = g_strdup(p);
-	gsize  n = strlen(s);
-	/* lone trailing slash → bare host, drop it */
-	if (n > 1 && s[n - 1] == '/' && strchr(s, '/') == s + n - 1)
-		s[n - 1] = '\0';
-	return s;
+	return webkit_web_view_can_go_back(wv);
 }
 
-char *webview_clean_uri(const char *input)
+gboolean webview_can_go_forward(WebKitWebView *wv)
 {
-	while (*input == ' ') input++;
+	return webkit_web_view_can_go_forward(wv);
+}
 
-	/* Absolute path → local file (round-trips a stripped file:// display) */
-	if (input[0] == '/')
-		return g_strdup_printf("file://%s", input);
+void webview_go_back(WebKitWebView *wv)
+{
+	webkit_web_view_go_back(wv);
+}
 
-	if (strncmp(input, "http://",  7) == 0 ||
-	    strncmp(input, "https://", 8) == 0 ||
-	    strncmp(input, "file://",  7) == 0 ||
-	    strncmp(input, "toile://", 8) == 0 ||
-	    strncmp(input, "about:",   6) == 0)
-		return g_strdup(input);
+void webview_go_forward(WebKitWebView *wv)
+{
+	webkit_web_view_go_forward(wv);
+}
 
-	if (looks_like_uri(input))
-		return g_strdup_printf("https://%s", input);
+void webview_reload(WebKitWebView *wv)
+{
+	webkit_web_view_reload(wv);
+}
 
-	const char *base = search_url ? search_url : SEARCH_URL;
-	char *encoded = g_uri_escape_string(input, NULL, FALSE);
-	char *uri = g_strdup_printf("%s%s", base, encoded);
-	g_free(encoded);
-	return uri;
+double webview_get_zoom(WebKitWebView *wv)
+{
+	return webkit_web_view_get_zoom_level(wv);
+}
+
+void webview_set_zoom(WebKitWebView *wv, double zoom)
+{
+	webkit_web_view_set_zoom_level(wv, zoom);
+}
+
+/* ── Find in page ────────────────────────────────────────────────── */
+
+void webview_find(WebKitWebView *wv, const char *text, int dir)
+{
+	WebKitFindController *ctrl = webkit_web_view_get_find_controller(wv);
+	if (dir > 0)
+		webkit_find_controller_search_next(ctrl);
+	else if (dir < 0)
+		webkit_find_controller_search_previous(ctrl);
+	else if (text && *text)
+		webkit_find_controller_search(ctrl, text,
+		    WEBKIT_FIND_OPTIONS_CASE_INSENSITIVE |
+		    WEBKIT_FIND_OPTIONS_WRAP_AROUND, 100);
+	else
+		webkit_find_controller_search_finish(ctrl);
+}
+
+static void on_found_text(WebKitFindController *ctrl, guint match_count,
+                          gpointer data)
+{
+	(void)ctrl;
+	GtkWidget *lbl = data;
+	char *s = g_strdup_printf("%u matches", match_count);
+	gtk_label_set_text(GTK_LABEL(lbl), s);
+	g_free(s);
+}
+
+static void on_failed_to_find(WebKitFindController *ctrl, gpointer data)
+{
+	(void)ctrl;
+	GtkWidget *lbl = data;
+	gtk_label_set_text(GTK_LABEL(lbl), "No matches");
+}
+
+void webview_find_set_label(WebKitWebView *wv, GtkWidget *label)
+{
+	WebKitFindController *ctrl = webkit_web_view_get_find_controller(wv);
+	g_signal_connect(ctrl, "found-text",
+	                 G_CALLBACK(on_found_text), label);
+	g_signal_connect(ctrl, "failed-to-find-text",
+	                 G_CALLBACK(on_failed_to_find), label);
 }

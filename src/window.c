@@ -46,7 +46,7 @@ static void on_urlbar_activate(GtkEntry *entry, gpointer data)
 	ToileWindow *tw = data;
 	const char *text = gtk_entry_get_text(entry);
 	char *uri = webview_clean_uri(text);
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (wv)
 		webview_load_uri(wv, uri);
 	g_free(uri);
@@ -69,10 +69,10 @@ static gboolean on_urlbar_focus_in(GtkWidget *w, GdkEventFocus *ev, gpointer dat
 {
 	(void)w; (void)ev;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (!wv)
 		return FALSE;
-	const char *uri = webkit_web_view_get_uri(wv);
+	const char *uri = webview_get_uri(wv);
 	if (uri && strcmp(uri, "toile://home") != 0)
 		urlbar_set_text_quiet(tw, uri);
 	return FALSE;
@@ -82,10 +82,10 @@ static gboolean on_urlbar_focus_out(GtkWidget *w, GdkEventFocus *ev, gpointer da
 {
 	(void)w; (void)ev;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (!wv)
 		return FALSE;
-	const char *uri = webkit_web_view_get_uri(wv);
+	const char *uri = webview_get_uri(wv);
 	if (uri && strcmp(uri, "toile://home") == 0) {
 		urlbar_set_text_quiet(tw, "");
 	} else {
@@ -100,18 +100,18 @@ static void on_btn_back(GtkButton *btn, gpointer data)
 {
 	(void)btn;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
-	if (wv && webkit_web_view_can_go_back(wv))
-		webkit_web_view_go_back(wv);
+	ToileView *wv = tabs_current_wv(tw);
+	if (wv && webview_can_go_back(wv))
+		webview_go_back(wv);
 }
 
 static void on_btn_fwd(GtkButton *btn, gpointer data)
 {
 	(void)btn;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
-	if (wv && webkit_web_view_can_go_forward(wv))
-		webkit_web_view_go_forward(wv);
+	ToileView *wv = tabs_current_wv(tw);
+	if (wv && webview_can_go_forward(wv))
+		webview_go_forward(wv);
 }
 
 static void on_btn_new_tab(GtkButton *btn, gpointer data)
@@ -124,16 +124,16 @@ static void on_btn_reload(GtkButton *btn, gpointer data)
 {
 	(void)btn;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (wv)
-		webkit_web_view_reload(wv);
+		webview_reload(wv);
 }
 
 static void on_btn_settings(GtkButton *btn, gpointer data)
 {
 	(void)btn;
 	ToileWindow *tw = data;
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (wv)
 		webview_load_uri(wv, "toile://admin");
 }
@@ -153,7 +153,7 @@ static void on_bm_row_activated(GtkListBox *box, GtkListBoxRow *row,
 	BmRowData *rd = g_object_get_data(G_OBJECT(row), "bm-row-data");
 	if (rd) {
 		char *uri = webview_clean_uri(rd->url);
-		WebKitWebView *wv = tabs_current_wv(tw);
+		ToileView *wv = tabs_current_wv(tw);
 		if (wv)
 			webview_load_uri(wv, uri);
 		g_free(uri);
@@ -280,7 +280,7 @@ static void on_hist_row_activated(GtkListBox *box, GtkListBoxRow *row,
 	const char *url = g_object_get_data(G_OBJECT(row), "hist-url");
 	if (url) {
 		char *uri = webview_clean_uri(url);
-		WebKitWebView *wv = tabs_current_wv(tw);
+		ToileView *wv = tabs_current_wv(tw);
 		if (wv)
 			webview_load_uri(wv, uri);
 		g_free(uri);
@@ -372,7 +372,7 @@ static gboolean on_completion_match_selected(GtkEntryCompletion *comp,
 	char *url = NULL;
 	gtk_tree_model_get(model, iter, 1, &url, -1);
 	if (url) {
-		WebKitWebView *wv = tabs_current_wv(tw);
+		ToileView *wv = tabs_current_wv(tw);
 		if (wv)
 			webview_load_uri(wv, url);
 		g_free(url);
@@ -565,11 +565,11 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 
 void window_sync_tab(ToileWindow *tw)
 {
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 	if (!wv)
 		return;
 
-	const char *uri = webkit_web_view_get_uri(wv);
+	const char *uri = webview_get_uri(wv);
 	if (uri) {
 		if (strcmp(uri, "toile://home") == 0)
 			gtk_entry_set_text(GTK_ENTRY(tw->urlbar), "");
@@ -578,11 +578,11 @@ void window_sync_tab(ToileWindow *tw)
 	}
 
 	gtk_widget_set_sensitive(tw->btn_back,
-	                         webkit_web_view_can_go_back(wv));
+	                         webview_can_go_back(wv));
 	gtk_widget_set_sensitive(tw->btn_fwd,
-	                         webkit_web_view_can_go_forward(wv));
+	                         webview_can_go_forward(wv));
 
-	const char *title = webkit_web_view_get_title(wv);
+	const char *title = webview_get_title(wv);
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
 	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
@@ -681,10 +681,13 @@ ToileWindow *window_new_private(void)
 	webview_apply_hw_accel(tw->prefs.hw_accel);
 	tw->is_private = TRUE;
 
-	/* one shared ephemeral context for all tabs in this private window */
+	/* one shared ephemeral context for all tabs in this private window;
+	 * Soie has no context, its tabs are private views (tabs_new_tab) */
+#ifndef ENGINE_SOIE
 	tw->private_ctx = webkit_web_context_new_ephemeral();
 	webkit_web_context_set_cache_model(tw->private_ctx,
 	                                   WEBKIT_CACHE_MODEL_WEB_BROWSER);
+#endif
 	scheme_init(tw->private_ctx, tw);
 
 	load_css();

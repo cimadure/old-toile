@@ -36,6 +36,12 @@ Change install prefix:
 
   make install PREFIX=/usr
 
+Experimental Soie engine instead of WebKitGTK (soie-gtk from pkg-config,
+or the Soie tree built with make in ../soie, see SOIE in config.mk; no
+downloads, toile:// pages, private windows or zoom yet):
+
+  make clean && make ENGINE=soie
+
 
 CONFIGURATION
 -------------

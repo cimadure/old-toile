@@ -15,7 +15,7 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 	ToileWindow *tw = data;
 	gboolean ctrl  = (ev->state & GDK_CONTROL_MASK) != 0;
 	gboolean shift = (ev->state & GDK_SHIFT_MASK)   != 0;
-	WebKitWebView *wv = tabs_current_wv(tw);
+	ToileView *wv = tabs_current_wv(tw);
 
 	/* Escape: close find bar if visible */
 	if (ev->keyval == GDK_KEY_Escape) {
@@ -55,24 +55,24 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 
 		case GDK_KEY_r:
 			if (wv)
-				webkit_web_view_reload(wv);
+				webview_reload(wv);
 			return TRUE;
 
 		case GDK_KEY_Left:
-			if (wv && webkit_web_view_can_go_back(wv))
-				webkit_web_view_go_back(wv);
+			if (wv && webview_can_go_back(wv))
+				webview_go_back(wv);
 			return TRUE;
 
 		case GDK_KEY_Right:
-			if (wv && webkit_web_view_can_go_forward(wv))
-				webkit_web_view_go_forward(wv);
+			if (wv && webview_can_go_forward(wv))
+				webview_go_forward(wv);
 			return TRUE;
 
 		case GDK_KEY_d:
 			/* Ctrl+D: bookmark current page (skip in private mode) */
 			if (wv && !tw->is_private) {
-				const char *uri   = webkit_web_view_get_uri(wv);
-				const char *title = webkit_web_view_get_title(wv);
+				const char *uri   = webview_get_uri(wv);
+				const char *title = webview_get_title(wv);
 				if (uri)
 					bookmarks_add(uri, title);
 			}
@@ -109,22 +109,16 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 
 		case GDK_KEY_g:
 			/* Ctrl+G: find next; Ctrl+Shift+G: find previous */
-			if (wv) {
-				WebKitFindController *ctrl_fc =
-					webkit_web_view_get_find_controller(wv);
-				if (shift)
-					webkit_find_controller_search_previous(ctrl_fc);
-				else
-					webkit_find_controller_search_next(ctrl_fc);
-			}
+			if (wv)
+				webview_find(wv, NULL, shift ? -1 : 1);
 			return TRUE;
 
 		case GDK_KEY_equal:
 		case GDK_KEY_plus:
 			/* Ctrl+= / Ctrl++: zoom in */
 			if (wv) {
-				double zoom = webkit_web_view_get_zoom_level(wv);
-				webkit_web_view_set_zoom_level(wv,
+				double zoom = webview_get_zoom(wv);
+				webview_set_zoom(wv,
 				    zoom + 0.1 > 3.0 ? 3.0 : zoom + 0.1);
 			}
 			return TRUE;
@@ -132,8 +126,8 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 		case GDK_KEY_minus:
 			/* Ctrl+-: zoom out */
 			if (wv) {
-				double zoom = webkit_web_view_get_zoom_level(wv);
-				webkit_web_view_set_zoom_level(wv,
+				double zoom = webview_get_zoom(wv);
+				webview_set_zoom(wv,
 				    zoom - 0.1 < 0.5 ? 0.5 : zoom - 0.1);
 			}
 			return TRUE;
@@ -141,7 +135,7 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 		case GDK_KEY_0:
 			/* Ctrl+0: reset zoom */
 			if (wv)
-				webkit_web_view_set_zoom_level(wv, 1.0);
+				webview_set_zoom(wv, 1.0);
 			return TRUE;
 
 		case GDK_KEY_D:
@@ -167,7 +161,7 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 
 	/* F5 reload */
 	if (ev->keyval == GDK_KEY_F5 && wv) {
-		webkit_web_view_reload(wv);
+		webview_reload(wv);
 		return TRUE;
 	}
 

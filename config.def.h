@@ -18,7 +18,12 @@
 #define WIN_TITLE  "Toile"
 
 /* Search engine used when the URL bar input is not a URI.
- * The query string (URL-encoded) is appended directly. */
+ * The query string (URL-encoded) is appended directly. Soie does not
+ * run the DuckDuckGo JS app: it gets the HTML version. */
+#ifdef ENGINE_SOIE
+#define SEARCH_URL "https://html.duckduckgo.com/html/?q="
+#else
 #define SEARCH_URL "https://duckduckgo.com/?q="
+#endif
 
 #endif /* CONFIG_DEF_H */

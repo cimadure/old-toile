@@ -15,6 +15,11 @@ typedef struct {
 } ToileDownloadInfo;
 
 void    downloads_init(ToileWindow *tw);
+#ifdef ENGINE_SOIE
+#include "webview.h"
+/* Soie gives downloads per view: watch every new view. */
+void    downloads_attach_view(ToileWindow *tw, ToileView *wv);
+#endif
 void    downloads_shutdown(void);
 GList  *downloads_get_active(void);  /* returns list of ToileDownloadInfo*; caller frees with g_list_free_full(…, downloads_free_info) */
 void    downloads_free_info(gpointer info);  /* GDestroyNotify for ToileDownloadInfo* */

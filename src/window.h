@@ -5,7 +5,7 @@
 #define WINDOW_H
 
 #include <gtk/gtk.h>
-#include <webkit2/webkit2.h>
+#include "webview.h"
 #include "prefs.h"
 #include "config.h"
 
@@ -27,7 +27,7 @@ typedef struct _ToileWindow {
 	GtkEntryCompletion *url_completion;
 	gboolean            light_mode;
 	gboolean            is_private;
-	WebKitWebContext   *private_ctx;  /* non-NULL only for private windows */
+	ToileContext       *private_ctx;  /* non-NULL only for private windows */
 	ToilePrefs          prefs;
 } ToileWindow;
 

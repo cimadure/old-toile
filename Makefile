@@ -5,14 +5,19 @@ SRCDIR  = src
 SRCS    = $(SRCDIR)/toile.c \
           $(SRCDIR)/window.c \
           $(SRCDIR)/tabs.c \
-          $(SRCDIR)/webview.c \
+          $(SRCDIR)/uri.c \
           $(SRCDIR)/shortcuts.c \
           $(SRCDIR)/prefs.c \
           $(SRCDIR)/bookmarks.c \
           $(SRCDIR)/history.c \
-          $(SRCDIR)/downloads.c \
           $(SRCDIR)/scheme.c \
+          $(SRCDIR)/downloads.c \
           $(SRCDIR)/adblock.c
+ifeq ($(ENGINE),soie)
+SRCS   += $(SRCDIR)/webview-soie.c
+else
+SRCS   += $(SRCDIR)/webview.c
+endif
 OBJS    = $(SRCS:.c=.o)
 DEPS    = $(OBJS:.o=.d)
 
@@ -53,6 +58,6 @@ run: all
 	./$(TARGET)
 
 clean:
-	rm -f $(OBJS) $(DEPS) $(TARGET) config.h
+	rm -f $(SRCDIR)/*.o $(SRCDIR)/*.d $(TARGET) config.h
 
 .PHONY: all install uninstall run clean
