@@ -20,7 +20,7 @@ INCS     = $(shell pkg-config --cflags $(PKG))
 LIBS     = $(shell pkg-config --libs   $(PKG))
 endif
 
-CFLAGS   = -std=c99 -Wall -Wextra -O2 -flto -fstack-protector-strong \
+CFLAGS   = -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -O2 -flto -fstack-protector-strong \
            -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security \
            $(INCS) -DPREFIX=\"$(PREFIX)\"
 LDFLAGS  = $(LIBS) -flto -s -Wl,-z,relro,-z,now
