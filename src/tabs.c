@@ -542,8 +542,11 @@ static void on_menu_newtab(GtkMenuItem *item, gpointer data)
 static void on_menu_newwin(GtkMenuItem *item, gpointer data)
 {
 	ToileWindow *tw = data;
-	ToileWindow *new_tw = tw->is_private ? window_new_private() : window_new();
-	tabs_new_tab(new_tw, g_object_get_data(G_OBJECT(item), "toile-uri"));
+	const char *uri = g_object_get_data(G_OBJECT(item), "toile-uri");
+	if (tw->is_private)
+		window_new_private(uri);
+	else
+		window_new(uri);
 }
 
 static void on_menu_bookmark(GtkMenuItem *item, gpointer data)
@@ -662,8 +665,10 @@ static void on_newwin_activate(GSimpleAction *act, GVariant *param,
 	ToileWindow *tw = data;
 	const char *uri = g_variant_get_string(param, NULL);
 	if (!uri) return;
-	ToileWindow *new_tw = tw && tw->is_private ? window_new_private() : window_new();
-	tabs_new_tab(new_tw, uri);
+	if (tw && tw->is_private)
+		window_new_private(uri);
+	else
+		window_new(uri);
 }
 
 /* Remove a stock item from the context menu by action type.

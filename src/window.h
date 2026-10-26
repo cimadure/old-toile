@@ -31,11 +31,12 @@ typedef struct _ToileWindow {
 	ToilePrefs          prefs;
 } ToileWindow;
 
-/* Build and show the main window; returns the ToileWindow (heap-allocated). */
-ToileWindow *window_new(void);
+/* Build and show the main window, its first tab on uri (NULL: the home
+ * page); returns the ToileWindow (heap-allocated). */
+ToileWindow *window_new(const char *uri);
 
 /* Build a private/ephemeral window — no persistent cookies, history, cache. */
-ToileWindow *window_new_private(void);
+ToileWindow *window_new_private(const char *uri);
 
 /* Sync URL bar, title, and button sensitivity to the current tab. */
 void window_sync_tab(ToileWindow *tw);

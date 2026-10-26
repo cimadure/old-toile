@@ -138,6 +138,12 @@ static void on_btn_settings(GtkButton *btn, gpointer data)
 		webview_load_uri(wv, "toile://admin");
 }
 
+static void on_btn_private(GtkButton *btn, gpointer data)
+{
+	(void)btn; (void)data;
+	window_new_private(NULL);
+}
+
 /* ── Bookmarks popover ─────────────────────────────────────────── */
 
 typedef struct {
@@ -532,7 +538,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	g_signal_connect(tw->urlbar, "focus-out-event",
 	                 G_CALLBACK(on_urlbar_focus_out), tw);
 	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
-	g_signal_connect(tw->btn_private, "clicked", G_CALLBACK(window_new_private), NULL);
+	g_signal_connect(tw->btn_private, "clicked", G_CALLBACK(on_btn_private),     NULL);
 	g_signal_connect(tw->btn_settings, "clicked", G_CALLBACK(on_btn_settings), tw);
 
 	gtk_widget_set_valign(tw->btn_back,     GTK_ALIGN_CENTER);
@@ -657,7 +663,7 @@ static void window_build(ToileWindow *tw)
 	gtk_widget_hide(tw->downloads_bar);
 }
 
-ToileWindow *window_new(void)
+ToileWindow *window_new(const char *uri)
 {
 	ToileWindow *tw = g_new0(ToileWindow, 1);
 	prefs_load(&tw->prefs);
@@ -670,11 +676,11 @@ ToileWindow *window_new(void)
 	window_build(tw);
 	gtk_window_set_title(GTK_WINDOW(tw->window), WIN_TITLE);
 
-	tabs_new_tab(tw, NULL);
+	tabs_new_tab(tw, uri);
 	return tw;
 }
 
-ToileWindow *window_new_private(void)
+ToileWindow *window_new_private(const char *uri)
 {
 	ToileWindow *tw = g_new0(ToileWindow, 1);
 	prefs_load(&tw->prefs);
@@ -696,6 +702,6 @@ ToileWindow *window_new_private(void)
 	gtk_window_set_title(GTK_WINDOW(tw->window), "Private — " WIN_TITLE);
 	add_class(tw->window, "private");
 
-	tabs_new_tab(tw, NULL);
+	tabs_new_tab(tw, uri);
 	return tw;
 }

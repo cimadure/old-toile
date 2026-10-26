@@ -149,7 +149,7 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 		case GDK_KEY_N:
 			/* Ctrl+Shift+N: new private window */
 			if (shift) {
-				window_new_private();
+				window_new_private(NULL);
 				return TRUE;
 			}
 			break;

@@ -19,16 +19,10 @@ int main(int argc, char *argv[])
 	adblock_init();
 	webview_init();
 
-	ToileWindow *tw = window_new();
-
-	/* Optional: load URL from command line */
-	if (argc >= 2) {
-		char *uri = webview_clean_uri(argv[1]);
-		ToileView *wv = tabs_current_wv(tw);
-		if (wv)
-			webview_load_uri(wv, uri);
-		g_free(uri);
-	}
+	/* Optional: URL from the command line, in the first tab */
+	char *uri = argc >= 2 ? webview_clean_uri(argv[1]) : NULL;
+	window_new(uri);
+	g_free(uri);
 
 	gtk_main();
 
