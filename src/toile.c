@@ -19,6 +19,12 @@ int main(int argc, char *argv[])
 	adblock_init();
 	webview_init();
 
+	/* Window icon: data/toile.svg next to ./toile, else the installed one */
+	char *icon = webview_find_data_file("toile.svg");
+	if (!gtk_window_set_default_icon_from_file(icon, NULL))
+		gtk_window_set_default_icon_name("toile");
+	g_free(icon);
+
 	/* Optional: URL from the command line, in the first tab */
 	char *uri = argc >= 2 ? webview_clean_uri(argv[1]) : NULL;
 	window_new(uri);
