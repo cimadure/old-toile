@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; frame-src 'none'; object-src 'none';">
-<title>Toile — New Tab</title>
+<title>Toile - New Tab</title>
 <style>
 :root {
   --base:    #0a0a0a;
@@ -11,7 +11,7 @@
   --raised:  #1e1e1e;
   --border:  #2a2a2a;
   --text:    #e8e8e8;
-  --muted:   #666666;
+  --muted:   #999999;
   --accent:  #d45500;
   --tc:      #a85030;
 }
@@ -22,7 +22,7 @@ body {
   background: var(--base);
   color: var(--text);
   font-family: "DejaVu Sans", sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
   min-height: 100vh;
 }
@@ -239,7 +239,7 @@ footer a:hover { text-decoration: underline; }
   </div>
   <h1>Toile</h1>
   <p class="tagline">Lightweight web browser for SliTaz GNU/Linux</p>
-  <span class="version">v1.0</span>
+  <span class="version">v1.1</span>
 </header>
 
 <main>
@@ -288,12 +288,12 @@ footer a:hover { text-decoration: underline; }
       <div class="feature">
         <span class="feature-icon">◑</span>
         <h3>Dark &amp; Light</h3>
-        <p>Dark mode by default. Toggle to light with Ctrl+Shift+D — persisted to config.</p>
+        <p>Dark mode by default. Toggle to light with Ctrl+Shift+D - persisted to config.</p>
       </div>
       <div class="feature">
         <span class="feature-icon">◌</span>
         <h3>Private Mode</h3>
-        <p>Ctrl+Shift+N opens a private window — no history, no persistent cookies, no cache.</p>
+        <p>Ctrl+Shift+N opens a private window - no history, no persistent cookies, no cache.</p>
       </div>
       <div class="feature">
         <span class="feature-icon">⚙</span>
@@ -451,7 +451,7 @@ footer a:hover { text-decoration: underline; }
       <a href="toile://blocklist" class="feature" style="text-decoration:none;color:inherit">
         <span class="feature-icon">⊘</span>
         <h3>Blocklist</h3>
-        <p>Domain adblock — add and remove entries.</p>
+        <p>Domain adblock - add and remove entries.</p>
       </a>
       <!-- /webkit -->
       <a href="toile://downloads" class="feature" style="text-decoration:none;color:inherit">
@@ -469,12 +469,12 @@ footer a:hover { text-decoration: underline; }
       <p>Use <a href="toile://admin" style="color:var(--accent)">toile://admin</a>
          for a live settings UI, or edit directly:</p>
       <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:#888;line-height:1.8">
-<code style="color:#d45500">home_url</code>      <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>               <span style="color:#444"># startup page</span>
-<code style="color:#d45500">search_url</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">https://duckduckgo.com/?q=</span> <span style="color:#444"># search engine</span>
-<code style="color:#d45500">cookie_policy</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">same-origin</span>               <span style="color:#444"># all | same-origin | none</span>
+<code style="color:#d45500">home_url</code>      <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>               <span style="color:#777"># startup page</span>
+<code style="color:#d45500">search_url</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">https://duckduckgo.com/?q=</span> <span style="color:#777"># search engine</span>
+<code style="color:#d45500">cookie_policy</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">same-origin</span>               <span style="color:#777"># all | same-origin | none</span>
 <code style="color:#d45500">win_width</code>     <span style="color:#555">=</span> <span style="color:#a8a8a8">1024</span>
 <code style="color:#d45500">win_height</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">768</span>
-<code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#444"># or light</span>
+<code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#777"># or light</span>
       </pre>
       <p class="path">Config: <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
          Bookmarks: <code>~/.config/toile/bookmarks</code><!-- webkit --> &nbsp;·&nbsp;

@@ -404,7 +404,7 @@ static gboolean do_urlbar_search(gpointer data)
 	GList *results = history_search(text, 8);
 	for (GList *l = results; l; l = l->next) {
 		ToileHistEntry *e = l->data;
-		char *display = g_strdup_printf("%s — %s",
+		char *display = g_strdup_printf("%s - %s",
 		    e->title && *e->title ? e->title : e->url, e->url);
 		GtkTreeIter iter;
 		gtk_list_store_append(store, &iter);
@@ -591,7 +591,7 @@ void window_sync_tab(ToileWindow *tw)
 	const char *title = webview_get_title(wv);
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
-	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
+	char *wtitle = g_strdup_printf("%s - %s", title, WIN_TITLE);
 	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
 	g_free(wtitle);
 }
@@ -699,7 +699,7 @@ ToileWindow *window_new_private(const char *uri)
 	load_css();
 	window_build(tw);
 
-	gtk_window_set_title(GTK_WINDOW(tw->window), "Private — " WIN_TITLE);
+	gtk_window_set_title(GTK_WINDOW(tw->window), "Private - " WIN_TITLE);
 	add_class(tw->window, "private");
 
 	tabs_new_tab(tw, uri);

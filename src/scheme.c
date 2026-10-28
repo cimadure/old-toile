@@ -20,11 +20,11 @@
 static const char *PAGE_CSS =
 	"<style>"
 	":root{--base:#0a0a0a;--surface:#161616;--raised:#1e1e1e;"
-	"--border:#2a2a2a;--text:#e8e8e8;--muted:#666;--accent:#d45500;"
+	"--border:#2a2a2a;--text:#e8e8e8;--muted:#999;--accent:#d45500;"
 	"--tc:#a85030}"
 	"*{box-sizing:border-box;margin:0;padding:0}"
 	"body{background:var(--base);color:var(--text);"
-	"font-family:'DejaVu Sans',sans-serif;font-size:14px;"
+	"font-family:'DejaVu Sans',sans-serif;font-size:16px;"
 	"line-height:1.65;min-height:100vh}"
 	"a{color:var(--accent);text-decoration:none}"
 	"a:hover{text-decoration:underline}"
@@ -53,7 +53,7 @@ static const char *PAGE_CSS =
 	"input[type=text],input[type=url],select{"
 	"background:var(--raised);color:var(--text);"
 	"border:1px solid var(--border);border-radius:6px;"
-	"padding:6px 10px;font-size:13px;width:100%;"
+	"padding:6px 10px;font-size:15px;width:100%;"
 	"appearance:none;-webkit-appearance:none;"
 	"background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E\");"
 	"background-repeat:no-repeat;background-position:right 10px center;"
@@ -73,7 +73,7 @@ static const char *PAGE_CSS =
 	"button,input[type=submit]{"
 	"background:var(--raised);color:var(--accent);"
 	"border:1px solid var(--border);border-radius:6px;"
-	"padding:6px 16px;font-size:13px;cursor:pointer}"
+	"padding:6px 16px;font-size:15px;cursor:pointer}"
 	"button:hover,input[type=submit]:hover{"
 	"background:#2a1a08;border-color:var(--accent)}"
 	".banner{background:#1a2a0a;border:1px solid #2a4a1a;"
@@ -167,7 +167,7 @@ static char *home_soie(const char *html)
 	if (mark)
 		g_string_insert(s, mark - s->str,
 			"<section><div class='config-box'><p>"
-			"<strong>Soie engine</strong> — " ENGINE_NOTICE
+			"<strong>Soie engine</strong> - " ENGINE_NOTICE
 			"</p></div></section>");
 	return g_string_free(s, FALSE);
 }
@@ -191,14 +191,14 @@ static char *page_about(void)
 {
 	return g_strdup_printf(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>%s"
-		"<title>About — Toile</title>%s</head><body>%s<main>"
+		"<title>About - Toile</title>%s</head><body>%s<main>"
 		"<h1>Toile</h1>"
 		"<p style='color:var(--muted);margin-bottom:28px'>"
 		"Lightweight web browser for SliTaz GNU/Linux</p>"
 		"<section>"
 		"<h2>Build info</h2>"
 		"<table>"
-		"<tr><td>Version</td><td>1.0</td></tr>"
+		"<tr><td>Version</td><td>1.1</td></tr>"
 		"<tr><td>Engine</td><td>" ENGINE_NAME "</td></tr>"
 		"<tr><td>Toolkit</td><td>GTK 3.24</td></tr>"
 		"<tr><td>License</td><td>GPL-3.0-or-later</td></tr>"
@@ -364,7 +364,7 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 
 	char *html = g_strdup_printf(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>%s"
-		"<title>Settings — Toile</title>%s</head><body>%s<main>"
+		"<title>Settings - Toile</title>%s</head><body>%s<main>"
 		"<h1>Settings</h1>"
 		"%s"
 		"<form method='get' action='toile://admin'>"
@@ -416,7 +416,7 @@ static char *page_bookmarks(void)
 {
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-		"<title>Bookmarks — Toile</title>");
+		"<title>Bookmarks - Toile</title>");
 	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
@@ -454,7 +454,7 @@ static char *page_history(GHashTable *params)
 
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-		"<title>History — Toile</title>");
+		"<title>History - Toile</title>");
 	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
@@ -511,7 +511,7 @@ static char *page_blocklist(GHashTable *params)
 
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-		"<title>Blocklist — Toile</title>");
+		"<title>Blocklist - Toile</title>");
 	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");
@@ -549,7 +549,7 @@ static char *page_downloads(void)
 {
 	GString *body = g_string_new(
 		"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-		"<title>Downloads — Toile</title>");
+		"<title>Downloads - Toile</title>");
 	g_string_append(body, PAGE_CSP);
 	g_string_append(body, PAGE_CSS);
 	g_string_append(body, "</head><body>");

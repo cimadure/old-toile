@@ -61,7 +61,7 @@ void adblock_init(void)
 		g_free(dir);
 		f = fopen(path, "w");
 		if (f) {
-			fprintf(f, "# Toile blocklist — one domain per line, # = comment\n");
+			fprintf(f, "# Toile blocklist - one domain per line, # = comment\n");
 			for (int i = 0; DEFAULT_BLOCKLIST[i]; i++) {
 				fprintf(f, "%s\n", DEFAULT_BLOCKLIST[i]);
 				g_hash_table_add(blocked, g_strdup(DEFAULT_BLOCKLIST[i]));
@@ -142,7 +142,7 @@ static void persist(void)
 		g_free(tmp);
 		return;
 	}
-	fprintf(f, "# Toile blocklist — one domain per line, # = comment\n");
+	fprintf(f, "# Toile blocklist - one domain per line, # = comment\n");
 	GHashTableIter it;
 	gpointer key;
 	g_hash_table_iter_init(&it, blocked);

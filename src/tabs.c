@@ -104,7 +104,7 @@ static void on_tab_switch(GtkNotebook *nb, GtkWidget *page,
 	const char *title = webview_get_title(tab->wv);
 	if (!title || *title == '\0')
 		title = WIN_TITLE;
-	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
+	char *wtitle = g_strdup_printf("%s - %s", title, WIN_TITLE);
 	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
 	g_free(wtitle);
 }
@@ -453,7 +453,7 @@ static void on_title_changed(ToileView *wv, GParamSpec *ps, gpointer data)
 	if (wv != tabs_current_wv(tw))
 		return;
 
-	char *wtitle = g_strdup_printf("%s — %s", title, WIN_TITLE);
+	char *wtitle = g_strdup_printf("%s - %s", title, WIN_TITLE);
 	gtk_window_set_title(GTK_WINDOW(tw->window), wtitle);
 	g_free(wtitle);
 }
