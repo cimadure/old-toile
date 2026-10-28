@@ -7,7 +7,9 @@
 #include "scheme.h"
 #include "bookmarks.h"
 #include "history.h"
+#ifndef ENGINE_SOIE
 #include "adblock.h"
+#endif
 #include "downloads.h"
 #include "prefs.h"
 #include "webview.h"
@@ -100,13 +102,23 @@ static const char *PAGE_NAV =
 	"<a href='toile://bookmarks'>Bookmarks</a>"
 	"<a href='toile://history'>History</a>"
 	"<a href='toile://downloads'>Downloads</a>"
+#ifndef ENGINE_SOIE
 	"<a href='toile://blocklist'>Blocklist</a>"
+#endif
 	"</nav>";
 
 /* ── Page helpers ─────────────────────────────────────────────────── */
 
 #ifdef ENGINE_SOIE
 #define ENGINE_NAME "Soie"
+/* Soie does not render every site yet: said on the home and about pages */
+#define ENGINE_NOTICE \
+	"This build of Toile runs on Soie, a young and lightweight web " \
+	"engine made for SliTaz. Not every site works yet: some pages may " \
+	"look wrong or lack features. We know about it, and each Soie " \
+	"release closes the gap. Learn more at " \
+	"<a href='https://soie.slitaz.org' style='color:var(--accent)'>" \
+	"soie.slitaz.org</a>."
 #else
 #define ENGINE_NAME "WebKitGTK 4.1"
 
@@ -136,11 +148,40 @@ static char *escape_attr(const char *s)
 
 /* ── toile://home ─────────────────────────────────────────────────── */
 
+#ifdef ENGINE_SOIE
+/* The home page without its WebKit-only parts (<!-- webkit --> to
+ * <!-- /webkit -->), the Soie notice at <!-- engine-notice --> */
+static char *home_soie(const char *html)
+{
+	static const char open[] = "<!-- webkit -->", close[] = "<!-- /webkit -->";
+	GString *s = g_string_new(NULL);
+	const char *p = html, *a, *b;
+
+	while ((a = strstr(p, open)) && (b = strstr(a, close))) {
+		g_string_append_len(s, p, a - p);
+		p = b + sizeof(close) - 1;
+	}
+	g_string_append(s, p);
+
+	char *mark = strstr(s->str, "<!-- engine-notice -->");
+	if (mark)
+		g_string_insert(s, mark - s->str,
+			"<section><div class='config-box'><p>"
+			"<strong>Soie engine</strong> — " ENGINE_NOTICE
+			"</p></div></section>");
+	return g_string_free(s, FALSE);
+}
+#endif
+
 static char *page_home(void)
 {
 	const char *cached = webview_get_homepage_html();
 	if (cached && *cached)
+#ifdef ENGINE_SOIE
+		return home_soie(cached);
+#else
 		return g_strdup(cached);
+#endif
 	return g_strdup("<h1>Toile</h1><p>Homepage not found.</p>");
 }
 
@@ -165,6 +206,12 @@ static char *page_about(void)
 		"hg.slitaz.org/toile</a></td></tr>"
 		"</table>"
 		"</section>"
+#ifdef ENGINE_SOIE
+		"<section>"
+		"<h2>Limitations</h2>"
+		"<p>" ENGINE_NOTICE "</p>"
+		"</section>"
+#endif
 		"<section>"
 		"<h2>Internal pages</h2>"
 		"<table>"
@@ -180,8 +227,10 @@ static char *page_about(void)
 		"<td>Browsing history</td></tr>"
 		"<tr><td><a href='toile://downloads'>toile://downloads</a></td>"
 		"<td>Active downloads</td></tr>"
+#ifndef ENGINE_SOIE
 		"<tr><td><a href='toile://blocklist'>toile://blocklist</a></td>"
 		"<td>Adblock domain list</td></tr>"
+#endif
 		"</table>"
 		"</section>"
 		"</main></body></html>",
@@ -445,6 +494,7 @@ static char *page_history(GHashTable *params)
 
 /* ── toile://blocklist ────────────────────────────────────────────── */
 
+#ifndef ENGINE_SOIE
 static char *page_blocklist(GHashTable *params)
 {
 	/* handle add/remove actions */
@@ -491,6 +541,7 @@ static char *page_blocklist(GHashTable *params)
 	g_string_append(body, "</table></main></body></html>");
 	return g_string_free(body, FALSE);
 }
+#endif
 
 /* ── toile://downloads ────────────────────────────────────────────── */
 
@@ -561,8 +612,10 @@ static char *scheme_page(const char *uri, ToileWindow *tw)
 		html = page_history(params);
 	else if (strcmp(host, "downloads") == 0)
 		html = page_downloads();
+#ifndef ENGINE_SOIE
 	else if (strcmp(host, "blocklist") == 0)
 		html = page_blocklist(params);
+#endif
 
 	g_hash_table_destroy(params);
 	g_free(host);

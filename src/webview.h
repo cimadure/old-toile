@@ -36,10 +36,12 @@ void webview_apply_hw_accel(const char *policy);
 /* Returns the shared WebKitWebContext (valid after webview_init). */
 ToileContext *webview_context(void);
 
+#ifndef ENGINE_SOIE
 /* Recompile the adblock content filter from the current blocklist and apply
  * it to every webview's shared content manager. Called at startup and after
  * the blocklist changes (toile://blocklist add/remove). Async, non-blocking. */
 void webview_refresh_adblock(void);
+#endif
 
 /* Creates a scrolled window containing a new WebKitWebView (shared context). */
 GtkWidget *webview_new(ToileView **wv_out);

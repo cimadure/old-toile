@@ -7,7 +7,9 @@
 #include "webview.h"
 #include "bookmarks.h"
 #include "history.h"
+#ifndef ENGINE_SOIE
 #include "adblock.h"
+#endif
 #include "downloads.h"
 
 int main(int argc, char *argv[])
@@ -16,7 +18,9 @@ int main(int argc, char *argv[])
 
 	bookmarks_init();
 	history_init();
+#ifndef ENGINE_SOIE
 	adblock_init();
+#endif
 	webview_init();
 
 	/* Window icon: data/toile.svg next to ./toile, else the installed one */
@@ -33,7 +37,9 @@ int main(int argc, char *argv[])
 	gtk_main();
 
 	downloads_shutdown();
+#ifndef ENGINE_SOIE
 	adblock_shutdown();
+#endif
 	bookmarks_shutdown();
 	history_shutdown();
 

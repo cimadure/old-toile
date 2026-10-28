@@ -244,6 +244,8 @@ footer a:hover { text-decoration: underline; }
 
 <main>
 
+  <!-- engine-notice -->
+
   <!-- Features -->
   <section>
     <h2>Features</h2>
@@ -296,7 +298,7 @@ footer a:hover { text-decoration: underline; }
       <div class="feature">
         <span class="feature-icon">⚙</span>
         <h3>Settings</h3>
-        <p>Configure theme, search engine, cookie policy and adblock from <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
+        <p>Configure theme, search engine, and cookie policy from <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
       </div>
     </div>
   </section>
@@ -445,11 +447,13 @@ footer a:hover { text-decoration: underline; }
         <h3>History</h3>
         <p>Recent browsing history (last 200).</p>
       </a>
+      <!-- webkit -->
       <a href="toile://blocklist" class="feature" style="text-decoration:none;color:inherit">
         <span class="feature-icon">⊘</span>
         <h3>Blocklist</h3>
         <p>Domain adblock — add and remove entries.</p>
       </a>
+      <!-- /webkit -->
       <a href="toile://downloads" class="feature" style="text-decoration:none;color:inherit">
         <span class="feature-icon" style="font-size:1.1em">↓</span>
         <h3>Downloads</h3>
@@ -473,8 +477,8 @@ footer a:hover { text-decoration: underline; }
 <code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#444"># or light</span>
       </pre>
       <p class="path">Config: <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
-         Bookmarks: <code>~/.config/toile/bookmarks</code> &nbsp;·&nbsp;
-         Blocklist: <code>~/.config/toile/blocklist</code></p>
+         Bookmarks: <code>~/.config/toile/bookmarks</code><!-- webkit --> &nbsp;·&nbsp;
+         Blocklist: <code>~/.config/toile/blocklist</code><!-- /webkit --></p>
     </div>
   </section>
 

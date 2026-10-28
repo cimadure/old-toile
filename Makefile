@@ -11,12 +11,13 @@ SRCS    = $(SRCDIR)/toile.c \
           $(SRCDIR)/bookmarks.c \
           $(SRCDIR)/history.c \
           $(SRCDIR)/scheme.c \
-          $(SRCDIR)/downloads.c \
-          $(SRCDIR)/adblock.c
+          $(SRCDIR)/downloads.c
+# Soie blocks content itself (its block.so): Toile's blocklist is WebKit's
 ifeq ($(ENGINE),soie)
 SRCS   += $(SRCDIR)/webview-soie.c
 else
-SRCS   += $(SRCDIR)/webview.c
+SRCS   += $(SRCDIR)/webview.c \
+          $(SRCDIR)/adblock.c
 endif
 OBJS    = $(SRCS:.c=.o)
 DEPS    = $(OBJS:.o=.d)

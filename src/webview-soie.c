@@ -36,12 +36,6 @@ ToileContext *webview_context(void)
 	return NULL;
 }
 
-/* TODO soie: Toile's blocklist hook (WebKit: user content filter).
- * Soie blocks with its own block.so and ~/.config/soie/block.txt. */
-void webview_refresh_adblock(void)
-{
-}
-
 static GtkWidget *wrap_in_scroll(GtkWidget *view, SoieView **wv_out)
 {
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
