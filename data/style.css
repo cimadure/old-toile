@@ -29,6 +29,12 @@ headerbar.titlebar label,
     color: rgba(0, 0, 0, 0.85);
 }
 
+/* The URL bar's right-click menu hangs off the titlebar: its labels
+ * take the menu item's color, not the rule above */
+.titlebar menuitem label {
+    color: inherit;
+}
+
 /* ── Window ──────────────────────────────────────────────────── */
 window.toile-window {
     background-color: #0a0a0a;
@@ -585,6 +591,10 @@ window.toile-window.light menu {
 
 window.toile-window.light menuitem {
     color: #1a1a1a;
+}
+
+window.toile-window.light menuitem:disabled {
+    color: #b0b0a8;
 }
 
 window.toile-window.light menuitem:hover,
