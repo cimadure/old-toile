@@ -23,9 +23,10 @@ int main(int argc, char *argv[])
 #endif
 	webview_init();
 
-	/* Window icon: data/toile.svg next to ./toile, else the installed one */
+	/* Window icon: data/toile.svg next to ./toile, else the hicolor theme one */
 	char *icon = webview_find_data_file("toile.svg");
-	if (!gtk_window_set_default_icon_from_file(icon, NULL))
+	if (!g_file_test(icon, G_FILE_TEST_EXISTS) ||
+	    !gtk_window_set_default_icon_from_file(icon, NULL))
 		gtk_window_set_default_icon_name("toile");
 	g_free(icon);
 
