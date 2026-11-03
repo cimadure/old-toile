@@ -19,6 +19,8 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 		p->win_width = atoi(val);
 	} else if (strcmp(key, "win_height") == 0) {
 		p->win_height = atoi(val);
+	} else if (strcmp(key, "win_maximized") == 0) {
+		p->win_maximized = atoi(val);
 	} else if (strcmp(key, "search_url") == 0) {
 		g_free(p->search_url);
 		p->search_url = g_strdup(val);
@@ -101,6 +103,8 @@ void prefs_save(ToilePrefs *p)
 		fprintf(f, "cookie_policy = %s\n", p->cookie_policy);
 	fprintf(f, "win_width = %d\n", p->win_width  ? p->win_width  : WIN_WIDTH);
 	fprintf(f, "win_height = %d\n", p->win_height ? p->win_height : WIN_HEIGHT);
+	if (p->win_maximized)
+		fprintf(f, "win_maximized = 1\n");
 	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
 	if (p->hw_accel && strcmp(p->hw_accel, "on-demand") != 0)
 		fprintf(f, "hw_accel = %s\n", p->hw_accel);

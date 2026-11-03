@@ -12,6 +12,7 @@ typedef struct {
 	char *hw_accel;       /* "on-demand" | "never" | "always" */
 	int   win_width;
 	int   win_height;
+	int   win_maximized;
 } ToilePrefs;
 
 void prefs_load(ToilePrefs *p);

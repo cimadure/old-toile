@@ -598,12 +598,52 @@ void window_sync_tab(ToileWindow *tw)
 
 static int window_count = 0;
 
+/* The size to open with next time: the restored one, not the
+ * maximized, fullscreen or tiled size */
+static gboolean on_window_configure(GtkWidget *win, GdkEventConfigure *e,
+                                    gpointer data)
+{
+	(void)e;
+	ToileWindow *tw = data;
+	GdkWindow *gw = gtk_widget_get_window(win);
+	if (gw && !(gdk_window_get_state(gw) & (GDK_WINDOW_STATE_MAXIMIZED |
+	    GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_TILED)))
+		gtk_window_get_size(GTK_WINDOW(win), &tw->prefs.win_width,
+		                    &tw->prefs.win_height);
+	return FALSE;
+}
+
+static gboolean on_window_state(GtkWidget *win, GdkEventWindowState *e,
+                                gpointer data)
+{
+	(void)win;
+	ToileWindow *tw = data;
+	tw->prefs.win_maximized =
+		(e->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
+	return FALSE;
+}
+
+/* Only the size goes to toilerc, over what is on disk now: another
+ * window may have changed a setting since this one loaded them. */
+static void save_window_size(ToileWindow *tw)
+{
+	ToilePrefs p;
+	memset(&p, 0, sizeof(p));
+	prefs_load(&p);
+	p.win_width     = tw->prefs.win_width;
+	p.win_height    = tw->prefs.win_height;
+	p.win_maximized = tw->prefs.win_maximized;
+	prefs_save(&p);
+	prefs_free(&p);
+}
+
 static void on_window_destroy(GtkWidget *win, gpointer data)
 {
 	(void)data;
 	window_count--;
 	ToileWindow *tw = g_object_get_data(G_OBJECT(win), "toile-window");
 	if (tw) {
+		save_window_size(tw);
 		prefs_free(&tw->prefs);
 		g_free(tw);
 	}
@@ -620,9 +660,15 @@ static void window_build(ToileWindow *tw)
 	gtk_window_set_default_size(GTK_WINDOW(tw->window),
 	                            tw->prefs.win_width  ? tw->prefs.win_width  : WIN_WIDTH,
 	                            tw->prefs.win_height ? tw->prefs.win_height : WIN_HEIGHT);
+	if (tw->prefs.win_maximized)
+		gtk_window_maximize(GTK_WINDOW(tw->window));
 	window_count++;
 	g_object_set_data(G_OBJECT(tw->window), "toile-window", tw);
 	g_signal_connect(tw->window, "destroy", G_CALLBACK(on_window_destroy), NULL);
+	g_signal_connect(tw->window, "configure-event",
+	                 G_CALLBACK(on_window_configure), tw);
+	g_signal_connect(tw->window, "window-state-event",
+	                 G_CALLBACK(on_window_state), tw);
 
 	if (tw->prefs.theme && strcmp(tw->prefs.theme, "light") == 0) {
 		tw->light_mode = TRUE;
