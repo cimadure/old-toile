@@ -198,7 +198,7 @@ static char *page_about(void)
 		"<section>"
 		"<h2>Build info</h2>"
 		"<table>"
-		"<tr><td>Version</td><td>1.1</td></tr>"
+		"<tr><td>Version</td><td>1.2</td></tr>"
 		"<tr><td>Engine</td><td>" ENGINE_NAME "</td></tr>"
 		"<tr><td>Toolkit</td><td>GTK 3.24</td></tr>"
 		"<tr><td>License</td><td>GPL-3.0-or-later</td></tr>"
