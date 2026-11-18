@@ -9,6 +9,40 @@
 #include "window.h"
 #include "adblock.h"
 
+/* Ctrl+Left / Ctrl+Right: back / forward */
+static gboolean history_key(ToileView *wv, guint keyval)
+{
+	if (!wv)
+		return TRUE;
+	if (keyval == GDK_KEY_Left && webview_can_go_back(wv))
+		webview_go_back(wv);
+	else if (keyval == GDK_KEY_Right && webview_can_go_forward(wv))
+		webview_go_forward(wv);
+	return TRUE;
+}
+
+/* Is the focus in a text entry (URL bar, find bar) or a web view? */
+static gboolean focus_takes_arrows(ToileWindow *tw)
+{
+	GtkWidget *f = gtk_window_get_focus(GTK_WINDOW(tw->window));
+
+	return f && (GTK_IS_EDITABLE(f) ||
+	             g_object_get_data(G_OBJECT(f), "toile-tab"));
+}
+
+/* A key the web view did not take (no text field of the page has the
+ * focus): Ctrl+Left / Ctrl+Right go back and forward, before the
+ * scrolled window binds them to horizontal scrolling. */
+static gboolean on_view_key(GtkWidget *scroll, GdkEventKey *ev, gpointer data)
+{
+	(void)scroll;
+	if ((ev->state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK | GDK_MOD1_MASK))
+	    != GDK_CONTROL_MASK ||
+	    (ev->keyval != GDK_KEY_Left && ev->keyval != GDK_KEY_Right))
+		return FALSE;
+	return history_key(data, ev->keyval);
+}
+
 static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 {
 	(void)widget;
@@ -59,14 +93,12 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			return TRUE;
 
 		case GDK_KEY_Left:
-			if (wv && webview_can_go_back(wv))
-				webview_go_back(wv);
-			return TRUE;
-
 		case GDK_KEY_Right:
-			if (wv && webview_can_go_forward(wv))
-				webview_go_forward(wv);
-			return TRUE;
+			/* the URL bar and the page get them first: they
+			 * move by word in a text field */
+			if (focus_takes_arrows(tw))
+				break;
+			return history_key(wv, ev->keyval);
 
 		case GDK_KEY_d:
 			/* Ctrl+D: bookmark current page (skip in private mode) */
@@ -177,6 +209,12 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 	}
 
 	return FALSE;
+}
+
+void shortcuts_attach_view(GtkWidget *scroll, ToileView *wv)
+{
+	g_signal_connect(scroll, "key-press-event",
+	                 G_CALLBACK(on_view_key), wv);
 }
 
 void shortcuts_connect(ToileWindow *tw)

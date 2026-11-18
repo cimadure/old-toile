@@ -12,6 +12,7 @@
 #include "bookmarks.h"
 #include "adblock.h"
 #include "downloads.h"
+#include "shortcuts.h"
 
 static void on_title_changed(ToileView *wv, GParamSpec *ps, gpointer data);
 static gboolean on_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data);
@@ -217,6 +218,7 @@ ToileTab *tabs_attach_webview(ToileWindow *tw, GtkWidget *scroll,
 
 	g_signal_connect(wv, "notify::title",   G_CALLBACK(on_title_changed),     tw);
 	g_signal_connect(wv, "scroll-event",   G_CALLBACK(on_scroll),            NULL);
+	shortcuts_attach_view(scroll, wv);
 #ifdef ENGINE_SOIE
 	g_signal_connect(wv, "notify::uri",     G_CALLBACK(on_uri_changed),       tw);
 	g_signal_connect(wv, "notify::loading", G_CALLBACK(on_loading_changed),   tw);

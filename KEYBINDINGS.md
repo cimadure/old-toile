@@ -10,8 +10,8 @@
 | Ctrl+Shift+Tab    | Previous tab                    |
 | Ctrl+L            | Focus URL bar                   |
 | Ctrl+R / F5       | Reload current page             |
-| Ctrl+Left         | Navigate back                   |
-| Ctrl+Right        | Navigate forward                |
+| Ctrl+Left         | Back (in a text field: word)    |
+| Ctrl+Right        | Forward (in a text field: word) |
 
 ## Bookmarks
 
