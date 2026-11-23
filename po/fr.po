@@ -1,0 +1,206 @@
+# French translations for Toile.
+# This file is distributed under the same license as the toile package.
+msgid ""
+msgstr ""
+"Project-Id-Version: toile\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-23 22:23+0100\n"
+"PO-Revision-Date: 2026-11-23 22:30+0100\n"
+"Last-Translator: SliTaz Contributors\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/toile.c:21
+#, c-format
+msgid "Toile %s - lightweight web browser for SliTaz GNU/Linux\n"
+msgstr "Toile %s - navigateur web léger pour SliTaz GNU/Linux\n"
+
+#: src/toile.c:22
+msgid "Usage: toile [option] [URL]"
+msgstr "Usage : toile [option] [URL]"
+
+#: src/toile.c:23
+msgid "Commands:"
+msgstr "Commandes :"
+
+#: src/toile.c:24
+msgid "open a window on the home page"
+msgstr "ouvre une fenêtre sur la page d'accueil"
+
+#: src/toile.c:25
+msgid "open URL in the first tab"
+msgstr "ouvre l'URL dans le premier onglet"
+
+#: src/toile.c:26
+msgid "Options:"
+msgstr "Options :"
+
+#: src/toile.c:27
+msgid "show this help and exit"
+msgstr "affiche cette aide et quitte"
+
+#: src/toile.c:28
+msgid "show the version and exit"
+msgstr "affiche la version et quitte"
+
+#: src/toile.c:29
+msgid "Examples:"
+msgstr "Exemples :"
+
+#: src/toile.c:32
+msgid "About:"
+msgstr "À propos :"
+
+#: src/toile.c:33
+msgid "Keyboard shortcuts:"
+msgstr "Raccourcis clavier :"
+
+#: src/toile.c:34
+msgid "Source:"
+msgstr "Source :"
+
+#: src/toile.c:54
+#, c-format
+msgid ""
+"toile: unknown option: %s\n"
+"Try 'toile --help' for more information.\n"
+msgstr ""
+"toile : option inconnue : %s\n"
+"Essayez « toile --help » pour plus d'informations.\n"
+
+#: src/window.c:207
+msgid "Bookmarks"
+msgstr "Favoris"
+
+#: src/window.c:315
+msgid "History"
+msgstr "Historique"
+
+#: src/window.c:471
+msgid "Downloads"
+msgstr "Téléchargements"
+
+#: src/window.c:521
+msgid "Back (Ctrl+Left)"
+msgstr "Précédent (Ctrl+Gauche)"
+
+#: src/window.c:522
+msgid "Forward (Ctrl+Right)"
+msgstr "Suivant (Ctrl+Droite)"
+
+#: src/window.c:523
+msgid "Reload (F5)"
+msgstr "Recharger (F5)"
+
+#: src/window.c:524
+msgid "Address bar (Ctrl+L)"
+msgstr "Barre d'adresse (Ctrl+L)"
+
+#: src/window.c:525
+msgid "Bookmarks (Ctrl+B)"
+msgstr "Favoris (Ctrl+B)"
+
+#: src/window.c:526
+msgid "Private window (Ctrl+Shift+N)"
+msgstr "Fenêtre privée (Ctrl+Maj+N)"
+
+#: src/window.c:527
+msgid "Settings (toile://admin)"
+msgstr "Réglages (toile://admin)"
+
+#: src/window.c:529
+msgid "Search or URL…"
+msgstr "Recherche ou URL…"
+
+#: src/window.c:691
+msgid "New tab (Ctrl+T)"
+msgstr "Nouvel onglet (Ctrl+T)"
+
+#: src/window.c:749
+#, c-format
+msgid "Private - %s"
+msgstr "Privé - %s"
+
+#: src/window.c:774
+#, c-format
+msgid "Screenshot saved: %s"
+msgstr "Capture enregistrée : %s"
+
+#: src/window.c:775
+#, c-format
+msgid "Screenshot failed: %s"
+msgstr "Échec de la capture : %s"
+
+#: src/tabs.c:60
+msgid "New Tab"
+msgstr "Nouvel onglet"
+
+#: src/tabs.c:163
+msgid "Find…"
+msgstr "Rechercher…"
+
+#: src/tabs.c:594 src/tabs.c:760
+msgid "Open in New Window"
+msgstr "Ouvrir dans une nouvelle fenêtre"
+
+#: src/tabs.c:595 src/tabs.c:757
+msgid "Open in New Tab"
+msgstr "Ouvrir dans un nouvel onglet"
+
+#: src/tabs.c:607 src/tabs.c:774
+msgid "Bookmark This Page"
+msgstr "Ajouter la page aux favoris"
+
+#: src/tabs.c:612 src/tabs.c:780
+msgid "Save Screenshot"
+msgstr "Enregistrer une capture"
+
+#: src/downloads.c:132
+msgid "Done"
+msgstr "Terminé"
+
+#: src/downloads.c:144 src/downloads.c:150
+msgid "Failed"
+msgstr "Échec"
+
+#: src/downloads.c:256
+msgid "Downloading…"
+msgstr "Téléchargement…"
+
+#: src/webview.c:319
+#, c-format
+msgid "%u match"
+msgid_plural "%u matches"
+msgstr[0] "%u résultat"
+msgstr[1] "%u résultats"
+
+#: src/webview.c:329 src/webview-soie.c:168
+msgid "No matches"
+msgstr "Aucun résultat"
+
+#: src/webview-soie.c:164
+#, c-format
+msgid "%d of %d"
+msgstr "%d sur %d"
+
+#: src/scheme.c:117
+msgid ""
+"This build of Toile runs on Soie, a young and lightweight web engine made "
+"for SliTaz. Not every site works yet: some pages may look wrong or lack "
+"features. We know about it, and each Soie release closes the gap. Learn more "
+"at <a href='https://soie.slitaz.org' style='color:var(--accent)'>soie.slitaz."
+"org</a>."
+msgstr ""
+"Cette version de Toile tourne sur Soie, un moteur web jeune et léger conçu "
+"pour SliTaz. Tous les sites ne marchent pas encore : certaines pages peuvent "
+"mal s'afficher ou manquer de fonctions. Nous le savons, et chaque version de "
+"Soie réduit l'écart. Plus d'infos sur <a href='https://soie.slitaz.org' "
+"style='color:var(--accent)'>soie.slitaz.org</a>."
+
+#: src/scheme.c:171
+msgid "Soie engine"
+msgstr "Moteur Soie"

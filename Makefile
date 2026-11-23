@@ -23,6 +23,7 @@ OBJS    = $(SRCS:.c=.o)
 DEPS    = $(OBJS:.o=.d)
 
 all: config.h $(TARGET)
+	$(MAKE) -C po
 
 config.h:
 	cp config.def.h config.h
@@ -45,17 +46,27 @@ install: all
 		$(DESTDIR)$(PREFIX)/share/toile/style.css
 	install -Dm644 data/homepage.html \
 		$(DESTDIR)$(PREFIX)/share/toile/homepage.html
+	for l in `cat po/LINGUAS`; do \
+		install -Dm644 data/homepage.$$l.html \
+			$(DESTDIR)$(PREFIX)/share/toile/homepage.$$l.html; \
+	done
+	$(MAKE) -C po install DESTDIR=$(DESTDIR) PREFIX=$(PREFIX)
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET)
 	rm -f $(DESTDIR)$(PREFIX)/share/applications/toile.desktop
 	rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/toile.svg
 	rm -f $(DESTDIR)$(PREFIX)/share/toile/style.css
+	rm -f $(DESTDIR)$(PREFIX)/share/toile/homepage*.html
+	for l in `cat po/LINGUAS`; do \
+		rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/toile.mo; \
+	done
 
 run: all
 	./$(TARGET)
 
 clean:
 	rm -f $(SRCDIR)/*.o $(SRCDIR)/*.d $(TARGET) config.h
+	$(MAKE) -C po clean
 
 .PHONY: all install uninstall run clean

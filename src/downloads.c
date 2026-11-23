@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <glib/gi18n.h>
 #include <gtk/gtk.h>
 #include "downloads.h"
 #include "webview.h"
@@ -128,7 +129,7 @@ static void on_finished(ToileDownload *dl, gpointer data)
 	(void)dl;
 	DlRow *dr = data;
 	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(dr->progress_bar), 1.0);
-	gtk_label_set_text(GTK_LABEL(dr->status_label), "Done");
+	gtk_label_set_text(GTK_LABEL(dr->status_label), _("Done"));
 	dl_remove_from_active(dl);
 	if (active_downloads > 0)
 		active_downloads--;
@@ -140,13 +141,13 @@ static void on_failed(ToileDownload *dl, const char *error, gpointer data)
 {
 	DlRow *dr = data;
 	gtk_label_set_text(GTK_LABEL(dr->status_label),
-	                   error ? error : "Failed");
+	                   error ? error : _("Failed"));
 #else
 static void on_failed(WebKitDownload *dl, GError *error, gpointer data)
 {
 	DlRow *dr = data;
 	gtk_label_set_text(GTK_LABEL(dr->status_label),
-	                   error ? error->message : "Failed");
+	                   error ? error->message : _("Failed"));
 #endif
 	dl_remove_from_active(dl);
 	if (active_downloads > 0)
@@ -252,7 +253,7 @@ static DlRow *make_dl_row(ToileWindow *tw, ToileDownload *dl)
 	dr->row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	add_class(dr->row, "toile-dl-row");
 
-	dr->name_label = gtk_label_new("Downloading…");
+	dr->name_label = gtk_label_new(_("Downloading…"));
 	gtk_label_set_ellipsize(GTK_LABEL(dr->name_label), PANGO_ELLIPSIZE_MIDDLE);
 	gtk_widget_set_size_request(dr->name_label, 200, -1);
 	gtk_label_set_xalign(GTK_LABEL(dr->name_label), 0.0f);

@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <glib/gi18n.h>
 #include "webview.h"
 
 /* Nothing shared to set up: toile:// is registered by scheme_init(). */
@@ -160,11 +161,11 @@ void webview_find(SoieView *wv, const char *text, int dir)
 	if (!lbl)
 		return;
 	if (n > 0) {
-		char *s = g_strdup_printf("%d of %d", cur, n);
+		char *s = g_strdup_printf(_("%d of %d"), cur, n);
 		gtk_label_set_text(GTK_LABEL(lbl), s);
 		g_free(s);
 	} else {
-		gtk_label_set_text(GTK_LABEL(lbl), "No matches");
+		gtk_label_set_text(GTK_LABEL(lbl), _("No matches"));
 	}
 }
 

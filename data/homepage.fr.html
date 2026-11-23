@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; frame-src 'none'; object-src 'none';">
+<title>Toile - Nouvel onglet</title>
+<style>
+:root {
+  --base:    #0a0a0a;
+  --surface: #161616;
+  --raised:  #1e1e1e;
+  --border:  #2a2a2a;
+  --text:    #e8e8e8;
+  --muted:   #999999;
+  --accent:  #d45500;
+  --tc:      #a85030;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--base);
+  color: var(--text);
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ── Header ───────────────────────────────────────────── */
+header {
+  text-align: center;
+  padding: 56px 24px 40px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+
+.spider-web { opacity: 0.85; }
+
+header h1 {
+  font-size: 2.8em;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+header .tagline {
+  color: var(--muted);
+  font-size: 0.95em;
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+}
+
+header .version {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.78em;
+  color: var(--muted);
+  font-family: monospace;
+}
+
+/* ── Main layout ──────────────────────────────────────── */
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+}
+
+section { margin-bottom: 52px; }
+
+h2 {
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+}
+
+/* ── Features grid ────────────────────────────────────── */
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.feature {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  transition: border-color 150ms ease;
+}
+
+.feature:hover { border-color: var(--tc); }
+
+.feature-icon {
+  font-size: 1.4em;
+  margin-bottom: 8px;
+  display: block;
+  color: var(--accent);
+}
+
+.feature h3 {
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+/* Internal pages (the linked cards): icon and title on one line */
+a.feature .feature-icon {
+  display: inline-block;
+  margin: 0 8px 4px 0;
+  vertical-align: middle;
+  font-size: 1.1em;
+  line-height: 1;
+}
+a.feature h3 { display: inline-block; vertical-align: middle; }
+
+.feature p {
+  font-size: 0.85em;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ── Shortcuts ────────────────────────────────────────── */
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px 48px;
+}
+
+.shortcut-group h3 {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--tc);
+  margin-bottom: 12px;
+}
+
+.shortcut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid #131313;
+}
+
+.shortcut-desc {
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+kbd {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid #3a3a3a;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 0.82em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ── Config hint ──────────────────────────────────────── */
+.config-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 16px 20px;
+}
+
+.config-box p {
+  font-size: 0.88em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.config-box code {
+  font-family: "DejaVu Sans Mono", "Fira Code", monospace;
+  font-size: 0.85em;
+  color: var(--accent);
+  background: var(--base);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.config-box .path {
+  color: #888;
+  font-size: 0.82em;
+}
+
+/* ── Footer ───────────────────────────────────────────── */
+footer {
+  text-align: center;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- Spider web + spider, SliTaz orange -->
+    <svg class="spider-web" width="80" height="80" viewBox="0 0 80 80"
+         xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#d45500" stroke-width="1" fill="none" opacity="0.5">
+        <circle cx="40" cy="40" r="36"/>
+        <circle cx="40" cy="40" r="26"/>
+        <circle cx="40" cy="40" r="16"/>
+        <circle cx="40" cy="40" r="7"/>
+        <line x1="40" y1="4"  x2="40" y2="76"/>
+        <line x1="4"  y1="40" x2="76" y2="40"/>
+        <line x1="15" y1="15" x2="65" y2="65"/>
+        <line x1="65" y1="15" x2="15" y2="65"/>
+      </g>
+      <ellipse cx="40" cy="40" rx="7" ry="9" fill="#d45500"/>
+      <ellipse cx="40" cy="32" rx="5.5" ry="5" fill="#d45500"/>
+      <circle cx="38.2" cy="31" r="1.3" fill="white"/>
+      <circle cx="41.8" cy="31" r="1.3" fill="white"/>
+      <g stroke="#d45500" stroke-width="1.4" stroke-linecap="round">
+        <line x1="33" y1="36" x2="20" y2="29"/>
+        <line x1="33" y1="39" x2="19" y2="39"/>
+        <line x1="33" y1="42" x2="20" y2="49"/>
+        <line x1="47" y1="36" x2="60" y2="29"/>
+        <line x1="47" y1="39" x2="61" y2="39"/>
+        <line x1="47" y1="42" x2="60" y2="49"/>
+      </g>
+    </svg>
+  </div>
+  <h1>Toile</h1>
+  <p class="tagline">Navigateur web léger pour SliTaz GNU/Linux</p>
+  <span class="version">v1.2</span>
+</header>
+
+<main>
+
+  <!-- engine-notice -->
+
+  <!-- Features -->
+  <section>
+    <h2>Fonctions</h2>
+    <div class="features">
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="22" height="18" viewBox="0 0 22 18" fill="none"
+               xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle">
+            <rect x="1" y="6" width="20" height="11" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+            <rect x="1" y="1" width="7" height="6" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+            <rect x="9.5" y="1" width="6" height="6" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <h3>Onglets</h3>
+        <p>Gestion complète des onglets : raccourcis clavier, bouton de fermeture et + pour en ouvrir un.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">★</span>
+        <h3>Favoris</h3>
+        <p>Ctrl+D enregistre la page. Retrouvez vos favoris dans le panneau latéral (Ctrl+B).</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◷</span>
+        <h3>Historique</h3>
+        <p>Historique complet, avec complétion dans la barre d'adresse et panneau latéral Ctrl+H.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">↓</span>
+        <h3>Téléchargements</h3>
+        <p>Fichiers enregistrés automatiquement dans le dossier de téléchargements. Suivi avec le panneau Ctrl+J.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">⌕</span>
+        <h3>Recherche dans la page</h3>
+        <p>Ctrl+F ouvre la barre de recherche. Passez d'un résultat à l'autre avec Ctrl+G / Ctrl+Maj+G.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◑</span>
+        <h3>Sombre &amp; clair</h3>
+        <p>Thème sombre par défaut. Ctrl+Maj+D passe au clair, et le choix est gardé.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◌</span>
+        <h3>Navigation privée</h3>
+        <p>Ctrl+Maj+N ouvre une fenêtre privée : ni historique, ni cookies conservés, ni cache.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">⚙</span>
+        <h3>Réglages</h3>
+        <p>Thème, moteur de recherche et politique des cookies depuis <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Keyboard shortcuts -->
+  <section>
+    <h2>Raccourcis clavier</h2>
+    <div class="shortcuts-grid">
+
+      <div class="shortcut-group">
+        <h3>Navigation</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Page précédente</span>
+          <kbd>Ctrl+←</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Page suivante</span>
+          <kbd>Ctrl+→</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Recharger la page</span>
+          <kbd>Ctrl+R</kbd> &nbsp; <kbd>F5</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Aller à la barre d'adresse</span>
+          <kbd>Ctrl+L</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Onglets</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Nouvel onglet</span>
+          <kbd>Ctrl+T</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Fermer l'onglet</span>
+          <kbd>Ctrl+W</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Onglet suivant</span>
+          <kbd>Ctrl+Tab</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Onglet précédent</span>
+          <kbd>Ctrl+Maj+Tab</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Favoris &amp; historique</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Ajouter aux favoris</span>
+          <kbd>Ctrl+D</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Panneau des favoris</span>
+          <kbd>Ctrl+B</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Panneau de l'historique</span>
+          <kbd>Ctrl+H</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Recherche &amp; zoom</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Rechercher dans la page</span>
+          <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Résultat suivant / précédent</span>
+          <kbd>Ctrl+G</kbd> &nbsp; <kbd>Ctrl+Maj+G</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Zoom avant / arrière</span>
+          <kbd>Ctrl++</kbd> &nbsp; <kbd>Ctrl+-</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Zoom par défaut</span>
+          <kbd>Ctrl+0</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Affichage</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Plein écran</span>
+          <kbd>F11</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Afficher les téléchargements</span>
+          <kbd>Ctrl+J</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Thème sombre / clair</span>
+          <kbd>Ctrl+Maj+D</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Nouvelle fenêtre privée</span>
+          <kbd>Ctrl+Maj+N</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Capture d'écran</span>
+          <kbd>Ctrl+Maj+S</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Fermer la recherche</span>
+          <kbd>Échap</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Liens</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Ouvrir un lien dans un nouvel onglet</span>
+          <span class="shortcut-desc" style="font-size:0.82em">Clic droit → Ouvrir dans un nouvel onglet</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Liens target=_blank</span>
+          <span class="shortcut-desc" style="font-size:0.82em">Nouvel onglet</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Internal pages -->
+  <section>
+    <h2>Pages internes</h2>
+    <div class="features" style="grid-template-columns: repeat(3, 1fr)">
+      <a href="toile://about" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">ℹ</span>
+        <h3>À propos</h3>
+        <p>Version, informations de compilation et licence.</p>
+      </a>
+      <a href="toile://admin" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">⚙</span>
+        <h3>Réglages</h3>
+        <p>Thème, moteur de recherche, politique des cookies.</p>
+      </a>
+      <a href="toile://bookmarks" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">★</span>
+        <h3>Favoris</h3>
+        <p>La liste complète des favoris.</p>
+      </a>
+      <a href="toile://history" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">◷</span>
+        <h3>Historique</h3>
+        <p>Historique récent (200 dernières pages).</p>
+      </a>
+      <!-- webkit -->
+      <a href="toile://blocklist" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">⊘</span>
+        <h3>Liste de blocage</h3>
+        <p>Blocage de domaines : ajout et retrait.</p>
+      </a>
+      <!-- /webkit -->
+      <a href="toile://downloads" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">↓</span>
+        <h3>Téléchargements</h3>
+        <p>Téléchargements en cours et progression.</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Configuration -->
+  <section>
+    <h2>Configuration</h2>
+    <div class="config-box">
+      <p>Utilisez <a href="toile://admin" style="color:var(--accent)">toile://admin</a>
+         pour régler en direct, ou éditez le fichier :</p>
+      <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:#888;line-height:1.8">
+<code style="color:#d45500">home_url</code>      <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>               <span style="color:#777"># page de démarrage</span>
+<code style="color:#d45500">search_url</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">https://duckduckgo.com/?q=</span> <span style="color:#777"># moteur de recherche</span>
+<code style="color:#d45500">cookie_policy</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">same-origin</span>               <span style="color:#777"># all | same-origin | none</span>
+<code style="color:#d45500">win_width</code>     <span style="color:#555">=</span> <span style="color:#a8a8a8">1024</span>
+<code style="color:#d45500">win_height</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">768</span>
+<code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#777"># ou light</span>
+      </pre>
+      <p class="path">Réglages : <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
+         Favoris : <code>~/.config/toile/bookmarks</code><!-- webkit --> &nbsp;·&nbsp;
+         Liste de blocage : <code>~/.config/toile/blocklist</code><!-- /webkit --></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>
+    <a href="https://www.slitaz.org">SliTaz GNU/Linux</a> ·
+    Toile remplace TazWeb à partir de SliTaz 6.0 ·
+    <a href="https://hg.slitaz.org/toile">hg.slitaz.org/toile</a>
+  </p>
+</footer>
+
+</body>
+</html>

@@ -48,9 +48,11 @@ toile/
 ├── README                build instructions
 ├── data/
 │   ├── homepage.html     toile://home starting page (features + shortcuts)
+│   ├── homepage.fr.html  its French translation: mirror every homepage.html change
 │   ├── style.css         full dark+light theme, loaded at runtime
 │   ├── toile.svg         spider logo (orange #d45500)
 │   └── toile.desktop
+├── po/                 gettext: LINGUAS, POTFILES.in, fr.po (make update-pot)
 └── src/
     ├── toile.c           main(): gtk_init, bookmarks_init, history_init, window_new
     ├── window.c/.h       ToileWindow struct, toolbar, CSS loading, popovers

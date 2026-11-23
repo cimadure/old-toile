@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include <string.h>
+#include <glib/gi18n.h>
 #include "window.h"
 #include "tabs.h"
 #include "webview.h"
@@ -203,7 +204,7 @@ void window_bookmarks_show(ToileWindow *tw)
 	tw->popover_bmarks = popover;
 
 	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-	GtkWidget *title_lbl = gtk_label_new("Bookmarks");
+	GtkWidget *title_lbl = gtk_label_new(_("Bookmarks"));
 	add_class(title_lbl, "toile-popover-title");
 	gtk_label_set_xalign(GTK_LABEL(title_lbl), 0.0f);
 	gtk_box_pack_start(GTK_BOX(vbox), title_lbl, FALSE, FALSE, 0);
@@ -311,7 +312,7 @@ void window_history_show(ToileWindow *tw)
 	g_object_set_data(G_OBJECT(tw->window), "hist-popover", popover);
 
 	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-	GtkWidget *title_lbl = gtk_label_new("History");
+	GtkWidget *title_lbl = gtk_label_new(_("History"));
 	add_class(title_lbl, "toile-popover-title");
 	gtk_label_set_xalign(GTK_LABEL(title_lbl), 0.0f);
 	gtk_box_pack_start(GTK_BOX(vbox), title_lbl, FALSE, FALSE, 0);
@@ -467,7 +468,7 @@ GtkWidget *build_downloads_bar(void)
 
 	/* Header row */
 	GtkWidget *header  = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-	GtkWidget *hdr_lbl = gtk_label_new("Downloads");
+	GtkWidget *hdr_lbl = gtk_label_new(_("Downloads"));
 	gtk_label_set_xalign(GTK_LABEL(hdr_lbl), 0.0f);
 	gtk_box_pack_start(GTK_BOX(header), hdr_lbl, TRUE, TRUE, 0);
 	gtk_box_pack_start(GTK_BOX(bar), header, FALSE, FALSE, 0);
@@ -517,15 +518,15 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_private),  GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_settings), GTK_RELIEF_NONE);
 
-	gtk_widget_set_tooltip_text(tw->btn_back,     "Back (Ctrl+Left)");
-	gtk_widget_set_tooltip_text(tw->btn_fwd,      "Forward (Ctrl+Right)");
-	gtk_widget_set_tooltip_text(tw->btn_reload,   "Reload (F5)");
-	gtk_widget_set_tooltip_text(tw->urlbar,       "Address bar (Ctrl+L)");
-	gtk_widget_set_tooltip_text(tw->btn_bmarks,   "Bookmarks (Ctrl+B)");
-	gtk_widget_set_tooltip_text(tw->btn_private,  "Private window (Ctrl+Shift+N)");
-	gtk_widget_set_tooltip_text(tw->btn_settings, "Settings (toile://admin)");
+	gtk_widget_set_tooltip_text(tw->btn_back,     _("Back (Ctrl+Left)"));
+	gtk_widget_set_tooltip_text(tw->btn_fwd,      _("Forward (Ctrl+Right)"));
+	gtk_widget_set_tooltip_text(tw->btn_reload,   _("Reload (F5)"));
+	gtk_widget_set_tooltip_text(tw->urlbar,       _("Address bar (Ctrl+L)"));
+	gtk_widget_set_tooltip_text(tw->btn_bmarks,   _("Bookmarks (Ctrl+B)"));
+	gtk_widget_set_tooltip_text(tw->btn_private,  _("Private window (Ctrl+Shift+N)"));
+	gtk_widget_set_tooltip_text(tw->btn_settings, _("Settings (toile://admin)"));
 
-	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), "Search or URL…");
+	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), _("Search or URL…"));
 	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     30);
 	gtk_entry_set_max_width_chars(GTK_ENTRY(tw->urlbar), 60);
 
@@ -687,7 +688,7 @@ static void window_build(ToileWindow *tw)
 	GtkWidget *btn_new = gtk_button_new_with_label("+");
 	add_class(btn_new, "toile-newtab");
 	gtk_button_set_relief(GTK_BUTTON(btn_new), GTK_RELIEF_NONE);
-	gtk_widget_set_tooltip_text(btn_new, "New tab (Ctrl+T)");
+	gtk_widget_set_tooltip_text(btn_new, _("New tab (Ctrl+T)"));
 	g_signal_connect(btn_new, "clicked", G_CALLBACK(on_btn_new_tab), tw);
 	gtk_notebook_set_action_widget(GTK_NOTEBOOK(tw->notebook),
 	                               btn_new, GTK_PACK_END);
@@ -745,7 +746,9 @@ ToileWindow *window_new_private(const char *uri)
 	load_css();
 	window_build(tw);
 
-	gtk_window_set_title(GTK_WINDOW(tw->window), "Private - " WIN_TITLE);
+	char *title = g_strdup_printf(_("Private - %s"), WIN_TITLE);
+	gtk_window_set_title(GTK_WINDOW(tw->window), title);
+	g_free(title);
 	add_class(tw->window, "private");
 
 	tabs_new_tab(tw, uri);
@@ -768,8 +771,8 @@ static void on_screenshot(gboolean ok, const char *path, gpointer data)
 	GtkWidget *urlbar = data;
 
 	if (gtk_widget_get_mapped(urlbar)) {
-		char *msg = g_strdup_printf(ok ? "Screenshot saved: %s"
-		                               : "Screenshot failed: %s", path);
+		char *msg = g_strdup_printf(ok ? _("Screenshot saved: %s")
+		                               : _("Screenshot failed: %s"), path);
 		GtkWidget *pop = gtk_popover_new(urlbar);
 		GtkWidget *label = gtk_label_new(msg);
 

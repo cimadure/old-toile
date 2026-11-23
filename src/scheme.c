@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <glib/gi18n.h>
 #include <gio/gio.h>
 #include "scheme.h"
 #include "bookmarks.h"
@@ -112,13 +113,13 @@ static const char *PAGE_NAV =
 #ifdef ENGINE_SOIE
 #define ENGINE_NAME "Soie"
 /* Soie does not render every site yet: said on the home and about pages */
-#define ENGINE_NOTICE \
-	"This build of Toile runs on Soie, a young and lightweight web " \
-	"engine made for SliTaz. Not every site works yet: some pages may " \
-	"look wrong or lack features. We know about it, and each Soie " \
-	"release closes the gap. Learn more at " \
-	"<a href='https://soie.slitaz.org' style='color:var(--accent)'>" \
-	"soie.slitaz.org</a>."
+static const char *const engine_notice = N_(
+	"This build of Toile runs on Soie, a young and lightweight web "
+	"engine made for SliTaz. Not every site works yet: some pages may "
+	"look wrong or lack features. We know about it, and each Soie "
+	"release closes the gap. Learn more at "
+	"<a href='https://soie.slitaz.org' style='color:var(--accent)'>"
+	"soie.slitaz.org</a>.");
 #else
 #define ENGINE_NAME "WebKitGTK 4.1"
 
@@ -164,11 +165,13 @@ static char *home_soie(const char *html)
 	g_string_append(s, p);
 
 	char *mark = strstr(s->str, "<!-- engine-notice -->");
-	if (mark)
-		g_string_insert(s, mark - s->str,
-			"<section><div class='config-box'><p>"
-			"<strong>Soie engine</strong> - " ENGINE_NOTICE
-			"</p></div></section>");
+	if (mark) {
+		char *notice = g_strdup_printf("<section><div class='config-box'>"
+			"<p><strong>%s</strong> - %s</p></div></section>",
+			_("Soie engine"), _(engine_notice));
+		g_string_insert(s, mark - s->str, notice);
+		g_free(notice);
+	}
 	return g_string_free(s, FALSE);
 }
 #endif
@@ -209,7 +212,7 @@ static char *page_about(void)
 #ifdef ENGINE_SOIE
 		"<section>"
 		"<h2>Limitations</h2>"
-		"<p>" ENGINE_NOTICE "</p>"
+		"<p>%s</p>"
 		"</section>"
 #endif
 		"<section>"
@@ -234,7 +237,11 @@ static char *page_about(void)
 		"</table>"
 		"</section>"
 		"</main></body></html>",
-		PAGE_CSP, PAGE_CSS, PAGE_NAV);
+		PAGE_CSP, PAGE_CSS, PAGE_NAV
+#ifdef ENGINE_SOIE
+		, engine_notice
+#endif
+		);
 }
 
 /* ── toile://admin ────────────────────────────────────────────────── */

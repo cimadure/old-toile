@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <glib/gi18n.h>
 #include "webview.h"
 #include "config.h"
 #include "adblock.h"
@@ -315,7 +316,8 @@ static void on_found_text(WebKitFindController *ctrl, guint match_count,
 {
 	(void)ctrl;
 	GtkWidget *lbl = data;
-	char *s = g_strdup_printf("%u matches", match_count);
+	char *s = g_strdup_printf(ngettext("%u match", "%u matches",
+	                                   match_count), match_count);
 	gtk_label_set_text(GTK_LABEL(lbl), s);
 	g_free(s);
 }
@@ -324,7 +326,7 @@ static void on_failed_to_find(WebKitFindController *ctrl, gpointer data)
 {
 	(void)ctrl;
 	GtkWidget *lbl = data;
-	gtk_label_set_text(GTK_LABEL(lbl), "No matches");
+	gtk_label_set_text(GTK_LABEL(lbl), _("No matches"));
 }
 
 void webview_find_set_label(WebKitWebView *wv, GtkWidget *label)

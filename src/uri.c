@@ -49,9 +49,22 @@ static char *home_html_cache = NULL;
 const char *webview_get_homepage_html(void)
 {
 	if (!home_html_cache) {
-		char  *path = find_data_file("homepage.html");
-		gsize  len  = 0;
-		g_file_get_contents(path, &home_html_cache, &len, NULL);
+		/* fr_FR.UTF-8, fr_FR, fr.UTF-8, fr... then C: the English one */
+		const char * const *langs = g_get_language_names();
+		char *path = NULL;
+
+		for (int i = 0; langs[i] && strcmp(langs[i], "C"); i++) {
+			char *name = g_strdup_printf("homepage.%s.html", langs[i]);
+			path = find_data_file(name);
+			g_free(name);
+			if (g_file_test(path, G_FILE_TEST_EXISTS))
+				break;
+			g_free(path);
+			path = NULL;
+		}
+		if (!path)
+			path = find_data_file("homepage.html");
+		g_file_get_contents(path, &home_html_cache, NULL, NULL);
 		g_free(path);
 		if (!home_html_cache)
 			home_html_cache = g_strdup("");

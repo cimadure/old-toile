@@ -7,3 +7,5 @@ config.h
 *.swp
 .DS_Store
 .claude/
+po/*.mo
+po/*.pot

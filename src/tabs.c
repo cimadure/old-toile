@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <glib.h>
+#include <glib/gi18n.h>
 #include <gio/gio.h>
 #include <pango/pango.h>
 #include "tabs.h"
@@ -56,7 +57,7 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 {
 	(void)tw;
 	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-	GtkWidget *label = gtk_label_new("New Tab");
+	GtkWidget *label = gtk_label_new(_("New Tab"));
 	GtkWidget *btn   = gtk_button_new_with_label("×");
 
 	tab_add_class(label, "toile-tab-label");
@@ -159,7 +160,7 @@ static GtkWidget *build_find_bar(ToileTab *tab)
 	GtkWidget *count_lbl  = gtk_label_new("");
 	GtkWidget *btn_close  = gtk_button_new_with_label("×");
 
-	gtk_entry_set_placeholder_text(GTK_ENTRY(tab->find_entry), "Find…");
+	gtk_entry_set_placeholder_text(GTK_ENTRY(tab->find_entry), _("Find…"));
 	tab_add_class(tab->find_entry, "toile-find-entry");
 	tab_add_class(count_lbl,       "toile-find-count");
 	tab_add_class(btn_prev,  "toile-btn");
@@ -590,8 +591,8 @@ static gboolean on_context_menu(ToileView *wv, GtkMenu *menu,
 	ToileWindow *tw = data;
 
 	if (link_uri && *link_uri) {
-		GtkWidget *nw = gtk_menu_item_new_with_label("Open in New Window");
-		GtkWidget *nt = gtk_menu_item_new_with_label("Open in New Tab");
+		GtkWidget *nw = gtk_menu_item_new_with_label(_("Open in New Window"));
+		GtkWidget *nt = gtk_menu_item_new_with_label(_("Open in New Tab"));
 		g_object_set_data_full(G_OBJECT(nw), "toile-uri",
 		                       g_strdup(link_uri), g_free);
 		g_object_set_data_full(G_OBJECT(nt), "toile-uri",
@@ -603,12 +604,12 @@ static gboolean on_context_menu(ToileView *wv, GtkMenu *menu,
 		menu_add(menu, nt, TRUE);
 	}
 
-	GtkWidget *bm = gtk_menu_item_new_with_label("Bookmark This Page");
+	GtkWidget *bm = gtk_menu_item_new_with_label(_("Bookmark This Page"));
 	g_signal_connect(bm, "activate", G_CALLBACK(on_menu_bookmark), tw);
 	menu_add(menu, gtk_separator_menu_item_new(), FALSE);
 	menu_add(menu, bm, FALSE);
 
-	GtkWidget *shot = gtk_menu_item_new_with_label("Save Screenshot");
+	GtkWidget *shot = gtk_menu_item_new_with_label(_("Save Screenshot"));
 	g_signal_connect(shot, "activate", G_CALLBACK(on_menu_screenshot), tw);
 	menu_add(menu, shot, FALSE);
 	return FALSE;   /* let Soie show the menu */
@@ -753,10 +754,10 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 			 * WebKit's stock "Copy Link Address" etc. */
 			webkit_context_menu_insert(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nt), "Open in New Tab", target), 0);
+					G_ACTION(nt), _("Open in New Tab"), target), 0);
 			webkit_context_menu_insert(menu,
 				webkit_context_menu_item_new_from_gaction(
-					G_ACTION(nw), "Open in New Window", target), 1);
+					G_ACTION(nw), _("Open in New Window"), target), 1);
 			g_variant_unref(target);
 			g_object_unref(nt);
 			g_object_unref(nw);
@@ -770,13 +771,13 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 	webkit_context_menu_append(menu, webkit_context_menu_item_new_separator());
 	webkit_context_menu_append(menu,
 		webkit_context_menu_item_new_from_gaction(
-			G_ACTION(act), "Bookmark This Page", NULL));
+			G_ACTION(act), _("Bookmark This Page"), NULL));
 
 	GSimpleAction *shot = g_simple_action_new("screenshot", NULL);
 	g_signal_connect(shot, "activate", G_CALLBACK(on_shot_activate), tw);
 	webkit_context_menu_append(menu,
 		webkit_context_menu_item_new_from_gaction(
-			G_ACTION(shot), "Save Screenshot", NULL));
+			G_ACTION(shot), _("Save Screenshot"), NULL));
 
 	g_object_unref(act);
 	g_object_unref(shot);
