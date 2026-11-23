@@ -57,6 +57,7 @@
 
 ## View
 
-| Shortcut | Action                          |
-|----------|---------------------------------|
-| F11      | Toggle fullscreen               |
+| Shortcut     | Action                                   |
+|--------------|------------------------------------------|
+| F11          | Toggle fullscreen                        |
+| Ctrl+Shift+S | Screenshot of the visible page (PNG)     |

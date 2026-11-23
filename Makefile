@@ -41,8 +41,6 @@ install: all
 		$(DESTDIR)$(PREFIX)/share/applications/toile.desktop
 	install -Dm644 data/toile.svg \
 		$(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/toile.svg
-	install -Dm644 doc/toile.1 \
-		$(DESTDIR)$(MANPREFIX)/man1/toile.1
 	install -Dm644 data/style.css \
 		$(DESTDIR)$(PREFIX)/share/toile/style.css
 	install -Dm644 data/homepage.html \
@@ -52,7 +50,6 @@ uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET)
 	rm -f $(DESTDIR)$(PREFIX)/share/applications/toile.desktop
 	rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/toile.svg
-	rm -f $(DESTDIR)$(MANPREFIX)/man1/toile.1
 	rm -f $(DESTDIR)$(PREFIX)/share/toile/style.css
 
 run: all

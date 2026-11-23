@@ -564,6 +564,12 @@ static void on_menu_bookmark(GtkMenuItem *item, gpointer data)
 		bookmarks_add(uri, webview_get_title(wv));
 }
 
+static void on_menu_screenshot(GtkMenuItem *item, gpointer data)
+{
+	(void)item;
+	window_screenshot(data);
+}
+
 static void menu_add(GtkMenu *menu, GtkWidget *item, gboolean top)
 {
 	gtk_widget_show(item);
@@ -575,7 +581,7 @@ static void menu_add(GtkMenu *menu, GtkWidget *item, gboolean top)
 
 /* Soie's stock menu (Back, Forward, Reload, Copy Link/Image Address, Paste)
  * plus, like the WebKit one: link → new tab/window on top, and
- * "Bookmark This Page" at the end. */
+ * "Bookmark This Page" and "Save Screenshot" at the end. */
 static gboolean on_context_menu(ToileView *wv, GtkMenu *menu,
                                 const char *link_uri, const char *image_uri,
                                 gpointer data)
@@ -601,6 +607,10 @@ static gboolean on_context_menu(ToileView *wv, GtkMenu *menu,
 	g_signal_connect(bm, "activate", G_CALLBACK(on_menu_bookmark), tw);
 	menu_add(menu, gtk_separator_menu_item_new(), FALSE);
 	menu_add(menu, bm, FALSE);
+
+	GtkWidget *shot = gtk_menu_item_new_with_label("Save Screenshot");
+	g_signal_connect(shot, "activate", G_CALLBACK(on_menu_screenshot), tw);
+	menu_add(menu, shot, FALSE);
 	return FALSE;   /* let Soie show the menu */
 }
 #else
@@ -647,6 +657,13 @@ static void on_bmark_activate(GSimpleAction *act, GVariant *param, gpointer data
 		bookmarks_add(uri, title);
 }
 
+/* GAction activate callback — screenshot of the visible page. */
+static void on_shot_activate(GSimpleAction *act, GVariant *param, gpointer data)
+{
+	(void)act; (void)param;
+	window_screenshot(data);
+}
+
 /* GAction activate: open a link in a new tab. */
 static void on_newtab_activate(GSimpleAction *act, GVariant *param,
                                 gpointer data)
@@ -689,7 +706,8 @@ static gboolean menu_remove_stock(WebKitContextMenu *menu,
 	return FALSE;
 }
 
-/* Add navigation items + "Bookmark This Page" to WebKit's default context menu.
+/* Add navigation items, "Bookmark This Page" and "Save Screenshot" to
+ * WebKit's default context menu.
  * Returns FALSE so WebKit still shows its default items.
  * No custom GtkMenu popup — that was the source of the earlier crash. */
 static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
@@ -754,7 +772,14 @@ static gboolean on_context_menu(WebKitWebView *wv, WebKitContextMenu *menu,
 		webkit_context_menu_item_new_from_gaction(
 			G_ACTION(act), "Bookmark This Page", NULL));
 
+	GSimpleAction *shot = g_simple_action_new("screenshot", NULL);
+	g_signal_connect(shot, "activate", G_CALLBACK(on_shot_activate), tw);
+	webkit_context_menu_append(menu,
+		webkit_context_menu_item_new_from_gaction(
+			G_ACTION(shot), "Save Screenshot", NULL));
+
 	g_object_unref(act);
+	g_object_unref(shot);
 	return FALSE; /* let WebKit display the menu */
 }
 #endif

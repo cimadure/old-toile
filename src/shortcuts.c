@@ -178,6 +178,14 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 			}
 			break;
 
+		case GDK_KEY_S:
+			/* Ctrl+Shift+S: screenshot of the visible page */
+			if (shift) {
+				window_screenshot(tw);
+				return TRUE;
+			}
+			break;
+
 		case GDK_KEY_N:
 			/* Ctrl+Shift+N: new private window */
 			if (shift) {

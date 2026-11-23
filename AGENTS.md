@@ -51,7 +51,6 @@ toile/
 │   ├── style.css         full dark+light theme, loaded at runtime
 │   ├── toile.svg         spider logo (orange #d45500)
 │   └── toile.desktop
-├── doc/toile.1           man page
 └── src/
     ├── toile.c           main(): gtk_init, bookmarks_init, history_init, window_new
     ├── window.c/.h       ToileWindow struct, toolbar, CSS loading, popovers
@@ -287,7 +286,7 @@ them via `webview_init()` instead when that lands.
 ```bash
 make          # builds ./toile; creates config.h if absent
 make run      # build + launch
-make install  # installs to $(PREFIX)/bin, share/toile/, man/
+make install  # installs to $(PREFIX)/bin, share/toile/
 make clean    # removes *.o, toile, config.h
 ```
 

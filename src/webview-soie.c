@@ -110,6 +110,28 @@ double webview_get_zoom(SoieView *wv)
 	return soie_view_get_zoom_level(wv);
 }
 
+void webview_snapshot(SoieView *wv, const char *path,
+                      ToileSnapshotFunc done, gpointer data)
+{
+	GtkWidget *w = GTK_WIDGET(wv);
+	int width  = gtk_widget_get_allocated_width(w);
+	int height = gtk_widget_get_allocated_height(w);
+	int scale  = gtk_widget_get_scale_factor(w);
+	gboolean ok = FALSE;
+
+	if (width > 0 && height > 0) {
+		cairo_surface_t *s = cairo_image_surface_create(
+			CAIRO_FORMAT_RGB24, width * scale, height * scale);
+		cairo_surface_set_device_scale(s, scale, scale);
+		cairo_t *cr = cairo_create(s);
+		gtk_widget_draw(w, cr);
+		cairo_destroy(cr);
+		ok = cairo_surface_write_to_png(s, path) == CAIRO_STATUS_SUCCESS;
+		cairo_surface_destroy(s);
+	}
+	done(ok, path, data);
+}
+
 void webview_set_zoom(SoieView *wv, double zoom)
 {
 	soie_view_set_zoom_level(wv, zoom);

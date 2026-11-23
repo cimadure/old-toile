@@ -33,7 +33,7 @@ static void usage(void)
 	       "  toile toile://about\n"
 	       "\n"
 	       "About:\n"
-	       "  Keyboard shortcuts: man toile\n"
+	       "  Keyboard shortcuts: toile://home\n"
 	       "  Source: https://hg.slitaz.org/toile\n",
 	       VERSION);
 }

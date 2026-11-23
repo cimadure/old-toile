@@ -50,6 +50,10 @@ void window_history_show(ToileWindow *tw);
 /* Build the downloads bar widget (called from window_new). */
 GtkWidget *build_downloads_bar(void);
 
+/* Save the visible part of the current tab to a PNG in the pictures
+ * directory (else downloads, else home), shown in a popover. */
+void window_screenshot(ToileWindow *tw);
+
 /* Toggle dark/light theme and persist to prefs. */
 void window_toggle_theme(ToileWindow *tw);
 

@@ -255,6 +255,39 @@ double webview_get_zoom(WebKitWebView *wv)
 	return webkit_web_view_get_zoom_level(wv);
 }
 
+typedef struct {
+	char              *path;
+	ToileSnapshotFunc  done;
+	gpointer           data;
+} Snapshot;
+
+static void on_snapshot(GObject *src, GAsyncResult *res, gpointer user)
+{
+	Snapshot *sn = user;
+	cairo_surface_t *s = webkit_web_view_get_snapshot_finish(
+		WEBKIT_WEB_VIEW(src), res, NULL);
+	gboolean ok = s &&
+		cairo_surface_write_to_png(s, sn->path) == CAIRO_STATUS_SUCCESS;
+
+	if (s)
+		cairo_surface_destroy(s);
+	sn->done(ok, sn->path, sn->data);
+	g_free(sn->path);
+	g_free(sn);
+}
+
+void webview_snapshot(WebKitWebView *wv, const char *path,
+                      ToileSnapshotFunc done, gpointer data)
+{
+	Snapshot *sn = g_new(Snapshot, 1);
+
+	sn->path = g_strdup(path);
+	sn->done = done;
+	sn->data = data;
+	webkit_web_view_get_snapshot(wv, WEBKIT_SNAPSHOT_REGION_VISIBLE,
+		WEBKIT_SNAPSHOT_OPTIONS_NONE, NULL, on_snapshot, sn);
+}
+
 void webview_set_zoom(WebKitWebView *wv, double zoom)
 {
 	webkit_web_view_set_zoom_level(wv, zoom);

@@ -751,3 +751,68 @@ ToileWindow *window_new_private(const char *uri)
 	tabs_new_tab(tw, uri);
 	return tw;
 }
+
+/* ── Screenshot ──────────────────────────────────────────────────── */
+
+static gboolean popover_close(gpointer data)
+{
+	gtk_widget_destroy(data);
+	g_object_unref(data);
+	return G_SOURCE_REMOVE;
+}
+
+/* The URL bar is held (a ref) until the PNG is written: with WebKit the
+ * window may be closed by then. */
+static void on_screenshot(gboolean ok, const char *path, gpointer data)
+{
+	GtkWidget *urlbar = data;
+
+	if (gtk_widget_get_mapped(urlbar)) {
+		char *msg = g_strdup_printf(ok ? "Screenshot saved: %s"
+		                               : "Screenshot failed: %s", path);
+		GtkWidget *pop = gtk_popover_new(urlbar);
+		GtkWidget *label = gtk_label_new(msg);
+
+		g_object_set(label, "margin", 8, NULL);
+		gtk_container_add(GTK_CONTAINER(pop), label);
+		gtk_popover_set_modal(GTK_POPOVER(pop), FALSE);
+		gtk_widget_show(label);
+		gtk_popover_popup(GTK_POPOVER(pop));
+		g_timeout_add_seconds(3, popover_close, g_object_ref(pop));
+		g_free(msg);
+	}
+	g_object_unref(urlbar);
+}
+
+void window_screenshot(ToileWindow *tw)
+{
+	ToileView *wv = tabs_current_wv(tw);
+	const char *dir = g_get_user_special_dir(G_USER_DIRECTORY_PICTURES);
+
+	if (!wv)
+		return;
+	if (!dir)
+		dir = g_get_user_special_dir(G_USER_DIRECTORY_DOWNLOAD);
+	if (!dir)
+		dir = g_get_home_dir();
+	g_mkdir_with_parents(dir, 0755);
+
+	GDateTime *now = g_date_time_new_now_local();
+	char *stamp = g_date_time_format(now, "%Y%m%d-%H%M%S");
+	char *name = g_strdup_printf("toile-%s.png", stamp);
+	char *path = g_build_filename(dir, name, NULL);
+
+	/* Two in the same second: toile-<stamp>-2.png and so on */
+	for (int n = 2; g_file_test(path, G_FILE_TEST_EXISTS); n++) {
+		g_free(name);
+		g_free(path);
+		name = g_strdup_printf("toile-%s-%d.png", stamp, n);
+		path = g_build_filename(dir, name, NULL);
+	}
+	webview_snapshot(wv, path, on_screenshot, g_object_ref(tw->urlbar));
+
+	g_free(path);
+	g_free(name);
+	g_free(stamp);
+	g_date_time_unref(now);
+}

@@ -2,7 +2,6 @@
 
 VERSION  = 1.2
 PREFIX   = /usr/local
-MANPREFIX = $(PREFIX)/share/man
 
 # Web engine: webkit (WebKitGTK 4.1) or soie (experimental). Soie is
 # taken from the source tree in SOIE when built there (make), else from

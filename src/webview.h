@@ -72,6 +72,13 @@ void        webview_reload(ToileView *wv);
 double      webview_get_zoom(ToileView *wv);
 void        webview_set_zoom(ToileView *wv, double zoom);
 
+/* Save the visible part of the page to a PNG file at path, then call
+ * done(ok, path, data): at once with Soie, later with WebKit. */
+typedef void (*ToileSnapshotFunc)(gboolean ok, const char *path,
+                                  gpointer data);
+void webview_snapshot(ToileView *wv, const char *path,
+                      ToileSnapshotFunc done, gpointer data);
+
 /* Find in page: dir 0 searches text (NULL or "" ends the search), 1 and
  * -1 go to the next and previous match. The match count is written to
  * the label given to webview_find_set_label(). */
