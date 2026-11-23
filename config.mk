@@ -1,5 +1,6 @@
 # config.mk — build variables for Toile
 
+VERSION  = 1.2
 PREFIX   = /usr/local
 MANPREFIX = $(PREFIX)/share/man
 
@@ -22,7 +23,7 @@ endif
 
 CFLAGS   = -std=c99 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -O2 -flto -fstack-protector-strong \
            -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security \
-           $(INCS) -DPREFIX=\"$(PREFIX)\"
+           $(INCS) -DPREFIX=\"$(PREFIX)\" -DVERSION=\"$(VERSION)\"
 LDFLAGS  = $(LIBS) -flto -s -Wl,-z,relro,-z,now
 
 CC       = cc
