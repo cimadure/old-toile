@@ -296,6 +296,20 @@ make clean    # removes *.o, toile, config.h
 It is in `.hgignore`. After changing `config.def.h`, run `make clean && make`
 to force regeneration. Do NOT commit `config.h`.
 
+**Version**: one place, `VERSION` in `config.mk`. It reaches `toile -V`,
+`--help`, toile://about (`-DVERSION`) and the home pages, whose
+`v@VERSION@` is replaced when the page is loaded (uri.c). Never write a
+version number by hand anywhere else.
+
+**Release X.Y**:
+
+1. `VERSION = X.Y` in `config.mk`, commit "Version X.Y", `hg tag X.Y`,
+   push (after pankso's go).
+2. In the wok (`x86_64/wok/toile/receipt`): `VERSION="X.Y"`, cook in
+   chroot on both arches, commit "toile: update to X.Y", push.
+3. If the release changes what lab.slitaz.org/toile says (version,
+   sizes, features): update `repos/lab/web/toile/index.html`.
+
 **prefs_save()** only writes `home_url` to toilerc if it differs from the
 compile-time `HOME_URL` default — avoids persisting stale defaults across
 version updates.

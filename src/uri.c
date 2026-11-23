@@ -68,6 +68,12 @@ const char *webview_get_homepage_html(void)
 		g_free(path);
 		if (!home_html_cache)
 			home_html_cache = g_strdup("");
+
+		/* The version shown on the page comes from config.mk */
+		char **parts = g_strsplit(home_html_cache, "@VERSION@", -1);
+		g_free(home_html_cache);
+		home_html_cache = g_strjoinv(VERSION, parts);
+		g_strfreev(parts);
 	}
 	return home_html_cache;
 }
