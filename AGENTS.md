@@ -132,6 +132,10 @@ ignored silently (the built-in dark/light mode is gone).
 - The only hardcoded color is the accent `#d45500`, readable on dark and
   light. Private windows tint the toolbar and tab strip with
   `alpha(#d45500, 0.15)` as a `background-image` over the theme's bar.
+- Toolbar and tab buttons use the theme's `-symbolic` icons through
+  `window_icon_button(icon, glyph)`, which falls back to the Unicode
+  glyph when the icon theme lacks one. The ☰ menu (GtkMenuButton)
+  holds Settings, About and Quit. Same look and accent as pli.
 - toile:// pages (`PAGE_CSS` in `scheme.c`, `data/homepage*.html`) are
   light by default and switch with `@media (prefers-color-scheme: dark)`,
   which WebKitGTK and Soie take from `gtk-application-prefer-dark-theme`.
@@ -333,7 +337,9 @@ version updates.
 | Escape | Close find bar |
 | Ctrl+= / Ctrl++ | Zoom in (max 3.0) |
 | Ctrl+- | Zoom out (min 0.5) |
+| Ctrl+wheel | Zoom in / out (`scroll-event` on the view, before the engine) |
 | Ctrl+0 | Reset zoom |
+| Ctrl+Q | Quit: `window_quit()` closes every window |
 | F11 | Toggle fullscreen |
 | Ctrl+Shift+N | New private window (Phase 3) |
 

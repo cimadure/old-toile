@@ -20,7 +20,7 @@ typedef struct _ToileWindow {
 	GtkWidget          *btn_reload;
 	GtkWidget          *btn_private;
 	GtkWidget          *btn_bmarks;
-	GtkWidget          *btn_settings;
+	GtkWidget          *btn_menu;
 	GtkWidget          *popover_bmarks;
 	GtkWidget          *downloads_bar;
 	GtkWidget          *vbox;
@@ -52,5 +52,12 @@ GtkWidget *build_downloads_bar(void);
 /* Save the visible part of the current tab to a PNG in the pictures
  * directory (else downloads, else home), shown in a popover. */
 void window_screenshot(ToileWindow *tw);
+
+/* A button showing the theme's symbolic icon, or glyph when the icon
+ * theme lacks it. */
+GtkWidget *window_icon_button(const char *icon, const char *glyph);
+
+/* Close every window and leave the main loop (Ctrl+Q, menu Quit). */
+void window_quit(void);
 
 #endif /* WINDOW_H */

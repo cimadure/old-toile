@@ -43,6 +43,48 @@ static gboolean on_view_key(GtkWidget *scroll, GdkEventKey *ev, gpointer data)
 	return history_key(data, ev->keyval);
 }
 
+/* Zoom by step, kept within 50% - 300% */
+static void zoom_step(ToileView *wv, double step)
+{
+	double zoom;
+
+	if (!wv)
+		return;
+	zoom = webview_get_zoom(wv) + step;
+	webview_set_zoom(wv, zoom < 0.5 ? 0.5 : zoom > 3.0 ? 3.0 : zoom);
+}
+
+/* Ctrl+wheel zooms the page; runs before the engine's own scrolling */
+static gboolean on_view_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data)
+{
+	static double smooth;
+	double dx, dy;
+
+	(void)w;
+	if (!(ev->state & GDK_CONTROL_MASK))
+		return FALSE;
+	switch (ev->direction) {
+	case GDK_SCROLL_UP:
+		zoom_step(data, 0.1);
+		break;
+	case GDK_SCROLL_DOWN:
+		zoom_step(data, -0.1);
+		break;
+	case GDK_SCROLL_SMOOTH:
+		/* touchpads send small deltas: one step per wheel notch */
+		gdk_event_get_scroll_deltas((GdkEvent *)ev, &dx, &dy);
+		smooth += dy;
+		for (; smooth <= -1.0; smooth += 1.0)
+			zoom_step(data, 0.1);
+		for (; smooth >= 1.0; smooth -= 1.0)
+			zoom_step(data, -0.1);
+		break;
+	default:
+		break;
+	}
+	return TRUE;
+}
+
 static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 {
 	(void)widget;
@@ -147,24 +189,24 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 
 		case GDK_KEY_equal:
 		case GDK_KEY_plus:
+		case GDK_KEY_KP_Add:
 			/* Ctrl+= / Ctrl++: zoom in */
-			if (wv) {
-				double zoom = webview_get_zoom(wv);
-				webview_set_zoom(wv,
-				    zoom + 0.1 > 3.0 ? 3.0 : zoom + 0.1);
-			}
+			zoom_step(wv, 0.1);
 			return TRUE;
 
 		case GDK_KEY_minus:
+		case GDK_KEY_KP_Subtract:
 			/* Ctrl+-: zoom out */
-			if (wv) {
-				double zoom = webview_get_zoom(wv);
-				webview_set_zoom(wv,
-				    zoom - 0.1 < 0.5 ? 0.5 : zoom - 0.1);
-			}
+			zoom_step(wv, -0.1);
+			return TRUE;
+
+		case GDK_KEY_q:
+			/* Ctrl+Q: quit */
+			window_quit();
 			return TRUE;
 
 		case GDK_KEY_0:
+		case GDK_KEY_KP_0:
 			/* Ctrl+0: reset zoom */
 			if (wv)
 				webview_set_zoom(wv, 1.0);
@@ -215,6 +257,8 @@ void shortcuts_attach_view(GtkWidget *scroll, ToileView *wv)
 {
 	g_signal_connect(scroll, "key-press-event",
 	                 G_CALLBACK(on_view_key), wv);
+	g_signal_connect(wv, "scroll-event",
+	                 G_CALLBACK(on_view_scroll), wv);
 }
 
 void shortcuts_connect(ToileWindow *tw)

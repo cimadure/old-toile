@@ -45,9 +45,10 @@
 
 | Shortcut  | Action                          |
 |-----------|---------------------------------|
-| Ctrl+=    | Zoom in (max 300%)              |
-| Ctrl+-    | Zoom out (min 50%)              |
-| Ctrl+0    | Reset zoom to 100%              |
+| Ctrl+= / Ctrl++ | Zoom in (max 300%)        |
+| Ctrl+-          | Zoom out (min 50%)        |
+| Ctrl+wheel      | Zoom in / out             |
+| Ctrl+0          | Reset zoom to 100%        |
 
 ## View
 
@@ -55,3 +56,9 @@
 |--------------|------------------------------------------|
 | F11          | Toggle fullscreen                        |
 | Ctrl+Shift+S | Screenshot of the visible page (PNG)     |
+
+## Application
+
+| Shortcut | Action                          |
+|----------|---------------------------------|
+| Ctrl+Q   | Quit (closes every window)      |

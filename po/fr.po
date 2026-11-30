@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: toile\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 22:23+0100\n"
+"POT-Creation-Date: 2026-11-30 19:07+0100\n"
 "PO-Revision-Date: 2026-11-23 22:30+0100\n"
 "Last-Translator: SliTaz Contributors\n"
 "Language-Team: French\n"
@@ -72,65 +72,77 @@ msgstr ""
 "toile : option inconnue : %s\n"
 "Essayez « toile --help » pour plus d'informations.\n"
 
-#: src/window.c:207
+#: src/window.c:194
+msgid "Settings"
+msgstr "Réglages"
+
+#: src/window.c:196
+msgid "About"
+msgstr "À propos"
+
+#: src/window.c:200
+msgid "Quit"
+msgstr "Quitter"
+
+#: src/window.c:272
 msgid "Bookmarks"
 msgstr "Favoris"
 
-#: src/window.c:315
+#: src/window.c:380
 msgid "History"
 msgstr "Historique"
 
-#: src/window.c:471
+#: src/window.c:518
 msgid "Downloads"
 msgstr "Téléchargements"
 
-#: src/window.c:521
+#: src/window.c:568
 msgid "Back (Ctrl+Left)"
 msgstr "Précédent (Ctrl+Gauche)"
 
-#: src/window.c:522
+#: src/window.c:569
 msgid "Forward (Ctrl+Right)"
 msgstr "Suivant (Ctrl+Droite)"
 
-#: src/window.c:523
+#: src/window.c:570
 msgid "Reload (F5)"
 msgstr "Recharger (F5)"
 
-#: src/window.c:524
+#: src/window.c:571
 msgid "Address bar (Ctrl+L)"
 msgstr "Barre d'adresse (Ctrl+L)"
 
-#: src/window.c:525
+#: src/window.c:572
 msgid "Bookmarks (Ctrl+B)"
 msgstr "Favoris (Ctrl+B)"
 
-#: src/window.c:526
+#: src/window.c:573
 msgid "Private window (Ctrl+Shift+N)"
 msgstr "Fenêtre privée (Ctrl+Maj+N)"
 
-#: src/window.c:527
-msgid "Settings (toile://admin)"
-msgstr "Réglages (toile://admin)"
+#: src/window.c:574
+msgid "Menu"
+msgstr "Menu"
 
-#: src/window.c:529
+#: src/window.c:576
 msgid "Search or URL…"
 msgstr "Recherche ou URL…"
 
-#: src/window.c:691
+#: src/window.c:732
 msgid "New tab (Ctrl+T)"
 msgstr "Nouvel onglet (Ctrl+T)"
 
-#: src/window.c:749
+#: src/window.c:790
 #, c-format
 msgid "Private - %s"
 msgstr "Privé - %s"
 
-#: src/window.c:774
+#: src/window.c:815
 #, c-format
 msgid "Screenshot saved: %s"
 msgstr "Capture enregistrée : %s"
 
-#: src/window.c:775
+#: src/window.c:816
 #, c-format
 msgid "Screenshot failed: %s"
 msgstr "Échec de la capture : %s"
@@ -187,7 +199,7 @@ msgstr "Aucun résultat"
 msgid "%d of %d"
 msgstr "%d sur %d"
 
-#: src/scheme.c:117
+#: src/scheme.c:127
 msgid ""
 "This build of Toile runs on Soie, a young and lightweight web engine made "
 "for SliTaz. Not every site works yet: some pages may look wrong or lack "
@@ -201,6 +213,6 @@ msgstr ""
 "Soie réduit l'écart. Plus d'infos sur <a href='https://soie.slitaz.org' "
 "style='color:var(--accent)'>soie.slitaz.org</a>."
 
-#: src/scheme.c:171
+#: src/scheme.c:181
 msgid "Soie engine"
 msgstr "Moteur Soie"

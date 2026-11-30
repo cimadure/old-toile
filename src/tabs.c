@@ -58,7 +58,7 @@ static GtkWidget *make_tab_label(ToileWindow *tw, ToileTab *tab)
 	(void)tw;
 	GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 	GtkWidget *label = gtk_label_new(_("New Tab"));
-	GtkWidget *btn   = gtk_button_new_with_label("×");
+	GtkWidget *btn   = window_icon_button("window-close-symbolic", "×");
 
 	tab_add_class(label, "toile-tab-label");
 	tab_add_class(btn,   "toile-tab-close");

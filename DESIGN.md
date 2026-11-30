@@ -34,9 +34,14 @@ toile:// pages carry their own palette, light by default and dark under
 **Toolbar** - the GTK theme's headerbar, holding the navigation
 buttons and the URL bar. No color of its own.
 
-**Navigation buttons** - Unicode glyphs (← → ↻), 32×32 px minimum,
-transparent at rest, hover fill on hover, faded when disabled. No
-icon-theme dependency; renders identically on any system.
+**Toolbar buttons** - the theme's symbolic icons (back, forward,
+reload, bookmarks, private window, ☰ menu), 32×32 px minimum, flat:
+transparent at rest, hover fill on hover, faded when disabled. A
+Unicode glyph (← → ↻ ★ ◌ ☰) stands in when the icon theme lacks one.
+Every tooltip ends with its shortcut in parentheses.
+
+**Menu (☰)** - Settings (toile://admin), About (toile://about), Quit
+(Ctrl+Q). Shared with pli.
 
 **URL bar** - 32 px height, 8 px radius, the theme's entry with an
 accent border on focus. Monospace font.

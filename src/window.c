@@ -130,13 +130,78 @@ static void on_btn_reload(GtkButton *btn, gpointer data)
 		webview_reload(wv);
 }
 
-static void on_btn_settings(GtkButton *btn, gpointer data)
+static void on_menu_page(GtkMenuItem *item, gpointer data)
 {
-	(void)btn;
 	ToileWindow *tw = data;
 	ToileView *wv = tabs_current_wv(tw);
 	if (wv)
-		webview_load_uri(wv, "toile://admin");
+		webview_load_uri(wv, g_object_get_data(G_OBJECT(item), "uri"));
+}
+
+static void on_menu_quit(GtkMenuItem *item, gpointer data)
+{
+	(void)item;
+	(void)data;
+	window_quit();
+}
+
+void window_quit(void)
+{
+	/* destroying a window takes its menus and popups along: hold a
+	 * ref on each toplevel while walking the list */
+	GList *wins = gtk_window_list_toplevels(), *l;
+	g_list_foreach(wins, (GFunc)g_object_ref, NULL);
+	for (l = wins; l; l = l->next)
+		if (g_object_get_data(G_OBJECT(l->data), "toile-window"))
+			gtk_widget_destroy(l->data);
+	g_list_free_full(wins, g_object_unref);
+}
+
+GtkWidget *window_icon_button(const char *icon, const char *glyph)
+{
+	if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), icon))
+		return gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON);
+	return gtk_button_new_with_label(glyph);
+}
+
+static GtkWidget *menu_item(GtkWidget *menu, const char *label,
+                            guint key, GCallback cb, gpointer data)
+{
+	GtkWidget *item = gtk_menu_item_new_with_label(label);
+	if (key)
+		gtk_accel_label_set_accel(
+			GTK_ACCEL_LABEL(gtk_bin_get_child(GTK_BIN(item))),
+			key, GDK_CONTROL_MASK);
+	g_signal_connect(item, "activate", cb, data);
+	gtk_menu_shell_append(GTK_MENU_SHELL(menu), item);
+	return item;
+}
+
+/* ☰ menu: Settings, About, Quit */
+static GtkWidget *build_menu_button(ToileWindow *tw)
+{
+	GtkWidget *btn  = gtk_menu_button_new();
+	GtkWidget *menu = gtk_menu_new();
+	GtkWidget *item;
+
+	if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(),
+	                            "open-menu-symbolic"))
+		gtk_button_set_image(GTK_BUTTON(btn), gtk_image_new_from_icon_name(
+			"open-menu-symbolic", GTK_ICON_SIZE_BUTTON));
+	else
+		gtk_button_set_label(GTK_BUTTON(btn), "☰");
+
+	item = menu_item(menu, _("Settings"), 0, G_CALLBACK(on_menu_page), tw);
+	g_object_set_data(G_OBJECT(item), "uri", "toile://admin");
+	item = menu_item(menu, _("About"), 0, G_CALLBACK(on_menu_page), tw);
+	g_object_set_data(G_OBJECT(item), "uri", "toile://about");
+	gtk_menu_shell_append(GTK_MENU_SHELL(menu),
+	                      gtk_separator_menu_item_new());
+	menu_item(menu, _("Quit"), GDK_KEY_q, G_CALLBACK(on_menu_quit), NULL);
+	gtk_widget_show_all(menu);
+
+	gtk_menu_button_set_popup(GTK_MENU_BUTTON(btn), menu);
+	return btn;
 }
 
 static void on_btn_private(GtkButton *btn, gpointer data)
@@ -476,14 +541,14 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_header_bar_set_decoration_layout(GTK_HEADER_BAR(bar),
 	                                     ":minimize,maximize,close");
 
-	/* Unicode glyphs — no icon-theme dependency */
-	tw->btn_back   = gtk_button_new_with_label("←");
-	tw->btn_fwd    = gtk_button_new_with_label("→");
-	tw->btn_reload = gtk_button_new_with_label("↻");
-	tw->urlbar     = gtk_entry_new();
-	tw->btn_bmarks   = gtk_button_new_with_label("★");
-	tw->btn_private  = gtk_button_new_with_label("◌");
-	tw->btn_settings = gtk_button_new_with_label("⚙");
+	/* The theme's symbolic icons, a Unicode glyph when one is missing */
+	tw->btn_back    = window_icon_button("go-previous-symbolic", "←");
+	tw->btn_fwd     = window_icon_button("go-next-symbolic", "→");
+	tw->btn_reload  = window_icon_button("view-refresh-symbolic", "↻");
+	tw->urlbar      = gtk_entry_new();
+	tw->btn_bmarks  = window_icon_button("starred-symbolic", "★");
+	tw->btn_private = window_icon_button("user-not-tracked-symbolic", "◌");
+	tw->btn_menu    = build_menu_button(tw);
 
 	add_class(tw->btn_back,     "toile-btn");
 	add_class(tw->btn_fwd,      "toile-btn");
@@ -491,14 +556,14 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	add_class(tw->urlbar,       "toile-urlbar");
 	add_class(tw->btn_bmarks,   "toile-btn");
 	add_class(tw->btn_private,  "toile-btn");
-	add_class(tw->btn_settings, "toile-btn");
+	add_class(tw->btn_menu,     "toile-btn");
 
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_back),     GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_fwd),      GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_reload),   GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_bmarks),   GTK_RELIEF_NONE);
 	gtk_button_set_relief(GTK_BUTTON(tw->btn_private),  GTK_RELIEF_NONE);
-	gtk_button_set_relief(GTK_BUTTON(tw->btn_settings), GTK_RELIEF_NONE);
+	gtk_button_set_relief(GTK_BUTTON(tw->btn_menu),     GTK_RELIEF_NONE);
 
 	gtk_widget_set_tooltip_text(tw->btn_back,     _("Back (Ctrl+Left)"));
 	gtk_widget_set_tooltip_text(tw->btn_fwd,      _("Forward (Ctrl+Right)"));
@@ -506,7 +571,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_widget_set_tooltip_text(tw->urlbar,       _("Address bar (Ctrl+L)"));
 	gtk_widget_set_tooltip_text(tw->btn_bmarks,   _("Bookmarks (Ctrl+B)"));
 	gtk_widget_set_tooltip_text(tw->btn_private,  _("Private window (Ctrl+Shift+N)"));
-	gtk_widget_set_tooltip_text(tw->btn_settings, _("Settings (toile://admin)"));
+	gtk_widget_set_tooltip_text(tw->btn_menu,     _("Menu"));
 
 	gtk_entry_set_placeholder_text(GTK_ENTRY(tw->urlbar), _("Search or URL…"));
 	gtk_entry_set_width_chars(GTK_ENTRY(tw->urlbar),     30);
@@ -522,14 +587,13 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	                 G_CALLBACK(on_urlbar_focus_out), tw);
 	g_signal_connect(tw->btn_bmarks, "clicked", G_CALLBACK(on_btn_bmarks),      tw);
 	g_signal_connect(tw->btn_private, "clicked", G_CALLBACK(on_btn_private),     NULL);
-	g_signal_connect(tw->btn_settings, "clicked", G_CALLBACK(on_btn_settings), tw);
 
 	gtk_widget_set_valign(tw->btn_back,     GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->btn_fwd,      GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->btn_reload,   GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->btn_bmarks,   GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->btn_private,  GTK_ALIGN_CENTER);
-	gtk_widget_set_valign(tw->btn_settings, GTK_ALIGN_CENTER);
+	gtk_widget_set_valign(tw->btn_menu,     GTK_ALIGN_CENTER);
 	gtk_widget_set_valign(tw->urlbar,       GTK_ALIGN_CENTER);
 
 	/* One centred group: nav buttons · URL bar · action buttons, all packed
@@ -544,7 +608,7 @@ static GtkWidget *build_toolbar(ToileWindow *tw)
 	gtk_box_pack_start(GTK_BOX(title_box), tw->urlbar,       TRUE,  TRUE,  0);
 	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_bmarks,   FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_private,  FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_settings, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(title_box), tw->btn_menu,     FALSE, FALSE, 0);
 
 	gtk_widget_set_hexpand(tw->urlbar, FALSE);
 	gtk_header_bar_set_custom_title(GTK_HEADER_BAR(bar), title_box);
@@ -662,7 +726,7 @@ static void window_build(ToileWindow *tw)
 	tw->notebook = gtk_notebook_new();
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(tw->notebook), TRUE);
 
-	GtkWidget *btn_new = gtk_button_new_with_label("+");
+	GtkWidget *btn_new = window_icon_button("list-add-symbolic", "+");
 	add_class(btn_new, "toile-newtab");
 	gtk_button_set_relief(GTK_BUTTON(btn_new), GTK_RELIEF_NONE);
 	gtk_widget_set_tooltip_text(btn_new, _("New tab (Ctrl+T)"));
