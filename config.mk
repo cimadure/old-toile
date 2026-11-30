@@ -1,6 +1,6 @@
 # config.mk — build variables for Toile
 
-VERSION  = 1.3
+VERSION  = 1.4
 PREFIX   = /usr/local
 
 # Web engine: webkit (WebKitGTK 4.1) or soie (experimental). Soie is
