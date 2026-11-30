@@ -8,7 +8,6 @@ typedef struct {
 	char *home_url;
 	char *search_url;
 	char *cookie_policy;  /* "all" | "same-origin" | "none" */
-	char *theme;
 	char *hw_accel;       /* "on-demand" | "never" | "always" */
 	int   win_width;
 	int   win_height;
@@ -17,7 +16,6 @@ typedef struct {
 
 void prefs_load(ToilePrefs *p);
 void prefs_save(ToilePrefs *p);
-void prefs_schedule_save(ToilePrefs *p);
 void prefs_free(ToilePrefs *p);
 
 #endif /* PREFS_H */

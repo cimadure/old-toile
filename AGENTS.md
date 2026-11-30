@@ -49,7 +49,7 @@ toile/
 ├── data/
 │   ├── homepage.html     toile://home starting page (features + shortcuts)
 │   ├── homepage.fr.html  its French translation: mirror every homepage.html change
-│   ├── style.css         full dark+light theme, loaded at runtime
+│   ├── style.css         chrome layout + accent, colors from the GTK theme
 │   ├── toile.svg         spider logo (orange #d45500)
 │   └── toile.desktop
 ├── po/                 gettext: LINGUAS, POTFILES.in, fr.po (make update-pot)
@@ -59,7 +59,7 @@ toile/
     ├── tabs.c/.h         ToileTab struct, GtkNotebook, find bar, signals
     ├── webview.c/.h      WebKitWebView wrapper, toile:// URL handling
     ├── shortcuts.c/.h    all keybindings (on_key_press)
-    ├── prefs.c/.h        toilerc parser, prefs_save (theme toggle)
+    ├── prefs.c/.h        toilerc parser, prefs_save
     ├── bookmarks.c/.h    flat-file storage, bookmarks_list/add/remove
     ├── history.c/.h      flat-file storage, history_search, autocomplete
     └── downloads.c/.h    download-started hook, panel UI
@@ -84,7 +84,6 @@ typedef struct _ToileWindow {
     GtkWidget          *popover_bmarks;
     GtkWidget          *downloads_bar;
     GtkEntryCompletion *url_completion;
-    gboolean            light_mode;
     ToilePrefs          prefs;
 } ToileWindow;
 ```
@@ -107,13 +106,12 @@ the scrolled webview AND the (hidden by default) find bar.
 typedef struct {
     char *home_url;    /* default: "toile://home" */
     char *search_url;  /* default: "https://duckduckgo.com/?q=" */
-    char *theme;       /* "dark" or "light" */
     int   win_width;
     int   win_height;
 } ToilePrefs;
 ```
-`prefs_schedule_save()` is the debounced variant (200 ms coalescing) — use
-it on hot paths (theme toggle). `prefs_save()` writes immediately.
+`prefs_save()` writes immediately. An old `theme =` line in toilerc is
+ignored silently (the built-in dark/light mode is gone).
 
 ---
 
@@ -122,27 +120,24 @@ it on hot paths (theme toggle). `prefs_save()` writes immediately.
 - `data/style.css` is loaded at runtime by `load_css()` in `window.c`.
   Dev path: `./data/style.css`. Installed: `PREFIX/share/toile/style.css`.
 - CSS classes applied in C code with `gtk_style_context_add_class()`.
-- Light theme uses `window.toile-window.light` as CSS root — add `.light`
-  class to the window widget, all other selectors cascade from there.
+- **Colors come from the GTK theme.** `style.css` shapes the chrome
+  (sizes, radius, fonts, motion) and never sets a background or text
+  color, so Toile follows any theme, dark or light, on any distro. There
+  is no built-in dark/light mode: switch the GTK theme instead.
+- Shades derive from the theme with `alpha(currentColor, x)`: 0.08 for
+  a hover fill, 0.6 for muted text, 0.12 for separators.
+- **Do not use named colors** (`@theme_bg_color`, `@bg_color`...): SliTaz
+  themes only define the legacy names, Adwaita the `theme_*` ones, and an
+  undefined name voids the whole rule.
+- The only hardcoded color is the accent `#d45500`, readable on dark and
+  light. Private windows tint the toolbar and tab strip with
+  `alpha(#d45500, 0.15)` as a `background-image` over the theme's bar.
+- toile:// pages (`PAGE_CSS` in `scheme.c`, `data/homepage*.html`) are
+  light by default and switch with `@media (prefers-color-scheme: dark)`,
+  which WebKitGTK and Soie take from `gtk-application-prefer-dark-theme`.
 - **Hover fix**: GTK3/Adwaita applies `background-image` gradients on
   button hover. Always add `background-image: none; box-shadow: none;`
   to button hover rules, otherwise Adwaita's gradient overwrites our color.
-- CSD titlebar on GNOME inherits `color` from `window` — must explicitly
-  reset: `headerbar.titlebar { color: rgba(0,0,0,0.85); }`.
-
-### Palette
-```
-Base        #0a0a0a   window/content background
-Surface     #161616   toolbar, active tab
-Border      #2a2a2a   separators
-Text        #e8e8e8   primary (active tab label)
-Muted       #606060   inactive tabs, button icons at rest, secondary text
-URL text    #888888   URL labels in popovers (extra-muted for hierarchy)
-Accent      #d45500   active tab underline, URL focus ring (BRAND — use sparingly)
-Hover bg    #1e1612   warm dark — button/tab hover fill
-Hover text  #b8906a   warm sand — hovered button labels
-TC accent   #a85030   muted terracotta — interactive hover accent
-```
 
 ---
 
@@ -339,7 +334,6 @@ version updates.
 | Ctrl+= / Ctrl++ | Zoom in (max 3.0) |
 | Ctrl+- | Zoom out (min 0.5) |
 | Ctrl+0 | Reset zoom |
-| Ctrl+Shift+D | Toggle dark/light theme (persisted) |
 | F11 | Toggle fullscreen |
 | Ctrl+Shift+N | New private window (Phase 3) |
 
@@ -389,6 +383,8 @@ Current revision: **28** (Phase 2 complete + perf audit done)
 - **Do not** use Git (`git`). This repo uses Mercurial (`hg`).
 - **Do not** set `background-image` or `box-shadow` on buttons without
   explicitly resetting them in hover states — Adwaita overrides our colors.
+- **Do not** hardcode a background or text color in `data/style.css`:
+  it breaks the other half of the themes. Use `alpha(currentColor, x)`.
 - **Do not** use `max_width_chars` on GtkLabel without also setting
   `width_chars` — the label will have 0 natural width and show only "...".
 - **Do not** use `max-width` / `max-height` in `data/style.css` — GTK 3 CSS

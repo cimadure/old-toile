@@ -1,81 +1,39 @@
 /* ================================================================
-   Toile Browser — Application Stylesheet
-   Phase 1.5 — Dark theme / terracotta hover palette
+   Toile Browser - Application Stylesheet
 
-   Palette
-   -------
-   Base        #0a0a0a   Window background
-   Surface     #161616   Toolbar, active tab
-   Border      #2a2a2a   Separators
-   Text        #e8e8e8   Primary (URL bar, active tab)
-   Muted       #606060   Inactive tabs, icons at rest
-   Accent      #d45500   Active tab underline, URL focus (brand)
+   Colors come from the GTK theme: dark or light, SliTaz or Adwaita,
+   Toile follows it. This file only shapes the chrome (sizes, radius,
+   fonts, motion) and never sets a background or text color.
 
-   Terracotta hover
-   ----------------
-   Hover bg    #1e1612   Warm dark — button/tab hover fill
-   Hover text  #b8906a   Warm sand — hovered labels
-   TC accent   #a85030   Muted terracotta — interactive accent hover
+   Shades are derived from the theme with currentColor:
+     alpha(currentColor, 0.08)   hover fill
+     alpha(currentColor, 0.6)    muted text (inactive tabs, icons)
+   Do not use named colors (@theme_bg_color...): SliTaz themes only
+   define the legacy names and a missing one voids the whole rule.
+
+   Accent #d45500 (SliTaz orange) is the only hardcoded color, used
+   for active/focused states only: readable on dark and light.
    ================================================================ */
-
-/* ── CSD titlebar — restore system colors so GNOME/Adwaita title stays legible */
-headerbar.titlebar,
-.titlebar {
-    color: rgba(0, 0, 0, 0.85);
-}
-
-headerbar.titlebar label,
-.titlebar label {
-    color: rgba(0, 0, 0, 0.85);
-}
-
-/* The URL bar's right-click menu hangs off the titlebar: its labels
- * take the menu item's color, not the rule above */
-.titlebar menuitem label {
-    color: inherit;
-}
 
 /* ── Window ──────────────────────────────────────────────────── */
 window.toile-window {
-    background-color: #0a0a0a;
-    color: #e8e8e8;
     font-family: "DejaVu Sans", sans-serif;
     font-size: 13px;
 }
 
-/* ── Toolbar bar — promoted to the CSD titlebar (buttons + URL bar) ── */
+/* ── Toolbar - promoted to the CSD titlebar (buttons + URL bar) ── */
 headerbar.toile-toolbar {
-    background-color: #161616;
-    background-image: none;
-    box-shadow: none;
-    border-bottom: 1px solid #2a2a2a;
     padding: 3px 6px;
     min-height: 38px;
-    color: #e8e8e8;
-}
-
-/* Window control buttons (minimize / maximize / close). */
-headerbar.toile-toolbar button.titlebutton {
-    background: none;
-    border: none;
-    box-shadow: none;
-    color: #808080;
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0;
-}
-
-headerbar.toile-toolbar button.titlebutton:hover {
-    background-color: #1e1612;
-    color: #e8e8e8;
 }
 
 /* ── Navigation buttons (← → ↻) ────────────────────────────── */
 button.toile-btn {
-    background-color: transparent;
+    background: none;
     border: none;
     border-radius: 6px;
-    color: #606060;
+    box-shadow: none;
+    color: alpha(currentColor, 0.7);
     min-width: 32px;
     min-height: 32px;
     padding: 0 6px;
@@ -90,56 +48,39 @@ button.toile-btn > label {
 }
 
 button.toile-btn:hover {
-    background-color: #1e1612;
+    background-color: alpha(currentColor, 0.08);
     background-image: none;
     box-shadow: none;
-    color: #b8906a;
 }
 
 button.toile-btn:disabled {
     background-color: transparent;
-    color: #2e2622;
+    color: alpha(currentColor, 0.3);
 }
 
 /* ── URL bar ─────────────────────────────────────────────────── */
 entry.toile-urlbar {
-    background-color: #0e0e0e;
-    color: #9a9a9a;
-    border: 1px solid #2a2a2a;
     border-radius: 8px;
     font-family: "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", monospace;
     font-size: 14px;
     padding: 2px 12px;
     min-height: 26px;
-    box-shadow: none;
 }
 
-entry.toile-urlbar:focus {
+entry.toile-urlbar:focus,
+entry.toile-find-entry:focus {
     border-color: #d45500;
-    background-color: #111111;
-    box-shadow: 0 0 0 1px rgba(180, 70, 20, 0.2);
-}
-
-entry.toile-urlbar selection {
-    background-color: #a85030;
-    color: #f0e0d0;
+    box-shadow: 0 0 0 1px alpha(#d45500, 0.25);
 }
 
 /* ── Notebook (tab strip + content) ─────────────────────────── */
 notebook {
-    background-color: #0a0a0a;
-    border: none;
-}
-
-notebook > stack {
-    background-color: #0a0a0a;
     border: none;
 }
 
 notebook > header {
-    background-color: #161616;
     border: none;
-    border-bottom: 1px solid #2a2a2a;
+    border-bottom: 1px solid alpha(currentColor, 0.12);
     padding: 4px 8px 0 8px;
 }
 
@@ -149,22 +90,20 @@ notebook > header > tabs {
 
 /* ── Individual tabs ─────────────────────────────────────────── */
 notebook > header > tabs > tab {
-    background-color: transparent;
+    background: none;
     border: none;
     border-bottom: 2px solid transparent;
     border-radius: 6px 6px 0 0;
-    color: #606060;
     font-size: 13px;
     padding: 3px 12px;
     margin: 0 1px;
     min-width: 130px;
     outline: none;
     box-shadow: none;
-    transition: background-color 150ms ease, color 150ms ease,
-                border-bottom-color 150ms ease;
+    transition: background-color 150ms ease, border-bottom-color 150ms ease;
 }
 
-/* Kill the theme's blue focus ring on the active/focused tab */
+/* Kill the theme's focus ring on the active/focused tab */
 notebook > header > tabs > tab:focus,
 notebook > header > tabs > tab:checked,
 notebook > header > tabs > tab:checked:focus {
@@ -172,47 +111,42 @@ notebook > header > tabs > tab:checked:focus {
     box-shadow: none;
 }
 
-notebook > header > tabs > tab:hover {
-    background-color: #1e1612;
-    color: #e8e8e8;
-    border-bottom-color: #e8e8e8;   /* white underline, same 2px as active */
-}
-
-notebook > header > tabs > tab:checked {
-    background-color: #161616;
-    color: #c8a880;
-    border-bottom-color: #d45500;
-}
-
-/* Force label color — Adwaita can override inherited color on GNOME */
 notebook > header > tabs > tab label {
-    color: #606060;
+    color: alpha(currentColor, 0.6);
     font-size: 13px;
 }
 
-notebook > header > tabs > tab:hover label {
-    color: #e8e8e8;
+notebook > header > tabs > tab:hover {
+    background-color: alpha(currentColor, 0.08);
+    border-bottom-color: alpha(currentColor, 0.4);
 }
 
+notebook > header > tabs > tab:hover label,
 notebook > header > tabs > tab:checked label {
-    color: #c8a880;
+    color: inherit;
+}
+
+notebook > header > tabs > tab:checked {
+    background-color: alpha(currentColor, 0.05);
+    border-bottom-color: #d45500;
 }
 
 /* ── Tab close button (×) ────────────────────────────────────── */
 button.toile-tab-close {
-    background-color: transparent;
+    background: none;
     border: none;
     border-radius: 4px;
+    box-shadow: none;
     min-width: 16px;
     min-height: 16px;
     padding: 0 2px;
     margin-left: 4px;
     opacity: 0;
-    transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease;
+    transition: opacity 100ms ease, background-color 100ms ease;
 }
 
 button.toile-tab-close > label {
-    color: #6a5040;
+    color: alpha(currentColor, 0.6);
     font-size: 13px;
     font-family: "DejaVu Sans", sans-serif;
 }
@@ -224,28 +158,27 @@ notebook > header > tabs > tab:checked button.toile-tab-close {
 }
 
 button.toile-tab-close:hover {
-    background-color: rgba(168, 60, 20, 0.18);
+    background-color: alpha(#d45500, 0.15);
     background-image: none;
     box-shadow: none;
 }
 
 button.toile-tab-close:hover > label {
-    color: #a85030;
+    color: #d45500;
 }
 
 /* ── New-tab button (+) in the tab bar action area ───────────── */
 button.toile-newtab {
-    background-color: transparent;
+    background: none;
     border: none;
     border-radius: 6px;
-    color: #606060;
+    box-shadow: none;
+    color: alpha(currentColor, 0.7);
     min-width: 28px;
     min-height: 28px;
     padding: 0 6px;
     margin: 2px 4px;
-    font-size: 18px;
-    font-weight: bold;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 150ms ease;
 }
 
 button.toile-newtab > label {
@@ -255,16 +188,15 @@ button.toile-newtab > label {
 }
 
 button.toile-newtab:hover {
-    background-color: #1e1612;
+    background-color: alpha(currentColor, 0.08);
     background-image: none;
     box-shadow: none;
-    color: #a85030;
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────── */
 /* No arrow buttons: GTK draws them unless the theme turns them off */
 scrollbar {
-    background-color: transparent;
+    background: none;
     border: none;
     -GtkScrollbar-has-backward-stepper: false;
     -GtkScrollbar-has-forward-stepper: false;
@@ -274,12 +206,13 @@ scrollbar.vertical   { min-width:  8px; }
 scrollbar.horizontal { min-height: 8px; }
 
 scrollbar trough {
-    background-color: #0a0a0a;
+    background: none;
     border: none;
 }
 
 scrollbar slider {
-    background-color: #252018;
+    background-color: alpha(currentColor, 0.3);
+    border: none;
     border-radius: 4px;
     min-width:  6px;
     min-height: 6px;
@@ -288,25 +221,16 @@ scrollbar slider {
 }
 
 scrollbar slider:hover {
-    background-color: #7a3820;
+    background-color: #d45500;
 }
 
 /* ── Bookmarks/history popover ───────────────────────────────── */
-popover.toile-popover,
-popover.toile-popover > contents,
-popover.toile-popover > arrow {
-    background-color: #111111;
-    color: #e8e8e8;
-    border: 1px solid #2a2a2a;
-}
-
 popover.toile-popover {
     padding: 10px;
     min-width: 420px;
 }
 
 .toile-popover-title {
-    color: #b8906a;
     font-size: 13px;
     font-weight: bold;
     padding: 6px 10px 10px 10px;
@@ -314,12 +238,12 @@ popover.toile-popover {
 
 .toile-listbox,
 .toile-listbox row {
-    background-color: transparent;
+    background: none;
     border: none;
 }
 
 .toile-listbox row:hover {
-    background-color: transparent;
+    background: none;
 }
 
 .toile-sidebar-row {
@@ -328,23 +252,21 @@ popover.toile-popover {
 }
 
 .toile-sidebar-row:hover {
-    background-color: #1e1612;
+    background-color: alpha(currentColor, 0.08);
 }
 
 .toile-row-title {
-    color: #e8e8e8;
     font-size: 14px;
 }
 
 .toile-row-url {
-    color: #888888;
+    color: alpha(currentColor, 0.6);
     font-size: 13px;
 }
 
 /* ── Downloads bar ───────────────────────────────────────────── */
 .toile-dl-bar {
-    background-color: #0f0f0f;
-    border-top: 1px solid #2a2a2a;
+    border-top: 1px solid alpha(currentColor, 0.12);
     padding: 8px;
 }
 
@@ -354,307 +276,33 @@ popover.toile-popover {
 }
 
 .toile-dl-row:hover {
-    background-color: #1a1a1a;
-}
-
-/* ── Context menu (WebKit right-click) ──────────────────────── */
-menu {
-    background-color: #111111;
-    color: #e8e8e8;
-    border: 1px solid #2a2a2a;
-    border-radius: 6px;
-    padding: 4px 0;
-}
-
-menuitem {
-    background-color: transparent;
-    color: #e8e8e8;
-    padding: 5px 16px;
-    min-height: 26px;
-    transition: background-color 100ms ease, color 100ms ease;
-}
-
-menuitem:hover,
-menuitem:selected {
-    background-color: #1e1612;
-    background-image: none;
-    box-shadow: none;
-    color: #b8906a;
-}
-
-menuitem:disabled {
-    color: #444444;
-}
-
-separator {
-    background-color: #2a2a2a;
-    min-height: 1px;
-    margin: 4px 12px;
-}
-
-/* ── URL bar completion popup (GtkEntryCompletion treeview) ──── */
-treeview {
-    background-color: #111111;
-    color: #e8e8e8;
-    border: none;
-}
-
-treeview:hover {
-    background-color: #111111;
-}
-
-treeview row {
-    padding: 3px 8px;
-    min-height: 26px;
-}
-
-treeview row:selected,
-treeview row:hover {
-    background-color: #1e1612;
-    color: #b8906a;
-}
-
-treeview row:selected:focus {
-    background-color: #2a1a08;
-    color: #d45500;
+    background-color: alpha(currentColor, 0.08);
 }
 
 /* ── Find bar ────────────────────────────────────────────────── */
 .toile-find-bar {
-    background-color: #161616;
-    border-top: 1px solid #2a2a2a;
+    border-top: 1px solid alpha(currentColor, 0.12);
     padding: 4px 8px;
     min-height: 36px;
 }
 
 entry.toile-find-entry {
-    background-color: #0e0e0e;
-    color: #e8e8e8;
-    border: 1px solid #2a2a2a;
     border-radius: 6px;
     font-family: "DejaVu Sans", sans-serif;
     font-size: 13px;
     padding: 2px 10px;
     min-height: 26px;
-    box-shadow: none;
-}
-
-entry.toile-find-entry:focus {
-    border-color: #d45500;
-    background-color: #111111;
-    box-shadow: 0 0 0 1px rgba(180, 70, 20, 0.2);
-}
-
-entry.toile-find-entry selection {
-    background-color: #a85030;
-    color: #f0e0d0;
 }
 
 .toile-find-count {
-    color: #606060;
+    color: alpha(currentColor, 0.6);
     font-size: 12px;
     padding: 0 6px;
 }
 
-/* ── Private window indicator ────────────────────────────────── */
+/* ── Private window: light accent tint over the theme's bar ──── */
 window.toile-window.private headerbar.toile-toolbar,
-window.toile-window.private notebook > header {
-    background-color: #1a0e08;
-    border-bottom: none;
-}
-
-window.toile-window.light.private headerbar.toile-toolbar,
-window.toile-window.light.private notebook > header {
-    background-color: #f5e8e0;
-    border-bottom: none;
-}
-
-/* ── Light theme overrides ───────────────────────────────────── */
-window.toile-window.light {
-    background-color: #fafaf8;
-    color: #1a1a1a;
-}
-
-window.toile-window.light headerbar.toile-toolbar {
-    background-color: #ffffff;
-    color: #1a1a1a;
-}
-
-window.toile-window.light headerbar.toile-toolbar button.titlebutton {
-    color: #606060;
-}
-
-window.toile-window.light headerbar.toile-toolbar button.titlebutton:hover {
-    background-color: #f0e6e0;
-    color: #1a1a1a;
-}
-
-window.toile-window.light button.toile-btn {
-    color: #606060;
-}
-
-window.toile-window.light button.toile-btn > label {
-    color: inherit;
-}
-
-window.toile-window.light button.toile-btn:hover {
-    background-color: #f0ede8;
-    color: #d45500;
-}
-
-window.toile-window.light button.toile-btn:disabled {
-    color: #c8c8c0;
-}
-
-window.toile-window.light entry.toile-urlbar {
-    background-color: #ffffff;
-    color: #1a1a1a;
-    border: 1px solid #e0e0d8;
-}
-
-window.toile-window.light entry.toile-urlbar:focus {
-    border-color: #d45500;
-    background-color: #ffffff;
-    box-shadow: 0 0 0 1px rgba(212, 85, 0, 0.2);
-}
-
-window.toile-window.light notebook {
-    background-color: #fafaf8;
-}
-
-window.toile-window.light notebook > stack {
-    background-color: #fafaf8;
-}
-
-window.toile-window.light notebook > header {
-    background-color: #ffffff;
-    border-bottom: 1px solid #e0e0d8;
-}
-
-window.toile-window.light notebook > header > tabs > tab {
-    color: #606060;
-}
-
-window.toile-window.light notebook > header > tabs > tab:hover {
-    background-color: #f0ede8;
-    color: #8a5030;
-}
-
-window.toile-window.light notebook > header > tabs > tab:checked {
-    background-color: #ffffff;
-    color: #1a1a1a;
-    border-bottom-color: #d45500;
-}
-
-window.toile-window.light notebook > header > tabs > tab label {
-    color: #606060;
-}
-
-window.toile-window.light notebook > header > tabs > tab:hover label {
-    color: #8a5030;
-}
-
-window.toile-window.light notebook > header > tabs > tab:checked label {
-    color: #1a1a1a;
-}
-
-window.toile-window.light .toile-dl-bar {
-    background-color: #ffffff;
-    border-top: 1px solid #e0e0d8;
-}
-
-window.toile-window.light .toile-find-bar {
-    background-color: #ffffff;
-    border-top: 1px solid #e0e0d8;
-}
-
-window.toile-window.light entry.toile-find-entry {
-    background-color: #f5f5f3;
-    color: #1a1a1a;
-    border: 1px solid #d0d0c8;
-}
-
-window.toile-window.light entry.toile-find-entry:focus {
-    border-color: #d45500;
-    background-color: #ffffff;
-}
-
-window.toile-window.light .toile-find-count {
-    color: #606060;
-}
-
-window.toile-window.light menu {
-    background-color: #ffffff;
-    color: #1a1a1a;
-    border: 1px solid #e0e0d8;
-}
-
-window.toile-window.light menuitem {
-    color: #1a1a1a;
-}
-
-window.toile-window.light menuitem:disabled {
-    color: #b0b0a8;
-}
-
-window.toile-window.light menuitem:hover,
-window.toile-window.light menuitem:selected {
-    background-color: #f0ede8;
-    color: #8a5030;
-}
-
-window.toile-window.light separator {
-    background-color: #e0e0d8;
-}
-
-window.toile-window.light popover.toile-popover,
-window.toile-window.light popover.toile-popover > contents,
-window.toile-window.light popover.toile-popover > arrow {
-    background-color: #ffffff;
-    color: #1a1a1a;
-    border: 1px solid #e0e0d8;
-}
-
-window.toile-window.light .toile-listbox,
-window.toile-window.light .toile-listbox row {
-    background-color: transparent;
-}
-
-window.toile-window.light .toile-popover-title {
-    color: #a85030;
-}
-
-window.toile-window.light .toile-row-title {
-    color: #1a1a1a;
-}
-
-window.toile-window.light .toile-row-url {
-    color: #6a6a6a;
-}
-
-window.toile-window.light .toile-sidebar-row:hover {
-    background-color: #f0ede8;
-}
-
-window.toile-window.light treeview {
-    background-color: #ffffff;
-    color: #1a1a1a;
-}
-
-window.toile-window.light treeview row:selected,
-window.toile-window.light treeview row:hover {
-    background-color: #f0ede8;
-    color: #8a5030;
-}
-
-window.toile-window.light scrollbar trough {
-    background-color: #fafaf8;
-}
-
-window.toile-window.light scrollbar slider {
-    background-color: #d0ccc8;
-}
-
-window.toile-window.light scrollbar slider:hover {
-    background-color: #d45500;
+window.toile-window.private notebook > header,
+window.toile-window.private headerbar.toile-toolbar button.titlebutton {
+    background-image: linear-gradient(alpha(#d45500, 0.15), alpha(#d45500, 0.15));
 }

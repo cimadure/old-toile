@@ -20,9 +20,19 @@
 
 static const char *PAGE_CSS =
 	"<style>"
-	":root{--base:#0a0a0a;--surface:#161616;--raised:#1e1e1e;"
-	"--border:#2a2a2a;--text:#e8e8e8;--muted:#999;--accent:#d45500;"
-	"--tc:#a85030}"
+	/* light by default, dark when the GTK theme prefers it */
+	":root{color-scheme:light dark;"
+	"--base:#fff;--surface:#f4f4f4;--raised:#fafafa;"
+	"--border:#d8d8d8;--line:#ececec;--text:#1a1a1a;--muted:#666;"
+	"--accent:#d45500;--tc:#a85030;--hover:#fbeee4;"
+	"--ok-bg:#eef7e8;--ok-line:#b8dca8;--ok:#3a7a20;"
+	"--err-bg:#fbeaea;--err-line:#e8baba;--err:#a83030}"
+	"@media (prefers-color-scheme:dark){:root{"
+	"--base:#0a0a0a;--surface:#161616;--raised:#1e1e1e;"
+	"--border:#2a2a2a;--line:#111;--text:#e8e8e8;--muted:#999;"
+	"--hover:#2a1a08;"
+	"--ok-bg:#1a2a0a;--ok-line:#2a4a1a;--ok:#8acc6a;"
+	"--err-bg:#2a0a0a;--err-line:#4a1a1a;--err:#cc6a6a}}"
 	"*{box-sizing:border-box;margin:0;padding:0}"
 	"body{background:var(--base);color:var(--text);"
 	"font-family:'DejaVu Sans',sans-serif;font-size:16px;"
@@ -46,7 +56,7 @@ static const char *PAGE_CSS =
 	"th{text-align:left;color:var(--muted);font-weight:600;"
 	"font-size:.78em;text-transform:uppercase;letter-spacing:.08em;"
 	"padding:6px 0;border-bottom:1px solid var(--border)}"
-	"td{padding:6px 0;border-bottom:1px solid #111;vertical-align:top}"
+	"td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}"
 	"td:first-child{color:var(--muted);width:200px}"
 	".pill{display:inline-block;padding:1px 8px;border-radius:10px;"
 	"font-size:.78em;border:1px solid var(--border);color:var(--muted)}"
@@ -76,13 +86,13 @@ static const char *PAGE_CSS =
 	"border:1px solid var(--border);border-radius:6px;"
 	"padding:6px 16px;font-size:15px;cursor:pointer}"
 	"button:hover,input[type=submit]:hover{"
-	"background:#2a1a08;border-color:var(--accent)}"
-	".banner{background:#1a2a0a;border:1px solid #2a4a1a;"
+	"background:var(--hover);border-color:var(--accent)}"
+	".banner{background:var(--ok-bg);border:1px solid var(--ok-line);"
 	"border-left:3px solid #4aaa2a;border-radius:6px;"
-	"padding:10px 14px;font-size:.88em;color:#8acc6a;margin-bottom:20px}"
-	".err{background:#2a0a0a;border:1px solid #4a1a1a;"
+	"padding:10px 14px;font-size:.88em;color:var(--ok);margin-bottom:20px}"
+	".err{background:var(--err-bg);border:1px solid var(--err-line);"
 	"border-left:3px solid var(--accent);border-radius:6px;"
-	"padding:10px 14px;font-size:.88em;color:#cc6a6a;margin-bottom:20px}"
+	"padding:10px 14px;font-size:.88em;color:var(--err);margin-bottom:20px}"
 	"</style>";
 
 static const char *PAGE_CSP =
@@ -290,23 +300,6 @@ static gboolean admin_apply(GHashTable *params, ToileWindow *tw)
 	gboolean changed = FALSE;
 	const char *v;
 
-	v = g_hash_table_lookup(params, "theme");
-	if (v && (strcmp(v, "dark") == 0 || strcmp(v, "light") == 0)) {
-		gboolean want_light = strcmp(v, "light") == 0;
-		g_free(prefs->theme);
-		prefs->theme = g_strdup(v);
-		/* Apply CSS class live if theme actually changed */
-		if (want_light != tw->light_mode) {
-			tw->light_mode = want_light;
-			GtkStyleContext *ctx =
-				gtk_widget_get_style_context(tw->window);
-			if (want_light)
-				gtk_style_context_add_class(ctx, "light");
-			else
-				gtk_style_context_remove_class(ctx, "light");
-		}
-		changed = TRUE;
-	}
 	v = g_hash_table_lookup(params, "home_url");
 	if (v && *v && is_safe_url(v)) {
 		g_free(prefs->home_url);
@@ -358,10 +351,6 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 	}
 
 	const char *cp = prefs->cookie_policy ? prefs->cookie_policy : "same-origin";
-	char *sel_dark  = strcmp(prefs->theme ? prefs->theme : "dark", "dark")  == 0
-	                  ? "selected" : "";
-	char *sel_light = strcmp(prefs->theme ? prefs->theme : "dark", "light") == 0
-	                  ? "selected" : "";
 	char *sel_all   = strcmp(cp, "all")         == 0 ? "selected" : "";
 	char *sel_same  = strcmp(cp, "same-origin") == 0 ? "selected" : "";
 	char *sel_none  = strcmp(cp, "none")        == 0 ? "selected" : "";
@@ -375,14 +364,6 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		"<h1>Settings</h1>"
 		"%s"
 		"<form method='get' action='toile://admin'>"
-		"<section>"
-		"<h2>Appearance</h2>"
-		"<label>Theme</label>"
-		"<select name='theme'>"
-		"<option value='dark' %s>Dark</option>"
-		"<option value='light' %s>Light</option>"
-		"</select>"
-		"</section>"
 		"<section>"
 		"<h2>Browsing</h2>"
 		"<label>Home URL</label>"
@@ -408,7 +389,6 @@ static char *page_admin(GHashTable *params, ToileWindow *tw)
 		"</main></body></html>",
 		PAGE_CSP, PAGE_CSS, PAGE_NAV,
 		saved ? "<div class='banner'>Settings saved.</div>" : "",
-		sel_dark, sel_light,
 		home_e, search_e,
 		sel_all, sel_same, sel_none);
 

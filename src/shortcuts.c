@@ -170,14 +170,6 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *ev, gpointer data)
 				webview_set_zoom(wv, 1.0);
 			return TRUE;
 
-		case GDK_KEY_D:
-			/* Ctrl+Shift+D: toggle theme */
-			if (shift) {
-				window_toggle_theme(tw);
-				return TRUE;
-			}
-			break;
-
 		case GDK_KEY_S:
 			/* Ctrl+Shift+S: screenshot of the visible page */
 			if (shift) {

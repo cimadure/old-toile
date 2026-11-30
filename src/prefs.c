@@ -28,8 +28,7 @@ static void apply_key(ToilePrefs *p, const char *key, const char *val)
 		g_free(p->cookie_policy);
 		p->cookie_policy = g_strdup(val);
 	} else if (strcmp(key, "theme") == 0) {
-		g_free(p->theme);
-		p->theme = g_strdup(val);
+		/* obsolete key, the GTK theme rules now */
 	} else if (strcmp(key, "hw_accel") == 0) {
 		g_free(p->hw_accel);
 		p->hw_accel = g_strdup(val);
@@ -45,7 +44,6 @@ void prefs_load(ToilePrefs *p)
 	p->cookie_policy = g_strdup("same-origin");
 	p->win_width     = WIN_WIDTH;
 	p->win_height    = WIN_HEIGHT;
-	p->theme         = g_strdup("dark");
 	p->hw_accel      = g_strdup("on-demand");
 
 	char *path = g_build_filename(g_get_home_dir(), ".config", "toile",
@@ -105,7 +103,6 @@ void prefs_save(ToilePrefs *p)
 	fprintf(f, "win_height = %d\n", p->win_height ? p->win_height : WIN_HEIGHT);
 	if (p->win_maximized)
 		fprintf(f, "win_maximized = 1\n");
-	fprintf(f, "theme = %s\n", p->theme ? p->theme : "dark");
 	if (p->hw_accel && strcmp(p->hw_accel, "on-demand") != 0)
 		fprintf(f, "hw_accel = %s\n", p->hw_accel);
 	fclose(f);
@@ -113,34 +110,14 @@ void prefs_save(ToilePrefs *p)
 	g_free(path);
 }
 
-/* ── Debounced save (coalesces rapid theme toggles) ────────────── */
-
-static guint prefs_save_id = 0;
-
-static gboolean prefs_save_debounced(gpointer data)
-{
-	prefs_save_id = 0;
-	prefs_save(data);
-	return G_SOURCE_REMOVE;
-}
-
-void prefs_schedule_save(ToilePrefs *p)
-{
-	if (prefs_save_id)
-		g_source_remove(prefs_save_id);
-	prefs_save_id = g_timeout_add(200, prefs_save_debounced, p);
-}
-
 void prefs_free(ToilePrefs *p)
 {
 	g_free(p->home_url);
 	g_free(p->search_url);
 	g_free(p->cookie_policy);
-	g_free(p->theme);
 	g_free(p->hw_accel);
 	p->home_url      = NULL;
 	p->search_url    = NULL;
 	p->cookie_policy = NULL;
-	p->theme         = NULL;
 	p->hw_accel      = NULL;
 }

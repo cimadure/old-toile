@@ -49,12 +49,6 @@
 | Ctrl+-    | Zoom out (min 50%)              |
 | Ctrl+0    | Reset zoom to 100%              |
 
-## Theme
-
-| Shortcut      | Action                          |
-|---------------|---------------------------------|
-| Ctrl+Shift+D  | Toggle dark/light theme         |
-
 ## View
 
 | Shortcut     | Action                                   |

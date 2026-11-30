@@ -25,7 +25,6 @@ typedef struct _ToileWindow {
 	GtkWidget          *downloads_bar;
 	GtkWidget          *vbox;
 	GtkEntryCompletion *url_completion;
-	gboolean            light_mode;
 	gboolean            is_private;
 	ToileContext       *private_ctx;  /* non-NULL only for private windows */
 	ToilePrefs          prefs;
@@ -53,8 +52,5 @@ GtkWidget *build_downloads_bar(void);
 /* Save the visible part of the current tab to a PNG in the pictures
  * directory (else downloads, else home), shown in a popover. */
 void window_screenshot(ToileWindow *tw);
-
-/* Toggle dark/light theme and persist to prefs. */
-void window_toggle_theme(ToileWindow *tw);
 
 #endif /* WINDOW_H */

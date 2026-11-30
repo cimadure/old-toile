@@ -440,24 +440,6 @@ static void setup_url_completion(ToileWindow *tw)
 	                 G_CALLBACK(on_urlbar_changed), tw);
 }
 
-/* ── Theme toggle ──────────────────────────────────────────────── */
-
-void window_toggle_theme(ToileWindow *tw)
-{
-	GtkStyleContext *ctx = gtk_widget_get_style_context(tw->window);
-	tw->light_mode = !tw->light_mode;
-	if (tw->light_mode) {
-		gtk_style_context_add_class(ctx, "light");
-		g_free(tw->prefs.theme);
-		tw->prefs.theme = g_strdup("light");
-	} else {
-		gtk_style_context_remove_class(ctx, "light");
-		g_free(tw->prefs.theme);
-		tw->prefs.theme = g_strdup("dark");
-	}
-	prefs_schedule_save(&tw->prefs);
-}
-
 /* ── Downloads bar ─────────────────────────────────────────────── */
 
 GtkWidget *build_downloads_bar(void)
@@ -670,11 +652,6 @@ static void window_build(ToileWindow *tw)
 	                 G_CALLBACK(on_window_configure), tw);
 	g_signal_connect(tw->window, "window-state-event",
 	                 G_CALLBACK(on_window_state), tw);
-
-	if (tw->prefs.theme && strcmp(tw->prefs.theme, "light") == 0) {
-		tw->light_mode = TRUE;
-		add_class(tw->window, "light");
-	}
 
 	tw->vbox           = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	GtkWidget *toolbar = build_toolbar(tw);

@@ -5,15 +5,30 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; frame-src 'none'; object-src 'none';">
 <title>Toile - Nouvel onglet</title>
 <style>
+/* Light by default, dark when the GTK theme prefers it */
 :root {
-  --base:    #0a0a0a;
-  --surface: #161616;
-  --raised:  #1e1e1e;
-  --border:  #2a2a2a;
-  --text:    #e8e8e8;
-  --muted:   #999999;
+  color-scheme: light dark;
+  --base:    #ffffff;
+  --surface: #f4f4f4;
+  --raised:  #fafafa;
+  --border:  #d8d8d8;
+  --line:    #ececec;
+  --text:    #1a1a1a;
+  --muted:   #666666;
   --accent:  #d45500;
   --tc:      #a85030;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base:    #0a0a0a;
+    --surface: #161616;
+    --raised:  #1e1e1e;
+    --border:  #2a2a2a;
+    --line:    #131313;
+    --text:    #e8e8e8;
+    --muted:   #999999;
+  }
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -154,7 +169,7 @@ a.feature h3 { display: inline-block; vertical-align: middle; }
   justify-content: space-between;
   align-items: center;
   padding: 5px 0;
-  border-bottom: 1px solid #131313;
+  border-bottom: 1px solid var(--line);
 }
 
 .shortcut-desc {
@@ -165,7 +180,7 @@ a.feature h3 { display: inline-block; vertical-align: middle; }
 kbd {
   background: var(--raised);
   border: 1px solid var(--border);
-  border-bottom: 2px solid #3a3a3a;
+  border-bottom: 2px solid var(--border);
   border-radius: 4px;
   padding: 1px 7px;
   font-family: "DejaVu Sans Mono", monospace;
@@ -199,7 +214,7 @@ kbd {
 }
 
 .config-box .path {
-  color: #888;
+  color: var(--muted);
   font-size: 0.82em;
 }
 
@@ -297,8 +312,8 @@ footer a:hover { text-decoration: underline; }
       </div>
       <div class="feature">
         <span class="feature-icon">◑</span>
-        <h3>Sombre &amp; clair</h3>
-        <p>Thème sombre par défaut. Ctrl+Maj+D passe au clair, et le choix est gardé.</p>
+        <h3>Suit votre thème</h3>
+        <p>Les couleurs viennent du thème GTK : sombre ou clair, Toile s'y fond.</p>
       </div>
       <div class="feature">
         <span class="feature-icon">◌</span>
@@ -308,7 +323,7 @@ footer a:hover { text-decoration: underline; }
       <div class="feature">
         <span class="feature-icon">⚙</span>
         <h3>Réglages</h3>
-        <p>Thème, moteur de recherche et politique des cookies depuis <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
+        <p>Page d'accueil, moteur de recherche et politique des cookies depuis <a href="toile://admin" style="color:var(--accent)">toile://admin</a>.</p>
       </div>
     </div>
   </section>
@@ -405,10 +420,6 @@ footer a:hover { text-decoration: underline; }
           <kbd>Ctrl+J</kbd>
         </div>
         <div class="shortcut-row">
-          <span class="shortcut-desc">Thème sombre / clair</span>
-          <kbd>Ctrl+Maj+D</kbd>
-        </div>
-        <div class="shortcut-row">
           <span class="shortcut-desc">Nouvelle fenêtre privée</span>
           <kbd>Ctrl+Maj+N</kbd>
         </div>
@@ -449,7 +460,7 @@ footer a:hover { text-decoration: underline; }
       <a href="toile://admin" class="feature" style="text-decoration:none;color:inherit">
         <span class="feature-icon" style="font-size:1.1em">⚙</span>
         <h3>Réglages</h3>
-        <p>Thème, moteur de recherche, politique des cookies.</p>
+        <p>Page d'accueil, moteur de recherche, politique des cookies.</p>
       </a>
       <a href="toile://bookmarks" class="feature" style="text-decoration:none;color:inherit">
         <span class="feature-icon">★</span>
@@ -482,13 +493,12 @@ footer a:hover { text-decoration: underline; }
     <div class="config-box">
       <p>Utilisez <a href="toile://admin" style="color:var(--accent)">toile://admin</a>
          pour régler en direct, ou éditez le fichier :</p>
-      <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:#888;line-height:1.8">
-<code style="color:#d45500">home_url</code>      <span style="color:#555">=</span> <span style="color:#a8a8a8">toile://home</span>               <span style="color:#777"># page de démarrage</span>
-<code style="color:#d45500">search_url</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">https://duckduckgo.com/?q=</span> <span style="color:#777"># moteur de recherche</span>
-<code style="color:#d45500">cookie_policy</code> <span style="color:#555">=</span> <span style="color:#a8a8a8">same-origin</span>               <span style="color:#777"># all | same-origin | none</span>
-<code style="color:#d45500">win_width</code>     <span style="color:#555">=</span> <span style="color:#a8a8a8">1024</span>
-<code style="color:#d45500">win_height</code>    <span style="color:#555">=</span> <span style="color:#a8a8a8">768</span>
-<code style="color:#d45500">theme</code>         <span style="color:#555">=</span> <span style="color:#a8a8a8">dark</span>                      <span style="color:#777"># ou light</span>
+      <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:var(--muted);line-height:1.8">
+<code style="color:var(--accent)">home_url</code>      <span>=</span> <span style="color:var(--text)">toile://home</span>               <span># page de démarrage</span>
+<code style="color:var(--accent)">search_url</code>    <span>=</span> <span style="color:var(--text)">https://duckduckgo.com/?q=</span> <span># moteur de recherche</span>
+<code style="color:var(--accent)">cookie_policy</code> <span>=</span> <span style="color:var(--text)">same-origin</span>               <span># all | same-origin | none</span>
+<code style="color:var(--accent)">win_width</code>     <span>=</span> <span style="color:var(--text)">1024</span>
+<code style="color:var(--accent)">win_height</code>    <span>=</span> <span style="color:var(--text)">768</span>
       </pre>
       <p class="path">Réglages : <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
          Favoris : <code>~/.config/toile/bookmarks</code><!-- webkit --> &nbsp;·&nbsp;

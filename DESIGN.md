@@ -1,20 +1,26 @@
 # Toile Visual Design System
 
-## Palette
+## Colors
 
-| Role             | Hex       | Usage                                      |
-|------------------|-----------|--------------------------------------------|
-| Base             | `#0a0a0a` | Window background, content chrome          |
-| Surface          | `#161616` | Toolbar, active tab, elevated elements     |
-| Border           | `#2a2a2a` | Separators, subtle dividers, scrollbar     |
-| Text primary     | `#e8e8e8` | Active tab label, URL, body text           |
-| Text muted       | `#888888` | Inactive tabs, placeholder, icons at rest  |
-| Accent           | `#d45500` | Active tab underline, focus ring, hover ×  |
-| Accent hover     | `#ff6a14` | Accent on interactive hover                |
-| Success          | `#00e896` | TLS/HTTPS lock indicator (future)          |
+Toile takes its colors from the GTK theme: SliTaz-Dark, SliTaz-Light,
+Adwaita or any other, on SliTaz or on another distro. There is no
+built-in dark/light mode; the user picks a GTK theme and Toile blends in.
 
-The near-black base uses a very slight warm tint to avoid the sterile
-coldness of pure black, while keeping contrast high.
+| Role             | Value                       | Usage                                |
+|------------------|-----------------------------|--------------------------------------|
+| Background, text | from the theme              | Everything not listed below          |
+| Hover fill       | `alpha(currentColor, 0.08)` | Buttons, tabs, list rows             |
+| Muted text       | `alpha(currentColor, 0.6)`  | Inactive tabs, URLs, find count      |
+| Separator        | `alpha(currentColor, 0.12)` | Tab strip, find and downloads bars   |
+| Accent           | `#d45500`                   | Active tab underline, focus ring, hovered close button and scrollbar |
+| Private tint     | `alpha(#d45500, 0.15)`      | Toolbar and tab strip of private windows |
+
+Deriving shades from `currentColor` keeps them right on dark and light
+themes alike. SliTaz orange is the only hardcoded color: it reads well
+on both.
+
+toile:// pages carry their own palette, light by default and dark under
+`prefers-color-scheme: dark`, so they match the GTK theme too.
 
 ## Typography
 
@@ -25,24 +31,23 @@ coldness of pure black, while keeping contrast high.
 
 ## Components
 
-**Toolbar** — `#161616` surface with a 1 px `#2a2a2a` bottom border.
-No gradient, no shadow. The elevation is implied by color alone.
+**Toolbar** - the GTK theme's headerbar, holding the navigation
+buttons and the URL bar. No color of its own.
 
-**Navigation buttons** — Unicode glyphs (← → ↻), 32×32 px minimum,
-transparent background at rest, `#2a2a2a` fill on hover, `#333333` when
-disabled. No icon-theme dependency; renders identically on any system.
+**Navigation buttons** - Unicode glyphs (← → ↻), 32×32 px minimum,
+transparent at rest, hover fill on hover, faded when disabled. No
+icon-theme dependency; renders identically on any system.
 
-**URL bar** — 32 px height, 8 px radius, 1 px transparent border at rest
-that transitions to accent on focus. Monospace font. Selection uses
-accent orange on dark text, so selected text remains legible.
+**URL bar** - 32 px height, 8 px radius, the theme's entry with an
+accent border on focus. Monospace font.
 
-**Tabs** — Pill shape (6 px radius top corners), 6 px × 14 px padding.
-Active tab: `#161616` fill + 2 px accent bottom line. Close button (×)
-is invisible at rest and fades in on tab hover — space is always
+**Tabs** - Pill shape (6 px radius top corners). Inactive labels are
+muted; the active tab gets a 2 px accent bottom line. Close button (×)
+is invisible at rest and fades in on tab hover - space is always
 reserved so layout is stable.
 
-**Scrollbars** — 6 px wide, no track background, slider fades from
-`#2a2a2a` to accent orange on hover. Non-intrusive in dark content.
+**Scrollbars** - 8 px, no track, slider in a faint shade of the text
+color that turns accent orange on hover.
 
 ## Three Interaction Principles
 
@@ -52,7 +57,8 @@ noise without removing functionality.
 
 **Accent for action only** — The SliTaz orange `#d45500` appears only
 where it signals something actionable or currently active: the active
-tab underline, the URL bar focus ring, the hovered close button. It is
+tab underline, the focus ring, the hovered close button and scrollbar,
+and the tint marking a private window. It is
 never used decoratively.
 
 **Subtle motion** — All transitions run at 150 ms (UI chrome) or 100 ms
