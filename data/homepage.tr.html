@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; frame-src 'none'; object-src 'none';">
+<title>Toile - Yeni Sekme</title>
+<style>
+/* Light by default, dark when the GTK theme prefers it */
+:root {
+  color-scheme: light dark;
+  --base:    #ffffff;
+  --surface: #f4f4f4;
+  --raised:  #fafafa;
+  --border:  #d8d8d8;
+  --line:    #ececec;
+  --text:    #1a1a1a;
+  --muted:   #666666;
+  --accent:  #d45500;
+  --tc:      #a85030;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base:    #0a0a0a;
+    --surface: #161616;
+    --raised:  #1e1e1e;
+    --border:  #2a2a2a;
+    --line:    #131313;
+    --text:    #e8e8e8;
+    --muted:   #999999;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--base);
+  color: var(--text);
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ── Header ───────────────────────────────────────────── */
+header {
+  text-align: center;
+  padding: 56px 24px 40px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+
+.spider-web { opacity: 0.85; }
+
+header h1 {
+  font-size: 2.8em;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+header .tagline {
+  color: var(--muted);
+  font-size: 0.95em;
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+}
+
+header .version {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.78em;
+  color: var(--muted);
+  font-family: monospace;
+}
+
+/* ── Main layout ──────────────────────────────────────── */
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+}
+
+section { margin-bottom: 52px; }
+
+h2 {
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+}
+
+/* ── Features grid ────────────────────────────────────── */
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.feature {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  transition: border-color 150ms ease;
+}
+
+.feature:hover { border-color: var(--tc); }
+
+.feature-icon {
+  font-size: 1.4em;
+  margin-bottom: 8px;
+  display: block;
+  color: var(--accent);
+}
+
+.feature h3 {
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+/* Internal pages (the linked cards): icon and title on one line */
+a.feature .feature-icon {
+  display: inline-block;
+  margin: 0 8px 4px 0;
+  vertical-align: middle;
+  font-size: 1.1em;
+  line-height: 1;
+}
+a.feature h3 { display: inline-block; vertical-align: middle; }
+
+.feature p {
+  font-size: 0.85em;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ── Shortcuts ────────────────────────────────────────── */
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px 48px;
+}
+
+.shortcut-group h3 {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--tc);
+  margin-bottom: 12px;
+}
+
+.shortcut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.shortcut-desc {
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+kbd {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: 0.82em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ── Config hint ──────────────────────────────────────── */
+.config-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 16px 20px;
+}
+
+.config-box p {
+  font-size: 0.88em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.config-box code {
+  font-family: "DejaVu Sans Mono", "Fira Code", monospace;
+  font-size: 0.85em;
+  color: var(--accent);
+  background: var(--base);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.config-box .path {
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+/* ── Footer ───────────────────────────────────────────── */
+footer {
+  text-align: center;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- Spider web + spider, SliTaz orange -->
+    <svg class="spider-web" width="80" height="80" viewBox="0 0 80 80"
+         xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#d45500" stroke-width="1" fill="none" opacity="0.5">
+        <circle cx="40" cy="40" r="36"/>
+        <circle cx="40" cy="40" r="26"/>
+        <circle cx="40" cy="40" r="16"/>
+        <circle cx="40" cy="40" r="7"/>
+        <line x1="40" y1="4"  x2="40" y2="76"/>
+        <line x1="4"  y1="40" x2="76" y2="40"/>
+        <line x1="15" y1="15" x2="65" y2="65"/>
+        <line x1="65" y1="15" x2="15" y2="65"/>
+      </g>
+      <ellipse cx="40" cy="40" rx="7" ry="9" fill="#d45500"/>
+      <ellipse cx="40" cy="32" rx="5.5" ry="5" fill="#d45500"/>
+      <circle cx="38.2" cy="31" r="1.3" fill="white"/>
+      <circle cx="41.8" cy="31" r="1.3" fill="white"/>
+      <g stroke="#d45500" stroke-width="1.4" stroke-linecap="round">
+        <line x1="33" y1="36" x2="20" y2="29"/>
+        <line x1="33" y1="39" x2="19" y2="39"/>
+        <line x1="33" y1="42" x2="20" y2="49"/>
+        <line x1="47" y1="36" x2="60" y2="29"/>
+        <line x1="47" y1="39" x2="61" y2="39"/>
+        <line x1="47" y1="42" x2="60" y2="49"/>
+      </g>
+    </svg>
+  </div>
+  <h1>Toile</h1>
+  <p class="tagline">SliTaz GNU/Linux için hafif web tarayıcısı</p>
+  <span class="version">v@VERSION@</span>
+</header>
+
+<main>
+
+  <!-- engine-notice -->
+
+  <!-- Features -->
+  <section>
+    <h2>Features</h2>
+    <div class="features">
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="22" height="18" viewBox="0 0 22 18" fill="none"
+               xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle">
+            <rect x="1" y="6" width="20" height="11" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+            <rect x="1" y="1" width="7" height="6" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+            <rect x="9.5" y="1" width="6" height="6" rx="1.5"
+                  stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <h3>Sekmeler</h3>
+        <p>Yeni sekmel açmak için klavye kısayolları, kapatma düğmesi ve + ile tam sekme yönetimi.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">★</span>
+        <h3>Yer İmleri</h3>
+        <p>Sayfaları Ctrl+D ile kaydedin. Kaydedilen yer imlerine kenar çubuğundan (Ctrl+B) göz atın.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◷</span>
+        <h3>Geçmiş</h3>
+        <p>Adres çubuğunda ve Ctrl+H kenar çubuğunda otomatik tamamlama özelliğine sahip tam tarama geçmişi.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">↓</span>
+        <h3>İndirmeler</h3>
+        <p>Dosyalar otomatik olarak ~/Downloads konumuna kaydedilir. Süreci Ctrl+J paneliyle izleyin.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">⌕</span>
+        <h3>Sayfada bul</h3>
+        <p>Ctrl+F arama çubuğunu açar. Sonuçlarda Ctrl+G / Ctrl+Shift+G tuşlarıyla gezinin.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◑</span>
+        <h3>Temayı takip eder</h3>
+        <p>Renkler GTK temasından gelir: koyu veya açık, Toile uyum sağlar.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">◌</span>
+        <h3>Özel Mod</h3>
+        <p>Ctrl+Shift+N özel bir pencere açar - geçmiş yok, kalıcı çerez yok, önbellek yok.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">⚙</span>
+        <h3>Ayarlar</h3>
+        <p>Ana sayfayı, arama motorunu ve çerez politikasını <a href="toile://admin" style="color:var(--accent)">toile://admin</a> bölümünden yapılandırın.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Keyboard shortcuts -->
+  <section>
+    <h2>Keyboard Shortcuts</h2>
+    <div class="shortcuts-grid">
+
+      <div class="shortcut-group">
+        <h3>Navigation</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Go back</span>
+          <kbd>Ctrl+←</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Go forward</span>
+          <kbd>Ctrl+→</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Reload page</span>
+          <kbd>Ctrl+R</kbd> &nbsp; <kbd>F5</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Focus URL bar</span>
+          <kbd>Ctrl+L</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Tabs</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">New tab</span>
+          <kbd>Ctrl+T</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Close tab</span>
+          <kbd>Ctrl+W</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Next tab</span>
+          <kbd>Ctrl+Tab</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Previous tab</span>
+          <kbd>Ctrl+Shift+Tab</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Bookmarks &amp; History</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Bookmark page</span>
+          <kbd>Ctrl+D</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Bookmarks sidebar</span>
+          <kbd>Ctrl+B</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">History sidebar</span>
+          <kbd>Ctrl+H</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Find &amp; Zoom</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Find in page</span>
+          <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Next / previous match</span>
+          <kbd>Ctrl+G</kbd> &nbsp; <kbd>Ctrl+Shift+G</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Zoom in / out</span>
+          <kbd>Ctrl++</kbd> &nbsp; <kbd>Ctrl+-</kbd> &nbsp; <kbd>Ctrl+wheel</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Reset zoom</span>
+          <kbd>Ctrl+0</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>View</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Toggle fullscreen</span>
+          <kbd>F11</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Toggle downloads</span>
+          <kbd>Ctrl+J</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">New private window</span>
+          <kbd>Ctrl+Shift+N</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Screenshot</span>
+          <kbd>Ctrl+Shift+S</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Close find bar</span>
+          <kbd>Escape</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Quit</span>
+          <kbd>Ctrl+Q</kbd>
+        </div>
+      </div>
+
+      <div class="shortcut-group">
+        <h3>Links</h3>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Open link in new tab</span>
+          <span class="shortcut-desc" style="font-size:0.82em">Right-click → Open in New Tab</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">target=_blank links</span>
+          <span class="shortcut-desc" style="font-size:0.82em">Open in new tab</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Internal pages -->
+  <section>
+    <h2>Internal Pages</h2>
+    <div class="features" style="grid-template-columns: repeat(3, 1fr)">
+      <a href="toile://about" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">ℹ</span>
+        <h3>About</h3>
+        <p>Version, build info and license.</p>
+      </a>
+      <a href="toile://admin" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">⚙</span>
+        <h3>Settings</h3>
+        <p>Home page, search engine, cookie policy.</p>
+      </a>
+      <a href="toile://bookmarks" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">★</span>
+        <h3>Bookmarks</h3>
+        <p>Full list of saved bookmarks.</p>
+      </a>
+      <a href="toile://history" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">◷</span>
+        <h3>History</h3>
+        <p>Recent browsing history (last 200).</p>
+      </a>
+      <!-- webkit -->
+      <a href="toile://blocklist" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon">⊘</span>
+        <h3>Blocklist</h3>
+        <p>Domain adblock - add and remove entries.</p>
+      </a>
+      <!-- /webkit -->
+      <a href="toile://downloads" class="feature" style="text-decoration:none;color:inherit">
+        <span class="feature-icon" style="font-size:1.1em">↓</span>
+        <h3>Downloads</h3>
+        <p>Active downloads and progress.</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Configuration -->
+  <section>
+    <h2>Yapılandırma</h2>
+    <div class="config-box">
+      <p>Canlı ayarlar kullanıcı arayüzü için <a href="toile://admin" style="color:var(--accent)">toile://admin</a>
+          kısmını kullanın veya doğrudan düzenleyin:</p>
+      <pre style="margin:12px 0;font-family:monospace;font-size:0.85em;color:var(--muted);line-height:1.8">
+<code style="color:var(--accent)">home_url</code>      <span>=</span> <span style="color:var(--text)">toile://home</span>               <span># başlangıç sayfası</span>
+<code style="color:var(--accent)">search_url</code>    <span>=</span> <span style="color:var(--text)">https://duckduckgo.com/?q=</span> <span># arama motoru</span>
+<code style="color:var(--accent)">cookie_policy</code> <span>=</span> <span style="color:var(--text)">same-origin</span>               <span># all | same-origin | none</span>
+<code style="color:var(--accent)">win_width</code>     <span>=</span> <span style="color:var(--text)">1024</span>
+<code style="color:var(--accent)">win_height</code>    <span>=</span> <span style="color:var(--text)">768</span>
+      </pre>
+      <p class="path">Yapılandırma: <code>~/.config/toile/toilerc</code> &nbsp;·&nbsp;
+         Yer imleri: <code>~/.config/toile/bookmarks</code><!-- webkit --> &nbsp;·&nbsp;
+         Engel listesi: <code>~/.config/toile/blocklist</code><!-- /webkit --></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>
+    <a href="https://www.slitaz.org">SliTaz GNU/Linux</a> ·
+    Toile, SliTaz 6.0 sonrasında TazWeb yerini alır ·
+    <a href="https://hg.slitaz.org/toile">hg.slitaz.org/toile</a>
+  </p>
+</footer>
+
+</body>
+</html>
