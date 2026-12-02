@@ -1,0 +1,222 @@
+# Turkish translations for toile package
+# toile paketi için Türkçe çeviriler.
+# Copyright (C) 2026 THE toile'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the toile package.
+# Mehmet Akif <madanadam@gmail.com>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: toile\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 16:03+0300\n"
+"PO-Revision-Date: 2026-12-02 16:14+0300\n"
+"Last-Translator: Mehmet Akif <madanadam@gmail.com>\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.10\n"
+
+#: src/toile.c:21
+#, c-format
+msgid "Toile %s - lightweight web browser for SliTaz GNU/Linux\n"
+msgstr "Toile %s - SliTaz GNU/Linux için hafif web tarayıcısı\n"
+
+#: src/toile.c:22
+msgid "Usage: toile [option] [URL]"
+msgstr "Kullanım: toile [seçenek] [URL]"
+
+#: src/toile.c:23
+msgid "Commands:"
+msgstr "Komutlar:"
+
+#: src/toile.c:24
+msgid "open a window on the home page"
+msgstr "ana sayfada bir pencere aç"
+
+#: src/toile.c:25
+msgid "open URL in the first tab"
+msgstr "Adresi ilk sekmede aç"
+
+#: src/toile.c:26
+msgid "Options:"
+msgstr "Seçenekler:"
+
+#: src/toile.c:27
+msgid "show this help and exit"
+msgstr "bu yardımı göster ve çık"
+
+#: src/toile.c:28
+msgid "show the version and exit"
+msgstr "sürümü göster ve çık"
+
+#: src/toile.c:29
+msgid "Examples:"
+msgstr "Örnekler:"
+
+#: src/toile.c:32
+msgid "About:"
+msgstr "Hakkında:"
+
+#: src/toile.c:33
+msgid "Keyboard shortcuts:"
+msgstr "Klavye kısayolları:"
+
+#: src/toile.c:34
+msgid "Source:"
+msgstr "Kaynak:"
+
+#: src/toile.c:54
+#, c-format
+msgid ""
+"toile: unknown option: %s\n"
+"Try 'toile --help' for more information.\n"
+msgstr ""
+"toile: bilinmeyen seçenek: %s\n"
+"Daha fazla bilgi için 'toile --help' komutunu deneyin.\n"
+
+#: src/window.c:194
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: src/window.c:196
+msgid "About"
+msgstr "Hakkında"
+
+#: src/window.c:200
+msgid "Quit"
+msgstr "Çık"
+
+#: src/window.c:272
+msgid "Bookmarks"
+msgstr "Yer imleri"
+
+#: src/window.c:380
+msgid "History"
+msgstr "Geçmiş"
+
+#: src/window.c:518
+msgid "Downloads"
+msgstr "İndirilenler"
+
+#: src/window.c:568
+msgid "Back (Ctrl+Left)"
+msgstr "Geri (Ctrl+Sol)"
+
+#: src/window.c:569
+msgid "Forward (Ctrl+Right)"
+msgstr "İleri (Ctrl+Sağ)"
+
+#: src/window.c:570
+msgid "Reload (F5)"
+msgstr "Yeniden yükle (F5)"
+
+#: src/window.c:571
+msgid "Address bar (Ctrl+L)"
+msgstr "Adres çubuğu (Ctrl+L)"
+
+#: src/window.c:572
+msgid "Bookmarks (Ctrl+B)"
+msgstr "Yer İmleri (Ctrl+B)"
+
+#: src/window.c:573
+msgid "Private window (Ctrl+Shift+N)"
+msgstr "Özel pencere (Ctrl+Shift+N)"
+
+#: src/window.c:574
+msgid "Menu"
+msgstr "Menü"
+
+#: src/window.c:576
+msgid "Search or URL…"
+msgstr "Arama veya URL…"
+
+#: src/window.c:732
+msgid "New tab (Ctrl+T)"
+msgstr "Yeni sekme (Ctrl+T)"
+
+#: src/window.c:790
+#, c-format
+msgid "Private - %s"
+msgstr "Özel - %s"
+
+#: src/window.c:815
+#, c-format
+msgid "Screenshot saved: %s"
+msgstr "Ekran görüntüsü kaydedildi: %s"
+
+#: src/window.c:816
+#, c-format
+msgid "Screenshot failed: %s"
+msgstr "Ekran görüntüsü başarısız: %s"
+
+#: src/tabs.c:60
+msgid "New Tab"
+msgstr "Yeni Sekme"
+
+#: src/tabs.c:163
+msgid "Find…"
+msgstr "Bul…"
+
+#: src/tabs.c:594 src/tabs.c:760
+msgid "Open in New Window"
+msgstr "Yeni Pencerede Aç"
+
+#: src/tabs.c:595 src/tabs.c:757
+msgid "Open in New Tab"
+msgstr "Yeni Sekmede Aç"
+
+#: src/tabs.c:607 src/tabs.c:774
+msgid "Bookmark This Page"
+msgstr "Yer İşaretlerine Ekle"
+
+#: src/tabs.c:612 src/tabs.c:780
+msgid "Save Screenshot"
+msgstr "Ekran Görüntüsünü Kaydet"
+
+#: src/downloads.c:132
+msgid "Done"
+msgstr "Tamam"
+
+#: src/downloads.c:144 src/downloads.c:150
+msgid "Failed"
+msgstr "Hatalı"
+
+#: src/downloads.c:256
+msgid "Downloading…"
+msgstr "İndiriliyor…"
+
+#: src/webview.c:319
+#, c-format
+msgid "%u match"
+msgstr "%u eşleşme"
+
+#: src/webview.c:329 src/webview-soie.c:168
+msgid "No matches"
+msgstr "Eşleşme yok"
+
+#: src/webview-soie.c:164
+#, c-format
+msgid "%d of %d"
+msgstr "%d / %d"
+
+#: src/scheme.c:127
+msgid ""
+"This build of Toile runs on Soie, a young and lightweight web engine made "
+"for SliTaz. Not every site works yet: some pages may look wrong or lack "
+"features. We know about it, and each Soie release closes the gap. Learn more "
+"at <a href='https://soie.slitaz.org' style='color:var(--accent)'>soie.slitaz."
+"org</a>."
+msgstr ""
+"Toile'ın bu yapımı, SliTaz için tasarlanmış genç ve hafif bir web motoru "
+"olan Soie üzerinde çalışıyor. Henüz her site düzgün çalışmıyor: bazı "
+"sayfalar yanlış görünebilir veya özellikleri eksik olabilir. Bunu biliyoruz "
+"ve her Soie sürümü bu açığı kapatıyor. Daha fazla bilgiyi <a href='https://"
+"soie.slitaz.org' style='color:var(--accent)'>soie.slitaz.org</a> adresinde "
+"bulabilirsiniz."
+
+#: src/scheme.c:181
+msgid "Soie engine"
+msgstr "Soie motoru"

@@ -1,7 +1,9 @@
 [Desktop Entry]
 Name=Toile
 GenericName=Web Browser
+GenericName[tr]=İnternet Tarayıcı
 Comment=Lightweight web browser for SliTaz
+Comment[tr]=SliTaz için hafif internet tarayıcısı
 Exec=toile %u
 Icon=toile
 Terminal=false
