@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Manuel de Toile</title>
+	<link rel="stylesheet" type="text/css" href="../slitaz-doc.css" />
+	<script type="text/javascript" src="../slitaz-doc.js"></script>
+</head>
+<body>
+
+<header>
+	<h1>Manuel de Toile</h1>
+</header>
+
+<!-- Début du contenu -->
+<div id="content">
+
+<h2>Navigateur web léger pour SliTaz</h2>
+
+<p>
+	Toile est le navigateur web léger de SliTaz : un petit programme GTK 3
+	avec onglets, marque-pages, historique avec complétion dans la barre
+	d'adresse, téléchargements, recherche dans la page, zoom, captures d'écran
+	et fenêtres privées. Ses réglages tiennent dans quelques fichiers texte
+	et dans des pages internes <code>toile://</code>. « Toile » désigne en
+	français à la fois le web et la toile du peintre ; le logo est
+	l'araignée de SliTaz.
+</p>
+<p>
+	Dans SliTaz 5.1, Toile tourne sur <strong>Soie</strong>, un moteur web
+	jeune et léger conçu pour SliTaz. Il est livré dans les images ISO core
+	(les saveurs core, core-x86_64 et core-retro) en i486 et x86_64. Soie
+	n'affiche pas encore tous les sites : certaines pages peuvent s'afficher
+	mal ou manquer de fonctionnalités ; chaque version de Soie réduit l'écart.
+	Toile peut aussi être compilé sur WebKitGTK 4.1 pour d'autres systèmes,
+	voir <a href="#webkit">Version WebKitGTK</a>.
+</p>
+<p>
+	Toile prend ses couleurs dans le thème GTK, sombre ou clair. Les pages
+	<code>toile://</code> sont claires par défaut et passent en sombre quand
+	le thème GTK préfère une variante sombre.
+</p>
+
+<ul class="toc">
+	<li><a href="#install">Paquet et fichiers</a></li>
+	<li><a href="#start">Lancer Toile</a></li>
+	<li><a href="#window">La fenêtre</a></li>
+	<li><a href="#urlbar">Barre d'adresse et recherche</a></li>
+	<li><a href="#keys">Raccourcis clavier</a></li>
+	<li><a href="#menu">Menu contextuel</a></li>
+	<li><a href="#bookmarks">Marque-pages et historique</a></li>
+	<li><a href="#downloads">Téléchargements et captures d'écran</a></li>
+	<li><a href="#private">Fenêtres privées</a></li>
+	<li><a href="#pages">Pages internes</a></li>
+	<li><a href="#config">Configuration : toilerc</a></li>
+	<li><a href="#files">Fichiers</a></li>
+	<li><a href="#webkit">Version WebKitGTK</a></li>
+	<li><a href="#about">À propos</a></li>
+</ul>
+
+<!-- Installation -->
+<h3 id="install">Paquet et fichiers</h3>
+<p>
+	Toile est déjà installé sur les images ISO core. Sur une autre saveur,
+	installez le paquet <code>toile</code> ; il tire <code>gtk+3</code> et
+	<code>soie-gtk</code> :
+</p>
+<pre>
+# spk-add toile
+</pre>
+<table class="opts">
+	<tr><th>Fichier</th><th>Rôle</th></tr>
+	<tr><td><code>/usr/bin/toile</code></td><td>Le navigateur</td></tr>
+	<tr><td><code>/usr/share/toile/style.css</code></td><td>Mise en page de
+		la fenêtre (tailles, polices, couleur d'accent)</td></tr>
+	<tr><td><code>/usr/share/toile/homepage.html</code></td><td>La page
+		d'accueil, <code>toile://home</code>, plus ses copies traduites
+		<code>homepage.&lt;lang&gt;.html</code></td></tr>
+	<tr><td><code>/usr/share/applications/toile.desktop</code></td><td>Entrée
+		de menu ; déclare Toile comme navigateur web pour http, https et les
+		fichiers HTML</td></tr>
+	<tr><td><code>/usr/share/icons/hicolor/scalable/apps/toile.svg</code></td>
+		<td>Icône</td></tr>
+	<tr><td><code>/usr/share/locale/*/LC_MESSAGES/toile.mo</code></td>
+		<td>Traductions des messages</td></tr>
+</table>
+
+<!-- Lancement -->
+<h3 id="start">Lancer Toile</h3>
+<pre>
+toile [option] [URL]
+</pre>
+<table class="opts">
+	<tr><td><code>toile</code></td><td>Ouvre une fenêtre sur la page
+		d'accueil.</td></tr>
+	<tr><td><code>toile URL</code></td><td>Ouvre URL dans le premier
+		onglet.</td></tr>
+	<tr><td><code>-h, --help</code></td><td>Affiche l'aide et quitte.</td></tr>
+	<tr><td><code>-V, --version</code></td><td>Affiche la version et
+		quitte.</td></tr>
+</table>
+<p>
+	Les options fonctionnent sans affichage graphique. Tout autre argument
+	commençant par <code>-</code> est refusé avec une erreur. L'URL est lue
+	comme une ligne tapée dans la barre d'adresse (voir
+	<a href="#urlbar">plus bas</a>) : un chemin commençant par
+	<code>/</code> ouvre un fichier local, un simple nom d'hôte reçoit
+	<code>https://</code>, et des mots sont envoyés au moteur de recherche.
+</p>
+<pre>
+$ toile slitaz.org
+$ toile toile://about
+$ toile /usr/share/doc/index.html
+</pre>
+<p>
+	Chaque nouvelle fenêtre relit les réglages. Fermer la dernière fenêtre
+	termine le programme.
+</p>
+
+<!-- Fenêtre -->
+<h3 id="window">La fenêtre</h3>
+<p>
+	La barre de titre contient tout, centré en un seul groupe :
+</p>
+<table class="opts">
+	<tr><th>Bouton</th><th>Action</th></tr>
+	<tr><td>← Précédent, → Suivant</td><td>Historique des pages de l'onglet
+		courant (Ctrl+Gauche, Ctrl+Droite)</td></tr>
+	<tr><td>↻ Recharger</td><td>Recharge la page (F5)</td></tr>
+	<tr><td>Barre d'adresse</td><td>URL ou recherche (Ctrl+L)</td></tr>
+	<tr><td>★ Marque-pages</td><td>Popover des marque-pages (Ctrl+B)</td></tr>
+	<tr><td>◌ Fenêtre privée</td><td>Ouvre une fenêtre privée
+		(Ctrl+Shift+N)</td></tr>
+	<tr><td>☰ Menu</td><td>Réglages (<code>toile://admin</code>), À propos
+		(<code>toile://about</code>), Quitter (Ctrl+Q)</td></tr>
+</table>
+<p>
+	Les boutons utilisent les icônes symboliques du thème d'icônes, ou un
+	glyphe Unicode quand le thème n'en a pas. Les boutons réduire,
+	agrandir et fermer sont toujours à droite.
+</p>
+<p>
+	En dessous, la barre d'onglets : chaque onglet affiche le titre de la
+	page et un bouton de fermeture × (visible sur l'onglet actif et au
+	survol) ; on peut faire glisser les onglets pour les réordonner ; le
+	bouton + à la fin ouvre un nouvel onglet sur la page d'accueil. Fermer le
+	dernier onglet ferme la fenêtre. Le panneau des téléchargements apparaît
+	en bas quand un téléchargement démarre, et la barre de recherche en bas
+	de l'onglet quand vous cherchez dans la page.
+</p>
+
+<!-- Barre d'adresse -->
+<h3 id="urlbar">Barre d'adresse et recherche</h3>
+<p>
+	La barre d'adresse affiche l'adresse de la page sans
+	<code>https://</code>, <code>http://</code> ni <code>file://</code> ;
+	quand vous cliquez dedans, elle affiche l'adresse complète pour la
+	copier ou la modifier. Elle est vide sur la page d'accueil. Ce que vous
+	tapez est lu dans cet ordre :
+</p>
+<ol>
+	<li>un chemin commençant par <code>/</code> : ouvert en
+		<code>file://</code> ;</li>
+	<li>une ligne commençant par <code>http://</code>, <code>https://</code>,
+		<code>file://</code>, <code>toile://</code> ou <code>about:</code> :
+		ouverte telle quelle ;</li>
+	<li>une ligne sans espace qui contient <code>://</code>, commence par
+		<code>localhost</code> ou contient un point (comme
+		<code>slitaz.org</code>) : ouverte avec <code>https://</code>
+		devant ;</li>
+	<li>tout le reste : une recherche. Le texte est encodé pour l'URL et
+		ajouté à la fin de l'URL de recherche, par défaut
+		<code>https://html.duckduckgo.com/html/?q=</code> (la version HTML
+		de DuckDuckGo, que Soie sait afficher).</li>
+</ol>
+<p>
+	Dès le deuxième caractère tapé, une liste propose jusqu'à 8 pages de
+	l'historique dont l'adresse ou le titre contient le texte.
+</p>
+
+<!-- Raccourcis -->
+<h3 id="keys">Raccourcis clavier</h3>
+<p>
+	La liste complète figure aussi sur la page d'accueil,
+	<code>toile://home</code>.
+</p>
+<table class="opts">
+	<tr><th>Touches</th><th>Action</th></tr>
+	<tr><td>Ctrl+T</td><td>Nouvel onglet sur la page d'accueil</td></tr>
+	<tr><td>Ctrl+W</td><td>Ferme l'onglet (le dernier ferme la fenêtre)</td></tr>
+	<tr><td>Ctrl+Tab / Ctrl+Shift+Tab</td><td>Onglet suivant / précédent</td></tr>
+	<tr><td>Ctrl+L</td><td>Place le curseur dans la barre d'adresse, texte
+		sélectionné</td></tr>
+	<tr><td>Ctrl+R, F5</td><td>Recharger</td></tr>
+	<tr><td>Ctrl+Left / Ctrl+Right</td><td>Précédent / suivant ; dans un
+		champ de texte, ils déplacent plutôt le curseur par mot</td></tr>
+	<tr><td>Ctrl+D</td><td>Ajoute la page aux marque-pages (pas dans une
+		fenêtre privée)</td></tr>
+	<tr><td>Ctrl+B</td><td>Popover des marque-pages</td></tr>
+	<tr><td>Ctrl+H</td><td>Popover de l'historique</td></tr>
+	<tr><td>Ctrl+J</td><td>Affiche ou masque le panneau des
+		téléchargements</td></tr>
+	<tr><td>Ctrl+F</td><td>Affiche ou masque la barre de recherche</td></tr>
+	<tr><td>Ctrl+G / Ctrl+Shift+G</td><td>Occurrence suivante /
+		précédente</td></tr>
+	<tr><td>Escape</td><td>Ferme la barre de recherche</td></tr>
+	<tr><td>Ctrl+= ou Ctrl++ / Ctrl+-</td><td>Zoom avant / arrière par pas
+		de 10 %, de 50 % à 300 %</td></tr>
+	<tr><td>Ctrl+molette</td><td>Zoom avant / arrière</td></tr>
+	<tr><td>Ctrl+0</td><td>Revient au zoom 100 %</td></tr>
+	<tr><td>Ctrl+Shift+S</td><td>Capture d'écran de la partie visible de la
+		page</td></tr>
+	<tr><td>Ctrl+Shift+N</td><td>Nouvelle fenêtre privée</td></tr>
+	<tr><td>F11</td><td>Active ou désactive le plein écran</td></tr>
+	<tr><td>Ctrl+Q</td><td>Quitter : ferme toutes les fenêtres de Toile</td></tr>
+</table>
+<p>
+	La barre de recherche cherche pendant la frappe, ignore la casse et
+	reprend au début une fois arrivée à la fin ; elle affiche « N of M » ou
+	« No matches ». Ses boutons ↑ et ↓ vont à l'occurrence précédente et
+	suivante.
+</p>
+
+<!-- Menu contextuel -->
+<h3 id="menu">Menu contextuel</h3>
+<p>
+	Un clic droit affiche le menu de Soie (Back, Forward, Reload, Copy Link
+	Address, Copy Image Address, Paste) complété par les entrées de Toile :
+</p>
+<ul>
+	<li>sur un lien, <strong>Open in New Tab</strong> et <strong>Open in New
+		Window</strong> en haut (depuis une fenêtre privée, la nouvelle
+		fenêtre est privée elle aussi) ;</li>
+	<li><strong>Bookmark This Page</strong> et <strong>Save
+		Screenshot</strong> à la fin.</li>
+</ul>
+<p>
+	Les liens avec <code>target=_blank</code>, un clic du milieu ou un
+	Ctrl+clic sur un lien ouvrent aussi un nouvel onglet.
+</p>
+
+<!-- Marque-pages et historique -->
+<h3 id="bookmarks">Marque-pages et historique</h3>
+<p>
+	Ctrl+D, ou Bookmark This Page dans le menu contextuel, ajoute la page
+	courante avec son titre ; une page déjà présente n'est pas ajoutée deux
+	fois. Le bouton ★ ou Ctrl+B ouvre le popover des marque-pages : cliquez
+	sur une ligne pour l'ouvrir dans l'onglet courant, sur son × pour la
+	supprimer. <code>toile://bookmarks</code> les liste tous.
+</p>
+<p>
+	Chaque page chargée dans une fenêtre normale va dans l'historique, sauf
+	les pages <code>about:</code> et <code>toile://</code>. L'historique
+	garde les 1000 dernières pages. Ctrl+H affiche les 50 dernières dans un
+	popover ; <code>toile://history</code> affiche les 200 dernières et
+	propose un lien <strong>Clean History</strong> qui le vide.
+</p>
+
+<!-- Téléchargements -->
+<h3 id="downloads">Téléchargements et captures d'écran</h3>
+<p>
+	Les téléchargements démarrent sans poser de question et sont enregistrés
+	dans <code>~/Downloads</code> (ou le répertoire de téléchargement XDG,
+	<code>$XDG_DOWNLOAD_DIR</code>), sous un nom de fichier libre et sûr
+	choisi par Soie. Le panneau des téléchargements s'ouvre en bas de la
+	fenêtre : une ligne par fichier avec son nom, une barre de progression,
+	la taille reçue et un bouton × pour annuler. Il se masque 3 secondes
+	après la fin d'un téléchargement ; Ctrl+J l'affiche ou le masque.
+	<code>toile://downloads</code> liste les téléchargements en cours.
+</p>
+<p>
+	Une capture d'écran (Ctrl+Shift+S ou Save Screenshot) enregistre la
+	partie visible de la page sous <code>toile-YYYYMMDD-HHMMSS.png</code>
+	dans le répertoire d'images XDG, à défaut dans le répertoire de
+	téléchargement, à défaut dans votre répertoire personnel. Une deuxième
+	capture dans la même seconde reçoit <code>-2</code>, <code>-3</code>…
+	Un petit popover sous la barre d'adresse indique où le fichier a été
+	enregistré.
+</p>
+
+<!-- Fenêtres privées -->
+<h3 id="private">Fenêtres privées</h3>
+<p>
+	Ctrl+Shift+N ou le bouton ◌ ouvre une fenêtre privée, intitulée
+	« Private - Toile », avec sa barre et sa barre d'onglets teintées
+	d'orange. Dans une fenêtre privée :
+</p>
+<ul>
+	<li>les pages ne sont pas écrites dans l'historique ;</li>
+	<li>Ctrl+D et Bookmark This Page ne font rien ;</li>
+	<li>les cookies sont gardés en mémoire seulement, partagés par les
+		fenêtres privées, et perdus quand Toile quitte.</li>
+</ul>
+
+<!-- Pages internes -->
+<h3 id="pages">Pages internes</h3>
+<p>
+	Les pages <code>toile://</code> sont intégrées au navigateur. Les pages
+	des autres sites ne peuvent ni les charger ni pointer vers elles ;
+	tapez-les dans la barre d'adresse ou suivez les liens d'autres pages
+	<code>toile://</code>.
+</p>
+<table class="opts">
+	<tr><th>Page</th><th>Contenu</th></tr>
+	<tr><td><code>toile://home</code></td><td>Page d'accueil et nouveaux
+		onglets : fonctionnalités, raccourcis, clés de configuration et une
+		note sur Soie. Elle s'affiche dans votre langue quand une traduction
+		existe (<code>homepage.&lt;lang&gt;.html</code>), sinon en
+		anglais.</td></tr>
+	<tr><td><code>toile://about</code></td><td>Version, moteur, licence,
+		sources, limites de Soie, liste des pages internes</td></tr>
+	<tr><td><code>toile://admin</code></td><td>Réglages, voir
+		ci-dessous</td></tr>
+	<tr><td><code>toile://bookmarks</code></td><td>Tous les
+		marque-pages</td></tr>
+	<tr><td><code>toile://history</code></td><td>Les 200 dernières pages et
+		Clean History</td></tr>
+	<tr><td><code>toile://downloads</code></td><td>Téléchargements en
+		cours</td></tr>
+</table>
+<p>
+	<code>toile://admin</code> (menu ☰, Réglages) permet de régler :
+</p>
+<ul>
+	<li><strong>Home URL</strong> : la page d'accueil des fenêtres et des
+		nouveaux onglets ;</li>
+	<li><strong>Search engine URL</strong> : le texte recherché est ajouté
+		à sa fin ;</li>
+	<li><strong>Cookie policy</strong> : Accept all, Same-origin only (par
+		défaut : pas de cookies tiers) ou Refuse all ;</li>
+	<li><strong>Clear all cookies</strong> : ceux des fenêtres normales, ou
+		ceux des fenêtres privées quand on l'utilise depuis une fenêtre
+		privée.</li>
+</ul>
+<p>
+	Les deux URL doivent commencer par <code>http://</code>,
+	<code>https://</code>, <code>toile://</code> ou <code>about:</code>,
+	sinon elles sont ignorées. <strong>Save settings</strong> les applique
+	aussitôt et écrit <code>toilerc</code>.
+</p>
+
+<!-- Configuration -->
+<h3 id="config">Configuration : toilerc</h3>
+<p>
+	Toile lit <code>~/.config/toile/toilerc</code> à l'ouverture d'une
+	fenêtre. Le fichier est facultatif : une ligne <code>key = value</code>
+	par réglage, les lignes commençant par <code>#</code> sont ignorées, une
+	clé inconnue provoque un avertissement dans le terminal.
+</p>
+<table class="opts">
+	<tr><th>Clé</th><th>Défaut</th><th>Signification</th></tr>
+	<tr><td><code>home_url</code></td><td><code>toile://home</code></td>
+		<td>Page d'accueil</td></tr>
+	<tr><td><code>search_url</code></td>
+		<td><code>https://html.duckduckgo.com/html/?q=</code></td>
+		<td>Moteur de recherche ; la requête est ajoutée à la fin</td></tr>
+	<tr><td><code>cookie_policy</code></td><td><code>same-origin</code></td>
+		<td><code>all</code>, <code>same-origin</code> ou
+		<code>none</code></td></tr>
+	<tr><td><code>win_width</code>, <code>win_height</code></td>
+		<td>1024, 768</td><td>Taille de la fenêtre</td></tr>
+	<tr><td><code>win_maximized</code></td><td>0</td><td>1 ouvre la fenêtre
+		agrandie</td></tr>
+	<tr><td><code>hw_accel</code></td><td><code>on-demand</code></td>
+		<td>Version WebKitGTK uniquement : <code>on-demand</code>,
+		<code>never</code> ou <code>always</code>. Sans effet avec Soie,
+		qui dessine en logiciel.</td></tr>
+</table>
+<pre>
+# ~/.config/toile/toilerc
+home_url = https://www.slitaz.org/en/
+win_width = 1280
+win_height = 800
+</pre>
+<p>
+	Toile écrit lui-même ce fichier à la fermeture d'une fenêtre (pour
+	retenir sa taille et son état agrandi ; c'est la taille normale qui est
+	gardée, pas la taille agrandie ou plein écran) et quand les réglages
+	sont enregistrés dans <code>toile://admin</code>. Il réécrit alors tout
+	le fichier : <code>win_width</code> et <code>win_height</code> toujours,
+	les autres clés seulement quand elles diffèrent des valeurs par défaut.
+	Vos commentaires ne sont pas conservés. Une ancienne clé
+	<code>theme</code> est ignorée, et un ancien
+	<code>home_url = https://www.slitaz.org</code> est lu comme
+	<code>toile://home</code>.
+</p>
+
+<!-- Fichiers -->
+<h3 id="files">Fichiers</h3>
+<p>
+	Toile crée <code>~/.config/toile</code> lisible par vous seul, et ses
+	fichiers avec le mode 600.
+</p>
+<table class="opts">
+	<tr><th>Fichier</th><th>Contenu</th></tr>
+	<tr><td><code>~/.config/toile/toilerc</code></td><td>Réglages, voir
+		plus haut</td></tr>
+	<tr><td><code>~/.config/toile/bookmarks</code></td><td>Un marque-page
+		par ligne : <code>URL&lt;tab&gt;Title</code></td></tr>
+	<tr><td><code>~/.config/toile/history</code></td><td>Une page par
+		ligne : <code>TIMESTAMP&lt;tab&gt;URL&lt;tab&gt;Title</code>, de la
+		plus ancienne à la plus récente ; ramené à 1000 lignes au
+		démarrage</td></tr>
+	<tr><td><code>~/Downloads/</code></td><td>Fichiers téléchargés</td></tr>
+</table>
+<p>
+	Les fichiers des marque-pages et de l'historique sont en texte brut :
+	vous pouvez les modifier quand Toile est fermé, ou les supprimer pour
+	repartir de zéro.
+</p>
+
+<!-- WebKit -->
+<h3 id="webkit">Version WebKitGTK</h3>
+<p>
+	Sur d'autres systèmes, Toile peut être compilé sur WebKitGTK 4.1 au lieu
+	de Soie (c'est le choix par défaut de ses sources).
+	<code>toile://about</code> indique le moteur utilisé par une version.
+	L'utilisation est la même, avec ces différences :
+</p>
+<ul>
+	<li>L'URL de recherche par défaut est
+		<code>https://duckduckgo.com/?q=</code>.</li>
+	<li>Les téléchargements vont dans le répertoire de téléchargement XDG
+		(sinon votre répertoire personnel) ; un nom déjà pris reçoit
+		<code>(1)</code>, <code>(2)</code>… avant son extension. Les
+		fichiers que le moteur ne sait pas afficher sont téléchargés.</li>
+	<li>La clé <code>hw_accel</code> est prise en compte ;
+		<code>never</code> évite les blocages sur les machines sans
+		GPU.</li>
+	<li>Les cookies sont gardés dans
+		<code>~/.local/share/toile/cookies.sqlite</code> et le cache web
+		dans <code>~/.cache/toile</code>. Les fenêtres privées n'utilisent
+		pas de cache disque.</li>
+	<li>Une liste de domaines bloqués s'ajoute :
+		<code>~/.config/toile/blocklist</code>, un domaine par ligne,
+		commentaires avec <code>#</code>, 5000 entrées au plus. Un domaine
+		bloque aussi ses sous-domaines. Au premier lancement, elle est
+		remplie avec une courte liste de domaines de publicité et de mesure
+		d'audience (google-analytics.com, doubleclick.net…). La page
+		<code>toile://blocklist</code> ajoute et retire des domaines ; les
+		modifications s'appliquent aussitôt.</li>
+</ul>
+<p>
+	Avec Soie, le blocage de contenu est assuré par Soie lui-même ; Toile
+	n'a pas de page de liste de blocage.
+</p>
+
+<!-- À propos -->
+<h3 id="about">À propos</h3>
+<p>
+	Toile est un logiciel libre sous licence GNU GPL version 3 ou
+	ultérieure. Sources :
+	<a href="https://hg.slitaz.org/toile">hg.slitaz.org/toile</a>. Le moteur
+	Soie : <a href="https://soie.slitaz.org">soie.slitaz.org</a>.
+</p>
+
+<!-- Fin du contenu -->
+</div>
+
+<footer>
+	Copyright &copy; 2026
+	<a href="http://www.slitaz.org/">SliTaz GNU/Linux</a>
+</footer>
+
+</body>
+</html>
