@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Manual do Toile</title>
+	<link rel="stylesheet" type="text/css" href="../slitaz-doc.css" />
+	<script type="text/javascript" src="../slitaz-doc.js"></script>
+</head>
+<body>
+
+<header>
+	<h1>Manual do Toile</h1>
+</header>
+
+<!-- Start content -->
+<div id="content">
+
+<h2>Navegador web leve para o SliTaz</h2>
+
+<p>
+	Toile é o navegador web leve do SliTaz: um pequeno programa GTK 3 com
+	abas, favoritos, histórico com autocompletar na barra de endereços,
+	downloads, busca na página, zoom, capturas de tela e janelas privadas.
+	Suas configurações ficam em alguns arquivos de texto simples e em páginas
+	internas <code>toile://</code>. "Toile" significa teia e tela em francês;
+	o logotipo é a aranha do SliTaz.
+</p>
+<p>
+	No SliTaz 5.1, o Toile roda sobre o <strong>Soie</strong>, um motor web
+	jovem e leve feito para o SliTaz. Ele vem nas imagens ISO core (as
+	variantes core, core-x86_64 e core-retro) em i486 e x86_64. O Soie ainda
+	não renderiza todos os sites: algumas páginas podem aparecer erradas ou
+	ter recursos faltando; cada versão do Soie reduz essa diferença. O Toile
+	também pode ser compilado sobre o WebKitGTK 4.1 para outros sistemas, veja
+	<a href="#webkit">Versão WebKitGTK</a>.
+</p>
+<p>
+	O Toile usa as cores do tema GTK, escuro ou claro. As páginas
+	<code>toile://</code> são claras por padrão e ficam escuras quando o tema
+	GTK prefere uma variante escura.
+</p>
+
+<ul class="toc">
+	<li><a href="#install">Pacote e arquivos</a></li>
+	<li><a href="#start">Iniciando o Toile</a></li>
+	<li><a href="#window">A janela</a></li>
+	<li><a href="#urlbar">Barra de endereços e pesquisa</a></li>
+	<li><a href="#keys">Atalhos de teclado</a></li>
+	<li><a href="#menu">Menu de contexto</a></li>
+	<li><a href="#bookmarks">Favoritos e histórico</a></li>
+	<li><a href="#downloads">Downloads e capturas de tela</a></li>
+	<li><a href="#private">Janelas privadas</a></li>
+	<li><a href="#pages">Páginas internas</a></li>
+	<li><a href="#config">Configuração: toilerc</a></li>
+	<li><a href="#files">Arquivos</a></li>
+	<li><a href="#webkit">Versão WebKitGTK</a></li>
+	<li><a href="#about">Sobre</a></li>
+</ul>
+
+<!-- Install -->
+<h3 id="install">Pacote e arquivos</h3>
+<p>
+	O Toile já vem instalado nas imagens ISO core. Em outra variante,
+	instale o pacote <code>toile</code>; ele traz <code>gtk+3</code> e
+	<code>soie-gtk</code>:
+</p>
+<pre>
+# spk-add toile
+</pre>
+<table class="opts">
+	<tr><th>Arquivo</th><th>Função</th></tr>
+	<tr><td><code>/usr/bin/toile</code></td><td>O navegador</td></tr>
+	<tr><td><code>/usr/share/toile/style.css</code></td><td>Layout da
+		janela (tamanhos, fontes, cor de destaque)</td></tr>
+	<tr><td><code>/usr/share/toile/homepage.html</code></td><td>A página
+		inicial, <code>toile://home</code>, mais cópias traduzidas
+		<code>homepage.&lt;lang&gt;.html</code></td></tr>
+	<tr><td><code>/usr/share/applications/toile.desktop</code></td><td>Entrada
+		de menu; declara o Toile como navegador web para http, https e
+		arquivos HTML</td></tr>
+	<tr><td><code>/usr/share/icons/hicolor/scalable/apps/toile.svg</code></td>
+		<td>Ícone</td></tr>
+	<tr><td><code>/usr/share/locale/*/LC_MESSAGES/toile.mo</code></td>
+		<td>Traduções das mensagens</td></tr>
+</table>
+
+<!-- Start -->
+<h3 id="start">Iniciando o Toile</h3>
+<pre>
+toile [option] [URL]
+</pre>
+<table class="opts">
+	<tr><td><code>toile</code></td><td>Abre uma janela na página inicial.</td></tr>
+	<tr><td><code>toile URL</code></td><td>Abre a URL na primeira aba.</td></tr>
+	<tr><td><code>-h, --help</code></td><td>Mostra a ajuda e sai.</td></tr>
+	<tr><td><code>-V, --version</code></td><td>Mostra a versão e sai.</td></tr>
+</table>
+<p>
+	As opções funcionam sem display. Qualquer outro argumento começando com
+	<code>-</code> é recusado com um erro. A URL é lida como uma linha
+	digitada na barra de endereços (veja <a href="#urlbar">abaixo</a>): um
+	caminho começando com <code>/</code> abre um arquivo local, um nome de
+	host sozinho recebe <code>https://</code> e palavras são enviadas ao
+	mecanismo de busca.
+</p>
+<pre>
+$ toile slitaz.org
+$ toile toile://about
+$ toile /usr/share/doc/index.html
+</pre>
+<p>
+	Cada nova janela lê as configurações de novo. Fechar a última janela
+	encerra o programa.
+</p>
+
+<!-- Window -->
+<h3 id="window">A janela</h3>
+<p>
+	A barra de título contém tudo, centralizado em um só grupo:
+</p>
+<table class="opts">
+	<tr><th>Botão</th><th>Ação</th></tr>
+	<tr><td>← Voltar, → Avançar</td><td>Histórico de páginas da aba atual
+		(Ctrl+Left, Ctrl+Right)</td></tr>
+	<tr><td>↻ Recarregar</td><td>Recarrega a página (F5)</td></tr>
+	<tr><td>Barra de endereços</td><td>URL ou pesquisa (Ctrl+L)</td></tr>
+	<tr><td>★ Favoritos</td><td>Popover de favoritos (Ctrl+B)</td></tr>
+	<tr><td>◌ Janela privada</td><td>Abre uma janela privada
+		(Ctrl+Shift+N)</td></tr>
+	<tr><td>☰ Menu</td><td>Configurações (<code>toile://admin</code>), Sobre
+		(<code>toile://about</code>), Sair (Ctrl+Q)</td></tr>
+</table>
+<p>
+	Os botões usam os ícones simbólicos do tema de ícones, ou um glifo
+	Unicode quando o tema não tem o ícone. Os botões de minimizar, maximizar
+	e fechar ficam sempre à direita.
+</p>
+<p>
+	Logo abaixo, a faixa de abas: cada aba mostra o título da página e um
+	botão × de fechar (visível na aba ativa e ao passar o mouse); as abas
+	podem ser arrastadas para reordená-las; o botão + no final abre uma nova
+	aba na página inicial. Fechar a última aba fecha a janela. O painel de
+	downloads aparece na parte de baixo quando um download começa, e a barra
+	de busca na parte de baixo da aba quando você pesquisa na página.
+</p>
+
+<!-- URL bar -->
+<h3 id="urlbar">Barra de endereços e pesquisa</h3>
+<p>
+	A barra de endereços mostra o endereço da página sem <code>https://</code>,
+	<code>http://</code> ou <code>file://</code>; quando você clica nela, ela
+	mostra o endereço completo para copiar ou editar. Ela fica vazia na
+	página inicial. O que você digita é interpretado nesta ordem:
+</p>
+<ol>
+	<li>um caminho começando com <code>/</code>: aberto como
+		<code>file://</code>;</li>
+	<li>uma linha começando com <code>http://</code>, <code>https://</code>,
+		<code>file://</code>, <code>toile://</code> ou <code>about:</code>:
+		aberta como está;</li>
+	<li>uma linha sem espaços que contém <code>://</code>, começa com
+		<code>localhost</code> ou tem um ponto (como
+		<code>slitaz.org</code>): aberta com <code>https://</code>
+		na frente;</li>
+	<li>qualquer outra coisa: uma pesquisa. O texto é codificado para URL e
+		adicionado ao final da URL de pesquisa, por padrão
+		<code>https://html.duckduckgo.com/html/?q=</code> (a versão HTML
+		do DuckDuckGo, que o Soie consegue exibir).</li>
+</ol>
+<p>
+	A partir do segundo caractere digitado, uma lista sugere até 8 páginas do
+	histórico cujo endereço ou título contém o texto.
+</p>
+
+<!-- Keys -->
+<h3 id="keys">Atalhos de teclado</h3>
+<p>
+	A lista completa também está na página inicial, <code>toile://home</code>.
+</p>
+<table class="opts">
+	<tr><th>Teclas</th><th>Ação</th></tr>
+	<tr><td>Ctrl+T</td><td>Nova aba na página inicial</td></tr>
+	<tr><td>Ctrl+W</td><td>Fecha a aba (a última fecha a janela)</td></tr>
+	<tr><td>Ctrl+Tab / Ctrl+Shift+Tab</td><td>Aba seguinte / anterior</td></tr>
+	<tr><td>Ctrl+L</td><td>Foca a barra de endereços, com o texto selecionado</td></tr>
+	<tr><td>Ctrl+R, F5</td><td>Recarregar</td></tr>
+	<tr><td>Ctrl+Left / Ctrl+Right</td><td>Voltar / avançar; em um campo de
+		texto, movem o cursor por palavra</td></tr>
+	<tr><td>Ctrl+D</td><td>Adiciona a página aos favoritos (não em janela privada)</td></tr>
+	<tr><td>Ctrl+B</td><td>Popover de favoritos</td></tr>
+	<tr><td>Ctrl+H</td><td>Popover do histórico</td></tr>
+	<tr><td>Ctrl+J</td><td>Mostra ou oculta o painel de downloads</td></tr>
+	<tr><td>Ctrl+F</td><td>Mostra ou oculta a barra de busca</td></tr>
+	<tr><td>Ctrl+G / Ctrl+Shift+G</td><td>Ocorrência seguinte / anterior</td></tr>
+	<tr><td>Escape</td><td>Fecha a barra de busca</td></tr>
+	<tr><td>Ctrl+= ou Ctrl++ / Ctrl+-</td><td>Aumenta / diminui o zoom em 10%,
+		de 50% a 300%</td></tr>
+	<tr><td>Ctrl+roda do mouse</td><td>Aumenta / diminui o zoom</td></tr>
+	<tr><td>Ctrl+0</td><td>Volta o zoom para 100%</td></tr>
+	<tr><td>Ctrl+Shift+S</td><td>Captura de tela da parte visível da página</td></tr>
+	<tr><td>Ctrl+Shift+N</td><td>Nova janela privada</td></tr>
+	<tr><td>F11</td><td>Liga ou desliga a tela cheia</td></tr>
+	<tr><td>Ctrl+Q</td><td>Sair: fecha todas as janelas do Toile</td></tr>
+</table>
+<p>
+	A barra de busca pesquisa enquanto você digita, ignora maiúsculas e
+	minúsculas e volta ao início ao chegar ao fim; ela mostra "N of M" ou
+	"No matches". Os botões ↑ e ↓ vão para a ocorrência anterior e a
+	seguinte.
+</p>
+
+<!-- Context menu -->
+<h3 id="menu">Menu de contexto</h3>
+<p>
+	Um clique com o botão direito mostra o menu do Soie (Back, Forward,
+	Reload, Copy Link Address, Copy Image Address, Paste) com os itens do
+	Toile:
+</p>
+<ul>
+	<li>em um link, <strong>Open in New Tab</strong> e <strong>Open in New
+		Window</strong> no topo (a partir de uma janela privada, a nova
+		janela também é privada);</li>
+	<li><strong>Bookmark This Page</strong> e <strong>Save
+		Screenshot</strong> no final.</li>
+</ul>
+<p>
+	Links com <code>target=_blank</code>, um clique do meio ou um Ctrl+clique
+	em um link também abrem uma nova aba.
+</p>
+
+<!-- Bookmarks and history -->
+<h3 id="bookmarks">Favoritos e histórico</h3>
+<p>
+	Ctrl+D, ou Bookmark This Page no menu de contexto, adiciona a página
+	atual com o seu título; uma página que já está nos favoritos não é
+	adicionada duas vezes. O botão ★ ou Ctrl+B abre o popover de favoritos:
+	clique em uma linha para abri-la na aba atual, clique no × dela para
+	removê-la. <code>toile://bookmarks</code> lista todos os favoritos.
+</p>
+<p>
+	Toda página carregada em uma janela normal vai para o histórico, exceto
+	as páginas <code>about:</code> e <code>toile://</code>. O histórico guarda
+	as últimas 1000 páginas. Ctrl+H mostra as últimas 50 em um popover;
+	<code>toile://history</code> mostra as últimas 200 e tem um link
+	<strong>Clean History</strong> que o esvazia.
+</p>
+
+<!-- Downloads -->
+<h3 id="downloads">Downloads e capturas de tela</h3>
+<p>
+	Os downloads começam sem perguntar e são salvos em
+	<code>~/Downloads</code> (ou no diretório de downloads XDG,
+	<code>$XDG_DOWNLOAD_DIR</code>), com um nome de arquivo livre e seguro
+	escolhido pelo Soie. O painel de downloads abre na parte de baixo da
+	janela: uma linha por arquivo com o nome, uma barra de progresso, o
+	tamanho recebido e um botão × para cancelar. Ele se oculta 3 segundos
+	depois do fim de um download; Ctrl+J o mostra ou oculta.
+	<code>toile://downloads</code> lista os downloads em andamento.
+</p>
+<p>
+	Uma captura de tela (Ctrl+Shift+S ou Save Screenshot) salva a parte
+	visível da página como <code>toile-YYYYMMDD-HHMMSS.png</code> no
+	diretório de imagens XDG, senão no diretório de downloads, senão na sua
+	pasta pessoal. Uma segunda captura no mesmo segundo recebe
+	<code>-2</code>, <code>-3</code>... Um pequeno popover sob a barra de
+	endereços informa onde o arquivo foi salvo.
+</p>
+
+<!-- Private -->
+<h3 id="private">Janelas privadas</h3>
+<p>
+	Ctrl+Shift+N ou o botão ◌ abre uma janela privada, com o título
+	"Private - Toile" e a barra e a faixa de abas em tom laranja. Em uma
+	janela privada:
+</p>
+<ul>
+	<li>as páginas não são gravadas no histórico;</li>
+	<li>Ctrl+D e Bookmark This Page não fazem nada;</li>
+	<li>os cookies ficam só na memória, compartilhados entre as janelas
+		privadas, e são perdidos quando o Toile é fechado.</li>
+</ul>
+
+<!-- Internal pages -->
+<h3 id="pages">Páginas internas</h3>
+<p>
+	As páginas <code>toile://</code> são embutidas. Páginas de outros sites
+	não podem carregá-las nem ter links para elas; digite-as na barra de
+	endereços ou siga os links de outras páginas <code>toile://</code>.
+</p>
+<table class="opts">
+	<tr><th>Página</th><th>Conteúdo</th></tr>
+	<tr><td><code>toile://home</code></td><td>Página inicial e de novas abas:
+		recursos, atalhos, as chaves de configuração e uma nota sobre o Soie.
+		Ela é exibida no seu idioma quando existe uma tradução
+		(<code>homepage.&lt;lang&gt;.html</code>), senão em inglês.</td></tr>
+	<tr><td><code>toile://about</code></td><td>Versão, motor, licença,
+		código-fonte, limitações do Soie, lista das páginas internas</td></tr>
+	<tr><td><code>toile://admin</code></td><td>Configurações, veja abaixo</td></tr>
+	<tr><td><code>toile://bookmarks</code></td><td>Todos os favoritos</td></tr>
+	<tr><td><code>toile://history</code></td><td>As últimas 200 páginas e
+		Clean History</td></tr>
+	<tr><td><code>toile://downloads</code></td><td>Downloads em andamento</td></tr>
+</table>
+<p>
+	<code>toile://admin</code> (menu ☰, Configurações) define:
+</p>
+<ul>
+	<li><strong>Home URL</strong>: a página inicial das janelas e das novas
+		abas;</li>
+	<li><strong>Search engine URL</strong>: o texto da pesquisa é adicionado
+		ao final dela;</li>
+	<li><strong>Cookie policy</strong>: Accept all, Same-origin only
+		(padrão: sem cookies de terceiros) ou Refuse all;</li>
+	<li><strong>Clear all cookies</strong>: os das janelas normais, ou os das
+		privadas quando usado a partir de uma janela privada.</li>
+</ul>
+<p>
+	As duas URLs devem começar com <code>http://</code>, <code>https://</code>,
+	<code>toile://</code> ou <code>about:</code>; caso contrário, são
+	ignoradas. <strong>Save settings</strong> as aplica na hora e grava o
+	<code>toilerc</code>.
+</p>
+
+<!-- Config -->
+<h3 id="config">Configuração: toilerc</h3>
+<p>
+	O Toile lê <code>~/.config/toile/toilerc</code> quando uma janela abre. O
+	arquivo é opcional: um <code>key = value</code> por linha, linhas
+	começando com <code>#</code> são ignoradas, uma chave desconhecida gera
+	um aviso no terminal.
+</p>
+<table class="opts">
+	<tr><th>Chave</th><th>Padrão</th><th>Significado</th></tr>
+	<tr><td><code>home_url</code></td><td><code>toile://home</code></td>
+		<td>Página inicial</td></tr>
+	<tr><td><code>search_url</code></td>
+		<td><code>https://html.duckduckgo.com/html/?q=</code></td>
+		<td>Mecanismo de busca; a consulta é adicionada ao final</td></tr>
+	<tr><td><code>cookie_policy</code></td><td><code>same-origin</code></td>
+		<td><code>all</code>, <code>same-origin</code> ou
+		<code>none</code></td></tr>
+	<tr><td><code>win_width</code>, <code>win_height</code></td>
+		<td>1024, 768</td><td>Tamanho da janela</td></tr>
+	<tr><td><code>win_maximized</code></td><td>0</td><td>1 abre a janela
+		maximizada</td></tr>
+	<tr><td><code>hw_accel</code></td><td><code>on-demand</code></td>
+		<td>Só na versão WebKitGTK: <code>on-demand</code>,
+		<code>never</code> ou <code>always</code>. Sem efeito com o Soie,
+		que desenha por software.</td></tr>
+</table>
+<pre>
+# ~/.config/toile/toilerc
+home_url = https://www.slitaz.org/en/
+win_width = 1280
+win_height = 800
+</pre>
+<p>
+	O próprio Toile grava este arquivo quando uma janela fecha (para lembrar
+	o tamanho e o estado maximizado; é guardado o tamanho normal, não o
+	maximizado nem o de tela cheia) e quando as configurações são salvas em
+	<code>toile://admin</code>. Ele então reescreve o arquivo inteiro:
+	<code>win_width</code> e <code>win_height</code> sempre, as outras chaves
+	só quando diferem do padrão. Seus comentários não são mantidos. Uma
+	chave antiga <code>theme</code> é ignorada, e um antigo
+	<code>home_url = https://www.slitaz.org</code> é lido como
+	<code>toile://home</code>.
+</p>
+
+<!-- Files -->
+<h3 id="files">Arquivos</h3>
+<p>
+	O Toile cria <code>~/.config/toile</code> legível só por você, e seus
+	arquivos com modo 600.
+</p>
+<table class="opts">
+	<tr><th>Arquivo</th><th>Conteúdo</th></tr>
+	<tr><td><code>~/.config/toile/toilerc</code></td><td>Configurações, veja
+		acima</td></tr>
+	<tr><td><code>~/.config/toile/bookmarks</code></td><td>Um favorito por
+		linha: <code>URL&lt;tab&gt;Title</code></td></tr>
+	<tr><td><code>~/.config/toile/history</code></td><td>Uma página por linha:
+		<code>TIMESTAMP&lt;tab&gt;URL&lt;tab&gt;Title</code>, da mais antiga
+		para a mais recente; reduzido a 1000 linhas na inicialização</td></tr>
+	<tr><td><code>~/Downloads/</code></td><td>Arquivos baixados</td></tr>
+</table>
+<p>
+	Os arquivos de favoritos e de histórico são texto simples: você pode
+	editá-los com o Toile fechado, ou apagá-los para começar do zero.
+</p>
+
+<!-- WebKit -->
+<h3 id="webkit">Versão WebKitGTK</h3>
+<p>
+	Em outros sistemas, o Toile pode ser compilado sobre o WebKitGTK 4.1 em
+	vez do Soie (esse é o padrão do código-fonte). <code>toile://about</code>
+	informa qual motor uma versão usa. O uso é o mesmo, com estas
+	diferenças:
+</p>
+<ul>
+	<li>A URL de pesquisa padrão é <code>https://duckduckgo.com/?q=</code>.</li>
+	<li>Os downloads vão para o diretório de downloads XDG (senão para a sua
+		pasta pessoal); um nome já em uso recebe <code>(1)</code>,
+		<code>(2)</code>... antes da extensão. Arquivos que o motor não
+		consegue exibir são baixados.</li>
+	<li>A chave <code>hw_accel</code> é respeitada; <code>never</code> evita
+		travamentos em máquinas sem GPU.</li>
+	<li>Os cookies ficam em <code>~/.local/share/toile/cookies.sqlite</code>
+		e o cache web em <code>~/.cache/toile</code>. As janelas privadas não
+		usam cache em disco.</li>
+	<li>Há uma lista de bloqueio de domínios: <code>~/.config/toile/blocklist</code>,
+		um domínio por linha, comentários com <code>#</code>, no máximo 5000
+		entradas. Um domínio bloqueia também seus subdomínios. Na primeira
+		execução, ela é preenchida com uma lista curta de domínios de
+		publicidade e de análise (google-analytics.com, doubleclick.net...).
+		A página <code>toile://blocklist</code> adiciona e remove domínios;
+		as alterações valem na hora.</li>
+</ul>
+<p>
+	Com o Soie, o bloqueio de conteúdo é feito pelo próprio Soie; o Toile não
+	tem página de lista de bloqueio.
+</p>
+
+<!-- About -->
+<h3 id="about">Sobre</h3>
+<p>
+	O Toile é software livre sob a GNU GPL versão 3 ou posterior.
+	Código-fonte: <a href="https://hg.slitaz.org/toile">hg.slitaz.org/toile</a>.
+	O motor Soie: <a href="https://soie.slitaz.org">soie.slitaz.org</a>.
+</p>
+
+<!-- End content -->
+</div>
+
+<footer>
+	Copyright &copy; 2026
+	<a href="http://www.slitaz.org/">SliTaz GNU/Linux</a>
+</footer>
+
+</body>
+</html>

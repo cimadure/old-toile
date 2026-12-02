@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Toile Kılavuzu</title>
+	<link rel="stylesheet" type="text/css" href="../slitaz-doc.css" />
+	<script type="text/javascript" src="../slitaz-doc.js"></script>
+</head>
+<body>
+
+<header>
+	<h1>Toile Kılavuzu</h1>
+</header>
+
+<!-- Start content -->
+<div id="content">
+
+<h2>SliTaz için hafif web tarayıcısı</h2>
+
+<p>
+	Toile, SliTaz'ın hafif web tarayıcısıdır. Sekmeler, yer imleri, adres
+	çubuğunda tamamlama yapan geçmiş, indirmeler, sayfada arama,
+	yakınlaştırma, ekran görüntüleri ve özel pencereler sunan küçük bir GTK 3
+	programıdır. Ayarları birkaç düz metin dosyasında ve dahili
+	<code>toile://</code> sayfalarında tutulur. "Toile" Fransızcada ağ ve
+	tuval anlamına gelir; logosu SliTaz örümceğidir.
+</p>
+<p>
+	SliTaz 5.1'de Toile, SliTaz için geliştirilmiş genç ve hafif bir web
+	motoru olan <strong>Soie</strong> üzerinde çalışır. i486 ve x86_64 için
+	core ISO kalıplarıyla (core, core-x86_64 ve core-retro çeşitleri) gelir.
+	Soie henüz her siteyi doğru göstermiyor: bazı sayfalar bozuk görünebilir
+	ya da bazı özellikler eksik olabilir. Her Soie sürümü bu açığı biraz daha
+	kapatır. Toile, başka sistemler için WebKitGTK 4.1 üzerinde de
+	derlenebilir, bkz. <a href="#webkit">WebKitGTK derlemesi</a>.
+</p>
+<p>
+	Toile renklerini koyu ya da açık GTK temasından alır.
+	<code>toile://</code> sayfaları öntanımlı olarak açık renklidir; GTK
+	teması koyu bir varyantı tercih ettiğinde koyu renge geçer.
+</p>
+
+<ul class="toc">
+	<li><a href="#install">Paket ve dosyalar</a></li>
+	<li><a href="#start">Toile'ı başlatma</a></li>
+	<li><a href="#window">Pencere</a></li>
+	<li><a href="#urlbar">Adres çubuğu ve arama</a></li>
+	<li><a href="#keys">Klavye kısayolları</a></li>
+	<li><a href="#menu">Bağlam menüsü</a></li>
+	<li><a href="#bookmarks">Yer imleri ve geçmiş</a></li>
+	<li><a href="#downloads">İndirmeler ve ekran görüntüleri</a></li>
+	<li><a href="#private">Özel pencereler</a></li>
+	<li><a href="#pages">Dahili sayfalar</a></li>
+	<li><a href="#config">Yapılandırma: toilerc</a></li>
+	<li><a href="#files">Dosyalar</a></li>
+	<li><a href="#webkit">WebKitGTK derlemesi</a></li>
+	<li><a href="#about">Hakkında</a></li>
+</ul>
+
+<!-- Install -->
+<h3 id="install">Paket ve dosyalar</h3>
+<p>
+	Toile, core ISO kalıplarında zaten kuruludur. Başka bir çeşitte
+	<code>toile</code> paketini kurun. Bu paket <code>gtk+3</code> ve
+	<code>soie-gtk</code> paketlerini de getirir:
+</p>
+<pre>
+# spk-add toile
+</pre>
+<table class="opts">
+	<tr><th>Dosya</th><th>Görev</th></tr>
+	<tr><td><code>/usr/bin/toile</code></td><td>Tarayıcı</td></tr>
+	<tr><td><code>/usr/share/toile/style.css</code></td><td>Pencerenin
+		yerleşimi (boyutlar, yazı tipleri, vurgu rengi)</td></tr>
+	<tr><td><code>/usr/share/toile/homepage.html</code></td><td>Başlangıç
+		sayfası, <code>toile://home</code>, ayrıca çevrilmiş kopyaları
+		<code>homepage.&lt;lang&gt;.html</code></td></tr>
+	<tr><td><code>/usr/share/applications/toile.desktop</code></td><td>Menü
+		girdisi; Toile'ı http, https ve HTML dosyaları için web tarayıcısı
+		olarak tanımlar</td></tr>
+	<tr><td><code>/usr/share/icons/hicolor/scalable/apps/toile.svg</code></td>
+		<td>Simge</td></tr>
+	<tr><td><code>/usr/share/locale/*/LC_MESSAGES/toile.mo</code></td>
+		<td>İleti çevirileri</td></tr>
+</table>
+
+<!-- Start -->
+<h3 id="start">Toile'ı başlatma</h3>
+<pre>
+toile [option] [URL]
+</pre>
+<table class="opts">
+	<tr><td><code>toile</code></td><td>Ana sayfada bir pencere açar.</td></tr>
+	<tr><td><code>toile URL</code></td><td>URL'yi ilk sekmede açar.</td></tr>
+	<tr><td><code>-h, --help</code></td><td>Yardımı gösterir ve çıkar.</td></tr>
+	<tr><td><code>-V, --version</code></td><td>Sürümü gösterir ve çıkar.</td></tr>
+</table>
+<p>
+	Seçenekler ekran olmadan da çalışır. <code>-</code> ile başlayan diğer
+	her argüman bir hata iletisiyle reddedilir. URL, adres çubuğuna yazılmış
+	bir satır gibi yorumlanır (bkz. <a href="#urlbar">aşağısı</a>):
+	<code>/</code> ile başlayan bir yol yerel bir dosyayı açar, yalın bir
+	makine adının önüne <code>https://</code> eklenir, sözcükler ise arama
+	motoruna gönderilir.
+</p>
+<pre>
+$ toile slitaz.org
+$ toile toile://about
+$ toile /usr/share/doc/index.html
+</pre>
+<p>
+	Her yeni pencere ayarları yeniden okur. Son pencere kapatılınca program
+	sona erer.
+</p>
+
+<!-- Window -->
+<h3 id="window">Pencere</h3>
+<p>
+	Başlık çubuğu her şeyi tek bir grupta, ortalanmış olarak barındırır:
+</p>
+<table class="opts">
+	<tr><th>Düğme</th><th>Eylem</th></tr>
+	<tr><td>← Geri, → İleri</td><td>Geçerli sekmenin sayfa geçmişi
+		(Ctrl+Left, Ctrl+Right)</td></tr>
+	<tr><td>↻ Yenile</td><td>Sayfayı yeniden yükler (F5)</td></tr>
+	<tr><td>Adres çubuğu</td><td>URL ya da arama (Ctrl+L)</td></tr>
+	<tr><td>★ Yer imleri</td><td>Yer imleri açılır penceresi (Ctrl+B)</td></tr>
+	<tr><td>◌ Özel pencere</td><td>Özel bir pencere açar
+		(Ctrl+Shift+N)</td></tr>
+	<tr><td>☰ Menü</td><td>Ayarlar (<code>toile://admin</code>), Hakkında
+		(<code>toile://about</code>), Çıkış (Ctrl+Q)</td></tr>
+</table>
+<p>
+	Düğmeler simge temasının sembolik simgelerini kullanır; temada ilgili
+	simge yoksa bir Unicode karakteri gösterilir. Küçültme, büyütme ve
+	kapatma düğmeleri her zaman sağdadır.
+</p>
+<p>
+	Başlık çubuğunun altında sekme şeridi yer alır. Her sekme sayfa başlığını
+	ve bir × kapatma düğmesi gösterir (bu düğme etkin sekmede ve fare
+	üzerine gelince görünür). Sekmeler sürüklenerek yeniden sıralanabilir.
+	Sondaki + düğmesi ana sayfada yeni bir sekme açar. Son sekmeyi kapatmak
+	pencereyi de kapatır. İndirmeler paneli bir indirme başladığında
+	pencerenin altında belirir; arama çubuğu ise sayfada arama yaptığınızda
+	sekmenin altında görünür.
+</p>
+
+<!-- URL bar -->
+<h3 id="urlbar">Adres çubuğu ve arama</h3>
+<p>
+	Adres çubuğu sayfa adresini <code>https://</code>, <code>http://</code>
+	ya da <code>file://</code> olmadan gösterir. İçine tıkladığınızda,
+	kopyalayabilmeniz ya da düzenleyebilmeniz için tam adresi gösterir. Ana
+	sayfada boştur. Yazdıklarınız şu sırayla yorumlanır:
+</p>
+<ol>
+	<li><code>/</code> ile başlayan bir yol: <code>file://</code> olarak
+		açılır;</li>
+	<li><code>http://</code>, <code>https://</code>, <code>file://</code>,
+		<code>toile://</code> ya da <code>about:</code> ile başlayan bir
+		satır: olduğu gibi açılır;</li>
+	<li>boşluk içermeyen ve <code>://</code> içeren, <code>localhost</code>
+		ile başlayan ya da bir nokta içeren (<code>slitaz.org</code> gibi)
+		bir satır: önüne <code>https://</code> eklenerek açılır;</li>
+	<li>geri kalan her şey: arama. Metin URL kodlamasıyla kodlanır ve arama
+		URL'sinin sonuna eklenir. Öntanımlı arama URL'si
+		<code>https://html.duckduckgo.com/html/?q=</code> adresidir
+		(DuckDuckGo'nun, Soie motorunun gösterebildiği HTML sürümü).</li>
+</ol>
+<p>
+	İkinci karakteri yazdığınız andan itibaren bir liste, adresi ya da
+	başlığı bu metni içeren en fazla 8 geçmiş sayfası önerir.
+</p>
+
+<!-- Keys -->
+<h3 id="keys">Klavye kısayolları</h3>
+<p>
+	Tam liste ana sayfada, <code>toile://home</code> adresinde de bulunur.
+</p>
+<table class="opts">
+	<tr><th>Tuşlar</th><th>Eylem</th></tr>
+	<tr><td>Ctrl+T</td><td>Ana sayfada yeni sekme</td></tr>
+	<tr><td>Ctrl+W</td><td>Sekmeyi kapatır (son sekme pencereyi kapatır)</td></tr>
+	<tr><td>Ctrl+Tab / Ctrl+Shift+Tab</td><td>Sonraki / önceki sekme</td></tr>
+	<tr><td>Ctrl+L</td><td>Adres çubuğuna odaklanır, metin seçili olarak</td></tr>
+	<tr><td>Ctrl+R, F5</td><td>Yeniden yükle</td></tr>
+	<tr><td>Ctrl+Left / Ctrl+Right</td><td>Geri / ileri; bir metin alanında
+		ise imleci sözcük sözcük taşır</td></tr>
+	<tr><td>Ctrl+D</td><td>Sayfayı yer imlerine ekler (özel pencerede
+		çalışmaz)</td></tr>
+	<tr><td>Ctrl+B</td><td>Yer imleri açılır penceresi</td></tr>
+	<tr><td>Ctrl+H</td><td>Geçmiş açılır penceresi</td></tr>
+	<tr><td>Ctrl+J</td><td>İndirmeler panelini gösterir ya da gizler</td></tr>
+	<tr><td>Ctrl+F</td><td>Arama çubuğunu gösterir ya da gizler</td></tr>
+	<tr><td>Ctrl+G / Ctrl+Shift+G</td><td>Sonraki / önceki eşleşme</td></tr>
+	<tr><td>Escape</td><td>Arama çubuğunu kapatır</td></tr>
+	<tr><td>Ctrl+= or Ctrl++ / Ctrl+-</td><td>%10 yakınlaştırır / uzaklaştırır,
+		%50 ile %300 arasında</td></tr>
+	<tr><td>Ctrl+tekerlek</td><td>Yakınlaştırır / uzaklaştırır</td></tr>
+	<tr><td>Ctrl+0</td><td>Yakınlaştırmayı %100'e döndürür</td></tr>
+	<tr><td>Ctrl+Shift+S</td><td>Görünür sayfanın ekran görüntüsü</td></tr>
+	<tr><td>Ctrl+Shift+N</td><td>Yeni özel pencere</td></tr>
+	<tr><td>F11</td><td>Tam ekranı açar ya da kapatır</td></tr>
+	<tr><td>Ctrl+Q</td><td>Çıkış: tüm Toile pencerelerini kapatır</td></tr>
+</table>
+<p>
+	Arama çubuğu siz yazdıkça arar, büyük/küçük harf ayrımı yapmaz ve sona
+	gelince başa döner; "N of M" ya da "No matches" gösterir. ↑ ve ↓
+	düğmeleri önceki ve sonraki eşleşmeye gider.
+</p>
+
+<!-- Context menu -->
+<h3 id="menu">Bağlam menüsü</h3>
+<p>
+	Sağ tıklama, Soie menüsünü (Geri, İleri, Yeniden Yükle, Bağlantı
+	Adresini Kopyala, Görsel Adresini Kopyala, Yapıştır) Toile'ın kendi
+	öğeleriyle birlikte gösterir:
+</p>
+<ul>
+	<li>bir bağlantı üzerinde, en üstte <strong>Yeni Sekmede Aç</strong> ve
+		<strong>Yeni Pencerede Aç</strong> (özel bir pencereden açılan yeni
+		pencere de özeldir);</li>
+	<li>en sonda <strong>Bu Sayfayı Yer İmlerine Ekle</strong> ve
+		<strong>Ekran Görüntüsünü Kaydet</strong>.</li>
+</ul>
+<p>
+	<code>target=_blank</code> içeren bağlantılar, bir bağlantıya orta
+	tıklama ya da Ctrl+tıklama da yeni bir sekme açar.
+</p>
+
+<!-- Bookmarks and history -->
+<h3 id="bookmarks">Yer imleri ve geçmiş</h3>
+<p>
+	Ctrl+D ya da bağlam menüsündeki Bu Sayfayı Yer İmlerine Ekle, geçerli
+	sayfayı başlığıyla birlikte ekler; zaten yer imlerinde olan bir sayfa
+	iki kez eklenmez. ★ düğmesi ya da Ctrl+B yer imleri açılır penceresini
+	açar: bir yer imini geçerli sekmede açmak için satırına, silmek için ×
+	düğmesine tıklayın. <code>toile://bookmarks</code> tüm yer imlerini
+	listeler.
+</p>
+<p>
+	Normal bir pencerede yüklenen her sayfa, <code>about:</code> ve
+	<code>toile://</code> sayfaları dışında, geçmişe kaydedilir. Geçmiş son
+	1000 sayfayı tutar. Ctrl+H son 50 sayfayı bir açılır pencerede gösterir;
+	<code>toile://history</code> son 200 sayfayı gösterir ve geçmişi
+	boşaltan bir <strong>Geçmişi Temizle</strong> bağlantısı içerir.
+</p>
+
+<!-- Downloads -->
+<h3 id="downloads">İndirmeler ve ekran görüntüleri</h3>
+<p>
+	İndirmeler soru sorulmadan başlar ve Soie tarafından seçilen, kullanımda
+	olmayan ve güvenli bir dosya adıyla <code>~/Downloads</code> dizinine
+	(ya da XDG indirme dizinine, <code>$XDG_DOWNLOAD_DIR</code>) kaydedilir.
+	İndirmeler paneli pencerenin altında açılır: her dosya için adını, bir
+	ilerleme çubuğunu, alınan boyutu ve iptal için bir × düğmesini içeren
+	bir satır gösterir. Panel, bir indirme bittikten 3 saniye sonra
+	kendiliğinden gizlenir; Ctrl+J onu gösterir ya da gizler.
+	<code>toile://downloads</code> süren indirmeleri listeler.
+</p>
+<p>
+	Ekran görüntüsü (Ctrl+Shift+S ya da Ekran Görüntüsünü Kaydet), sayfanın
+	görünür kısmını <code>toile-YYYYMMDD-HHMMSS.png</code> adıyla XDG
+	resimler dizinine, bu yoksa indirme dizinine, o da yoksa ev dizininize
+	kaydeder. Aynı saniye içinde alınan ikinci bir görüntünün adına
+	<code>-2</code>, <code>-3</code>... eklenir. Adres çubuğunun altında
+	açılan küçük bir pencere dosyanın nereye kaydedildiğini bildirir.
+</p>
+
+<!-- Private -->
+<h3 id="private">Özel pencereler</h3>
+<p>
+	Ctrl+Shift+N ya da ◌ düğmesi, "Private - Toile" başlıklı, çubuğu ve
+	sekme şeridi turuncuya boyanmış özel bir pencere açar. Özel bir
+	pencerede:
+</p>
+<ul>
+	<li>sayfalar geçmişe yazılmaz;</li>
+	<li>Ctrl+D ve Bu Sayfayı Yer İmlerine Ekle hiçbir şey yapmaz;</li>
+	<li>çerezler yalnızca bellekte tutulur, özel pencereler arasında
+		paylaşılır ve Toile kapanınca silinir.</li>
+</ul>
+
+<!-- Internal pages -->
+<h3 id="pages">Dahili sayfalar</h3>
+<p>
+	<code>toile://</code> sayfaları tarayıcıya yerleşiktir. Başka sitelerin
+	sayfaları bunları yükleyemez ve bunlara bağlantı veremez; bu sayfaları
+	adres çubuğuna yazarak ya da diğer <code>toile://</code> sayfalarındaki
+	bağlantıları izleyerek açın.
+</p>
+<table class="opts">
+	<tr><th>Sayfa</th><th>İçerik</th></tr>
+	<tr><td><code>toile://home</code></td><td>Başlangıç sayfası ve yeni
+		sekmeler: özellikler, kısayollar, yapılandırma anahtarları ve Soie
+		hakkında bir not. Bir çevirisi varsa
+		(<code>homepage.&lt;lang&gt;.html</code>) sizin dilinizde, yoksa
+		İngilizce gösterilir.</td></tr>
+	<tr><td><code>toile://about</code></td><td>Sürüm, motor, lisans,
+		kaynaklar, Soie kısıtlamaları, dahili sayfaların listesi</td></tr>
+	<tr><td><code>toile://admin</code></td><td>Ayarlar, aşağıya bakın</td></tr>
+	<tr><td><code>toile://bookmarks</code></td><td>Tüm yer imleri</td></tr>
+	<tr><td><code>toile://history</code></td><td>Son 200 sayfa ve Geçmişi
+		Temizle</td></tr>
+	<tr><td><code>toile://downloads</code></td><td>Süren indirmeler</td></tr>
+</table>
+<p>
+	<code>toile://admin</code> (☰ menüsü, Ayarlar) şunları ayarlar:
+</p>
+<ul>
+	<li><strong>Ana sayfa URL'si</strong>: pencerelerin ve yeni sekmelerin
+		başlangıç sayfası;</li>
+	<li><strong>Arama motoru URL'si</strong>: arama metni bu adresin sonuna
+		eklenir;</li>
+	<li><strong>Çerez politikası</strong>: Tümünü kabul et, Yalnızca aynı
+		köken (öntanımlı: üçüncü taraf çerezi yok) ya da Tümünü reddet;</li>
+	<li><strong>Tüm çerezleri temizle</strong>: normal pencerelerin
+		çerezlerini, özel bir pencereden kullanıldığında ise özel
+		pencerelerin çerezlerini siler.</li>
+</ul>
+<p>
+	Her iki URL de <code>http://</code>, <code>https://</code>,
+	<code>toile://</code> ya da <code>about:</code> ile başlamalıdır, aksi
+	halde yok sayılır. <strong>Ayarları kaydet</strong> bunları hemen
+	uygular ve <code>toilerc</code> dosyasını yazar.
+</p>
+
+<!-- Config -->
+<h3 id="config">Yapılandırma: toilerc</h3>
+<p>
+	Toile, bir pencere açıldığında <code>~/.config/toile/toilerc</code>
+	dosyasını okur. Bu dosya isteğe bağlıdır: her satırda bir
+	<code>key = value</code> bulunur, <code>#</code> ile başlayan satırlar
+	yok sayılır, bilinmeyen bir anahtar terminalde bir uyarı verir.
+</p>
+<table class="opts">
+	<tr><th>Anahtar</th><th>Öntanımlı</th><th>Anlamı</th></tr>
+	<tr><td><code>home_url</code></td><td><code>toile://home</code></td>
+		<td>Başlangıç sayfası</td></tr>
+	<tr><td><code>search_url</code></td>
+		<td><code>https://html.duckduckgo.com/html/?q=</code></td>
+		<td>Arama motoru; sorgu sonuna eklenir</td></tr>
+	<tr><td><code>cookie_policy</code></td><td><code>same-origin</code></td>
+		<td><code>all</code>, <code>same-origin</code> ya da
+		<code>none</code></td></tr>
+	<tr><td><code>win_width</code>, <code>win_height</code></td>
+		<td>1024, 768</td><td>Pencere boyutu</td></tr>
+	<tr><td><code>win_maximized</code></td><td>0</td><td>1 değeri pencereyi
+		büyütülmüş olarak açar</td></tr>
+	<tr><td><code>hw_accel</code></td><td><code>on-demand</code></td>
+		<td>Yalnızca WebKitGTK derlemesi: <code>on-demand</code>,
+		<code>never</code> ya da <code>always</code>. Çizimi yazılımla
+		yapan Soie ile etkisi yoktur.</td></tr>
+</table>
+<pre>
+# ~/.config/toile/toilerc
+home_url = https://www.slitaz.org/en/
+win_width = 1280
+win_height = 800
+</pre>
+<p>
+	Toile bu dosyayı, bir pencere kapandığında (boyutunu ve büyütülmüş
+	durumunu hatırlamak için; büyütülmüş ya da tam ekran boyutu değil,
+	normal boyut saklanır) ve ayarlar <code>toile://admin</code> sayfasında
+	kaydedildiğinde kendisi yazar. Bu durumda dosyanın tamamını yeniden
+	yazar: <code>win_width</code> ve <code>win_height</code> her zaman,
+	diğer anahtarlar ise yalnızca öntanımlı değerlerden farklıysa yazılır.
+	Yorumlarınız korunmaz. Eski bir <code>theme</code> anahtarı yok sayılır,
+	eski bir <code>home_url = https://www.slitaz.org</code> ise
+	<code>toile://home</code> olarak okunur.
+</p>
+
+<!-- Files -->
+<h3 id="files">Dosyalar</h3>
+<p>
+	Toile, <code>~/.config/toile</code> dizinini yalnızca sizin
+	okuyabileceğiniz şekilde, içindeki dosyaları da 600 kipiyle oluşturur.
+</p>
+<table class="opts">
+	<tr><th>Dosya</th><th>İçerik</th></tr>
+	<tr><td><code>~/.config/toile/toilerc</code></td><td>Ayarlar, yukarıya
+		bakın</td></tr>
+	<tr><td><code>~/.config/toile/bookmarks</code></td><td>Her satırda bir
+		yer imi: <code>URL&lt;tab&gt;Title</code></td></tr>
+	<tr><td><code>~/.config/toile/history</code></td><td>Her satırda bir
+		sayfa: <code>TIMESTAMP&lt;tab&gt;URL&lt;tab&gt;Title</code>, en eskisi
+		başta; başlangıçta 1000 satıra kısaltılır</td></tr>
+	<tr><td><code>~/Downloads/</code></td><td>İndirilen dosyalar</td></tr>
+</table>
+<p>
+	Yer imleri ve geçmiş dosyaları düz metindir: Toile kapalıyken bunları
+	düzenleyebilir ya da sıfırdan başlamak için silebilirsiniz.
+</p>
+
+<!-- WebKit -->
+<h3 id="webkit">WebKitGTK derlemesi</h3>
+<p>
+	Başka sistemlerde Toile, Soie yerine WebKitGTK 4.1 üzerinde
+	derlenebilir (kaynak kodundaki öntanımlı seçim budur).
+	<code>toile://about</code> bir derlemenin hangi motoru kullandığını
+	gösterir. Kullanım aynıdır, yalnızca şu farklar vardır:
+</p>
+<ul>
+	<li>Öntanımlı arama URL'si <code>https://duckduckgo.com/?q=</code>
+		adresidir.</li>
+	<li>İndirmeler XDG indirme dizinine (yoksa ev dizininize) kaydedilir;
+		zaten kullanılan bir adın uzantısından önce <code>(1)</code>,
+		<code>(2)</code>... eklenir. Motorun gösteremediği dosyalar
+		indirilir.</li>
+	<li><code>hw_accel</code> anahtarı dikkate alınır; <code>never</code>,
+		GPU'su olmayan makinelerde takılmaları önler.</li>
+	<li>Çerezler <code>~/.local/share/toile/cookies.sqlite</code> dosyasında,
+		web önbelleği <code>~/.cache/toile</code> dizininde tutulur. Özel
+		pencereler disk önbelleği kullanmaz.</li>
+	<li>Bir alan adı engelleme listesi eklenir:
+		<code>~/.config/toile/blocklist</code>, her satırda bir alan adı,
+		<code>#</code> ile yorumlar, en fazla 5000 girdi. Bir alan adı, alt
+		alan adlarını da engeller. İlk çalıştırmada kısa bir reklam ve
+		analiz alan adları listesiyle doldurulur (google-analytics.com,
+		doubleclick.net...). <code>toile://blocklist</code> sayfası alan adı
+		ekler ve kaldırır; değişiklikler hemen uygulanır.</li>
+</ul>
+<p>
+	Soie kullanıldığında içerik engellemeyi motorun kendisi yapar; Toile'ın
+	engelleme listesi sayfası yoktur.
+</p>
+
+<!-- About -->
+<h3 id="about">Hakkında</h3>
+<p>
+	Toile, GNU GPL sürüm 3 ya da sonraki bir sürüm kapsamında özgür bir
+	yazılımdır. Kaynaklar:
+	<a href="https://hg.slitaz.org/toile">hg.slitaz.org/toile</a>. Soie
+	motoru: <a href="https://soie.slitaz.org">soie.slitaz.org</a>.
+</p>
+
+<!-- End content -->
+</div>
+
+<footer>
+	Copyright &copy; 2026
+	<a href="http://www.slitaz.org/">SliTaz GNU/Linux</a>
+</footer>
+
+</body>
+</html>
