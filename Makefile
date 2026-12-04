@@ -47,6 +47,7 @@ install: all
 	install -Dm644 data/homepage.html \
 		$(DESTDIR)$(PREFIX)/share/toile/homepage.html
 	for l in `cat po/LINGUAS`; do \
+		[ -f data/homepage.$$l.html ] || continue; \
 		install -Dm644 data/homepage.$$l.html \
 			$(DESTDIR)$(PREFIX)/share/toile/homepage.$$l.html; \
 	done
