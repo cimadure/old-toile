@@ -2,8 +2,10 @@
 Name=Toile
 GenericName=Web Browser
 GenericName[tr]=İnternet Tarayıcı
+GenericName[ko]=웹 브라우저
 Comment=Lightweight web browser for SliTaz
 Comment[tr]=SliTaz için hafif internet tarayıcısı
+Comment[ko]=SliTaz용 가벼운 웹 브라우저
 Exec=toile %u
 Icon=toile
 Terminal=false

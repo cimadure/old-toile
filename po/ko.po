@@ -1,0 +1,218 @@
+# Korean translation for toile.
+# Copyright (C) 2026 SliTaz GNU/Linux
+# This file is distributed under the same license as the toile package.
+# Otrona <otrona@slitaz.org>, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: toile\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-04 10:57+0900\n"
+"PO-Revision-Date: 2026-12-04 11:30+0900\n"
+"Last-Translator: Otrona <otrona@slitaz.org>\n"
+"Language-Team: Korean\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/toile.c:21
+#, c-format
+msgid "Toile %s - lightweight web browser for SliTaz GNU/Linux\n"
+msgstr "Toile %s - SliTaz GNU/Linux용 가벼운 웹 브라우저\n"
+
+#: src/toile.c:22
+msgid "Usage: toile [option] [URL]"
+msgstr "사용법: toile [옵션] [URL]"
+
+#: src/toile.c:23
+msgid "Commands:"
+msgstr "명령:"
+
+#: src/toile.c:24
+msgid "open a window on the home page"
+msgstr "창을 열고 홈페이지 표시"
+
+#: src/toile.c:25
+msgid "open URL in the first tab"
+msgstr "URL을 첫 번째 탭에서 열기"
+
+#: src/toile.c:26
+msgid "Options:"
+msgstr "옵션:"
+
+#: src/toile.c:27
+msgid "show this help and exit"
+msgstr "이 도움말을 보여 주고 끝내기"
+
+#: src/toile.c:28
+msgid "show the version and exit"
+msgstr "버전을 보여 주고 끝내기"
+
+#: src/toile.c:29
+msgid "Examples:"
+msgstr "예:"
+
+#: src/toile.c:32
+msgid "About:"
+msgstr "정보:"
+
+#: src/toile.c:33
+msgid "Keyboard shortcuts:"
+msgstr "단축키:"
+
+#: src/toile.c:34
+msgid "Source:"
+msgstr "소스:"
+
+#: src/toile.c:54
+#, c-format
+msgid ""
+"toile: unknown option: %s\n"
+"Try 'toile --help' for more information.\n"
+msgstr ""
+"toile: 알 수 없는 옵션: %s\n"
+"자세한 내용은 'toile --help'로 확인하세요.\n"
+
+#: src/window.c:194
+msgid "Settings"
+msgstr "설정"
+
+#: src/window.c:196
+msgid "About"
+msgstr "정보"
+
+#: src/window.c:200
+msgid "Quit"
+msgstr "끝내기"
+
+#: src/window.c:272
+msgid "Bookmarks"
+msgstr "북마크"
+
+#: src/window.c:380
+msgid "History"
+msgstr "방문 기록"
+
+#: src/window.c:518
+msgid "Downloads"
+msgstr "다운로드"
+
+#: src/window.c:568
+msgid "Back (Ctrl+Left)"
+msgstr "뒤로 (Ctrl+왼쪽)"
+
+#: src/window.c:569
+msgid "Forward (Ctrl+Right)"
+msgstr "앞으로 (Ctrl+오른쪽)"
+
+#: src/window.c:570
+msgid "Reload (F5)"
+msgstr "새로 고침 (F5)"
+
+#: src/window.c:571
+msgid "Address bar (Ctrl+L)"
+msgstr "주소창 (Ctrl+L)"
+
+#: src/window.c:572
+msgid "Bookmarks (Ctrl+B)"
+msgstr "북마크 (Ctrl+B)"
+
+#: src/window.c:573
+msgid "Private window (Ctrl+Shift+N)"
+msgstr "사생활 보호 창 (Ctrl+Shift+N)"
+
+#: src/window.c:574
+msgid "Menu"
+msgstr "메뉴"
+
+#: src/window.c:576
+msgid "Search or URL…"
+msgstr "검색어 또는 URL 입력…"
+
+#: src/window.c:732
+msgid "New tab (Ctrl+T)"
+msgstr "새 탭 (Ctrl+T)"
+
+#: src/window.c:790
+#, c-format
+msgid "Private - %s"
+msgstr "사생활 보호 - %s"
+
+#: src/window.c:815
+#, c-format
+msgid "Screenshot saved: %s"
+msgstr "스크린샷 저장됨: %s"
+
+#: src/window.c:816
+#, c-format
+msgid "Screenshot failed: %s"
+msgstr "스크린샷 저장 실패: %s"
+
+#: src/tabs.c:60
+msgid "New Tab"
+msgstr "새 탭"
+
+#: src/tabs.c:163
+msgid "Find…"
+msgstr "찾기…"
+
+#: src/tabs.c:594 src/tabs.c:760
+msgid "Open in New Window"
+msgstr "새 창에서 열기"
+
+#: src/tabs.c:595 src/tabs.c:757
+msgid "Open in New Tab"
+msgstr "새 탭에서 열기"
+
+#: src/tabs.c:607 src/tabs.c:774
+msgid "Bookmark This Page"
+msgstr "이 페이지 북마크"
+
+#: src/tabs.c:612 src/tabs.c:780
+msgid "Save Screenshot"
+msgstr "스크린샷 저장"
+
+#: src/downloads.c:132
+msgid "Done"
+msgstr "완료"
+
+#: src/downloads.c:144 src/downloads.c:150
+msgid "Failed"
+msgstr "실패"
+
+#: src/downloads.c:256
+msgid "Downloading…"
+msgstr "다운로드 중…"
+
+#: src/webview.c:319
+#, c-format
+msgid "%u match"
+msgid_plural "%u matches"
+msgstr[0] "%u개 일치"
+
+#: src/webview.c:329 src/webview-soie.c:168
+msgid "No matches"
+msgstr "일치하는 항목 없음"
+
+#: src/webview-soie.c:164
+#, c-format
+msgid "%d of %d"
+msgstr "%d / %d"
+
+#: src/scheme.c:127
+msgid ""
+"This build of Toile runs on Soie, a young and lightweight web engine made for"
+" SliTaz. Not every site works yet: some pages may look wrong or lack "
+"features. We know about it, and each Soie release closes the gap. Learn more "
+"at <a href='https://soie.slitaz.org' "
+"style='color:var(--accent)'>soie.slitaz.org</a>."
+msgstr ""
+"이 Toile 빌드는 SliTaz를 위해 새로 만든 가벼운 웹 엔진 Soie로 구동됩니다. 아직 모든 사이트가 제대로 작동하지는 않아 일부"
+" 페이지는 화면이 깨지거나 기능이 빠져 있을 수 있습니다. 저희도 이 점을 잘 알고 있으며, Soie는 새 버전이 나올 때마다 부족한 "
+"부분을 메워 가고 있습니다. 자세한 내용은 <a href='https://soie.slitaz.org' "
+"style='color:var(--accent)'>soie.slitaz.org</a>에서 확인하세요."
+
+#: src/scheme.c:181
+msgid "Soie engine"
+msgstr "Soie 엔진"
