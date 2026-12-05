@@ -130,7 +130,7 @@ $ toile /usr/share/doc/index.html
 		(<code>toile://about</code>), Quit (Ctrl+Q)</td></tr>
 </table>
 <p>
-	The buttons use the icon theme's symbolic icons, or a Unicode glyph when
+	The buttons use the icon theme's symbolic icons or a Unicode glyph when
 	the theme lacks one. The minimize, maximize and close buttons are always
 	on the right.
 </p>
@@ -139,7 +139,7 @@ $ toile /usr/share/doc/index.html
 	(visible on the active tab and on hover); tabs can be dragged to reorder
 	them; the + button at the end opens a new tab on the home page. Closing
 	the last tab closes the window. The downloads panel appears at the
-	bottom when a download starts, and the find bar at the bottom of the
+	bottom when a download starts and the find bar at the bottom of the
 	tab when you search in the page.
 </p>
 
@@ -228,7 +228,7 @@ $ toile /usr/share/doc/index.html
 <!-- Bookmarks and history -->
 <h3 id="bookmarks">Bookmarks and history</h3>
 <p>
-	Ctrl+D, or Bookmark This Page in the context menu, adds the current page
+	Ctrl+D or Bookmark This Page in the context menu, adds the current page
 	with its title; a page already bookmarked is not added twice. The ★
 	button or Ctrl+B opens the bookmarks popover: click a row to open it in
 	the current tab, click its × to remove it. <code>toile://bookmarks</code>
@@ -257,7 +257,7 @@ $ toile /usr/share/doc/index.html
 <p>
 	A screenshot (Ctrl+Shift+S or Save Screenshot) saves the visible part of
 	the page as <code>toile-YYYYMMDD-HHMMSS.png</code> in the XDG pictures
-	directory, or else the download directory, or else your home. A second
+	directory or else the download directory, or else your home. A second
 	shot in the same second gets <code>-2</code>, <code>-3</code>... A small
 	popover under the address bar tells where the file went.
 </p>
@@ -272,7 +272,7 @@ $ toile /usr/share/doc/index.html
 <ul>
 	<li>pages are not written to the history;</li>
 	<li>Ctrl+D and Bookmark This Page do nothing;</li>
-	<li>cookies are kept in memory only, shared by the private windows, and
+	<li>cookies are kept in memory only, shared by the private windows and
 		lost when Toile quits.</li>
 </ul>
 
@@ -321,7 +321,7 @@ $ toile /usr/share/doc/index.html
 	"unusual traffic" page. For Google's results without being tracked,
 	use Startpage: <code>https://www.startpage.com/do/search?q=</code>
 	as the search engine URL. It works well but is heavier on old
-	machines; the default, DuckDuckGo's HTML version, is the lightest.
+	machines; the default, DuckDuckGo's HTML version is the lightest.
 </p>
 
 <!-- Config -->
@@ -364,7 +364,7 @@ win_height = 800
 	<code>toile://admin</code>. It then rewrites the whole file:
 	<code>win_width</code> and <code>win_height</code> always, the other keys
 	only when they differ from the defaults. Your comments are not kept. An
-	old <code>theme</code> key is ignored, and an old
+	old <code>theme</code> key is ignored and an old
 	<code>home_url = https://www.slitaz.org</code> is read as
 	<code>toile://home</code>.
 </p>
@@ -372,7 +372,7 @@ win_height = 800
 <!-- Files -->
 <h3 id="files">Files</h3>
 <p>
-	Toile creates <code>~/.config/toile</code> readable by you only, and its
+	Toile creates <code>~/.config/toile</code> readable by you only and its
 	files with mode 600.
 </p>
 <table class="opts">
@@ -388,7 +388,7 @@ win_height = 800
 </table>
 <p>
 	The bookmarks and history files are plain text: you can edit them with
-	Toile closed, or delete them to start afresh.
+	Toile closed or delete them to start afresh.
 </p>
 
 <!-- WebKit -->
