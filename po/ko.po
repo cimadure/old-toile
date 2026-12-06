@@ -43,11 +43,11 @@ msgstr "옵션:"
 
 #: src/toile.c:27
 msgid "show this help and exit"
-msgstr "이 도움말을 보여 주고 끝내기"
+msgstr "이 도움말을 출력하고 종료"
 
 #: src/toile.c:28
 msgid "show the version and exit"
-msgstr "버전을 보여 주고 끝내기"
+msgstr "버전을 출력하고 종료"
 
 #: src/toile.c:29
 msgid "Examples:"
@@ -84,7 +84,7 @@ msgstr "정보"
 
 #: src/window.c:200
 msgid "Quit"
-msgstr "끝내기"
+msgstr "종료"
 
 #: src/window.c:272
 msgid "Bookmarks"
